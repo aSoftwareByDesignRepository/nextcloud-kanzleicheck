@@ -24,7 +24,7 @@ $licenseUrl = 'https://www.gnu.org/licenses/agpl-3.0.html';
 	</header>
 	<p><?php p($l->t('KanzleiCheck was developed in close cooperation with its first sponsor — Steuerberater Martin Eimer (Bad Soden am Taunus). His requirements and feedback from everyday tax-office practice shaped this product.')); ?></p>
 	<div class="kzc-actions">
-		<a class="kzc-btn" href="<?php p($sponsorUrl); ?>" target="_blank" rel="noopener noreferrer"><?php p($l->t('steuerberater-eimer.de')); ?><span class="kzc-about__new-tab"> <?php p($newTab); ?></span></a>
+		<a class="kzc-btn" href="<?php p($sponsorUrl); ?>" target="_blank" rel="noopener noreferrer"><?php p($l->t('steuerberater-eimer.de')); ?><span class="kzc-sr-only"> <?php p($newTab); ?></span></a>
 	</div>
 </section>
 <section class="kzc-card kzc-section" aria-labelledby="kzc-about-oss-h" id="kzc-about-oss-card">
@@ -39,9 +39,9 @@ $licenseUrl = 'https://www.gnu.org/licenses/agpl-3.0.html';
 		['AGPL-3.0-or-later']
 	)); ?></p>
 	<ul>
-		<li><a href="<?php p($repositoryUrl); ?>" target="_blank" rel="noopener noreferrer"><?php p($l->t('Source code on GitHub')); ?><span class="kzc-about__new-tab"> <?php p($newTab); ?></span></a></li>
-		<li><a href="<?php p($issuesUrl); ?>" target="_blank" rel="noopener noreferrer"><?php p($l->t('Issue tracker')); ?><span class="kzc-about__new-tab"> <?php p($newTab); ?></span></a></li>
-		<li><a href="<?php p($licenseUrl); ?>" target="_blank" rel="noopener noreferrer"><?php p($l->t('License text')); ?><span class="kzc-about__new-tab"> <?php p($newTab); ?></span></a></li>
+		<li><a href="<?php p($repositoryUrl); ?>" target="_blank" rel="noopener noreferrer"><?php p($l->t('Source code on GitHub')); ?><span class="kzc-sr-only"> <?php p($newTab); ?></span></a></li>
+		<li><a href="<?php p($issuesUrl); ?>" target="_blank" rel="noopener noreferrer"><?php p($l->t('Issue tracker')); ?><span class="kzc-sr-only"> <?php p($newTab); ?></span></a></li>
+		<li><a href="<?php p($licenseUrl); ?>" target="_blank" rel="noopener noreferrer"><?php p($l->t('License text')); ?><span class="kzc-sr-only"> <?php p($newTab); ?></span></a></li>
 	</ul>
 </section>
 <?php
