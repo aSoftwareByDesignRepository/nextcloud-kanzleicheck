@@ -108,8 +108,12 @@ und jedes Team, das externe Kunden betreut.
 		<uninstall>
 			<step>OCA\KanzleiCheck\Repair\UninstallDropTables</step>
 		</uninstall>
+		<pre-migration>
+			<step>OCA\KanzleiCheck\Repair\BackupBeforeUpdate</step>
+		</pre-migration>
 	</repair-steps>
 	<commands>
+		<command>OCA\KanzleiCheck\Command\UpgradeBackupCommand</command>
 		<command>OCA\KanzleiCheck\Command\ImportClientsCommand</command>
 		<command>OCA\KanzleiCheck\Command\ConfigExportCommand</command>
 		<command>OCA\KanzleiCheck\Command\ConfigImportCommand</command>

@@ -9,6 +9,10 @@ declare(strict_types=1);
 
 namespace OCA\KanzleiCheck\AppInfo;
 
+use OCP\Lock\ILockingProvider;
+use OCP\App\IAppManager;
+use OCA\KanzleiCheck\Service\UpgradeBackupService;
+use OCA\KanzleiCheck\Repair\BackupBeforeUpdate;
 use OCA\KanzleiCheck\Middleware\ApiExceptionMiddleware;
 use OCA\KanzleiCheck\Middleware\CompanionSeatMiddleware;
 use OCA\KanzleiCheck\Middleware\DeviceAuthMiddleware;
@@ -44,6 +48,23 @@ class Application extends App implements IBootstrap
 				$c->get(\OCP\Share\IManager::class),
 			);
 		});
+		$context->registerService(UpgradeBackupService::class, function ($c): UpgradeBackupService {
+			return new UpgradeBackupService(
+				$c->get(\OCP\IDBConnection::class),
+				$c->get(\OCP\IConfig::class),
+				$c->get(IRootFolder::class),
+				$c->get(IAppManager::class),
+				$c->get(ILockingProvider::class),
+				$c->get(\Psr\Log\LoggerInterface::class),
+			);
+		});
+
+		$context->registerService(BackupBeforeUpdate::class, function ($c): BackupBeforeUpdate {
+			return new BackupBeforeUpdate(
+				$c->get(UpgradeBackupService::class),
+			);
+		});
+
 		// afterException iterates in reverse — generic envelope registers FIRST.
 		$context->registerMiddleware(ApiExceptionMiddleware::class);
 		$context->registerMiddleware(StaffAccessMiddleware::class);
