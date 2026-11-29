@@ -110,7 +110,7 @@ OC.L10N.register(
 	"Chat" : "Conversa",
 	"Chat will be archived and members lose access. Continue?" : "A conversa será arquivada e os membros perderão o acesso. Continuar?",
 	"Check" : "Verificar",
-	"Check Partner" : "Verifique o parceiro",
+	"Check Partner" : "Check Partner",
 	"Check share permission on the documents folder." : "Verifique a permissão de compartilhamento na pasta de documentos.",
 	"Choose a passphrase of at least 12 characters." : "Escolha uma frase-senha com pelo menos 12 caracteres.",
 	"Choose an industry preset in Settings." : "Escolha uma predefinição de setor nas Configurações.",
