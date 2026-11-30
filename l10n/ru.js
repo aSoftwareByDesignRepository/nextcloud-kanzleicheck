@@ -371,7 +371,7 @@ OC.L10N.register(
 	"OK — a longer passphrase is safer." : "Подойдёт, но более длинная парольная фраза надёжнее.",
 	"On hold" : "На паузе",
 	"Only my clients" : "Только мои клиенты",
-	"Open" : "Открыт",
+	"Open" : "Открыто",
 	"Open about page" : "Открыть страницу «О программе»",
 	"Open approvals" : "Открытые согласования",
 	"Open details" : "Открыть детали",
@@ -659,6 +659,22 @@ OC.L10N.register(
 	"closed" : "закрыто",
 	"cancelled" : "отменено",
 	"All states" : "Все статусы",
-	"Required documents" : " "
+	"Required documents" : " ",
+	"Files clients or upload-link visitors sent you — review, file or share." : "Файлы от клиентов или посетителей по ссылке для загрузки — проверьте, разместите или поделитесь.",
+	"Uploads in progress" : "Загрузки в работе",
+	"Nothing in progress." : "Ничего в работе.",
+	"Files you have looked at but not processed yet show up here." : "Здесь отображаются файлы, которые вы просмотрели, но ещё не обработали.",
+	"Processed uploads" : "Обработанные загрузки",
+	"Nothing processed yet." : "Пока ничего не обработано.",
+	"Files you filed or shared with the client show up here." : "Здесь отображаются файлы, которые вы отложили или передали клиенту.",
+	"Processed" : "Обработано",
+	"Share with client" : "Поделиться с клиентом",
+	"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal." : "Файл перемещается в папку «Dokumente» клиента — они могут видеть и скачать его в своём портале.",
+	"File modified" : "Файл изменён",
+	"The file changed after it was uploaded. Continue anyway?" : "Файл был изменён после загрузки. Продолжить?",
+	"Could not load uploads." : "Не удалось загрузить загрузки.",
+	"Open uploads" : "Открытые загрузки",
+	"No open uploads." : "Нет открытых загрузок.",
+	"File archived." : "Файл в архиве."
 	}
 );

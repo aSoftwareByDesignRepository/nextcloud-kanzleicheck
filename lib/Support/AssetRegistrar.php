@@ -57,6 +57,11 @@ final class AssetRegistrar
 		if (is_file(__DIR__ . '/../../js/common/focus-preservation.js')) {
 			$scripts[] = 'common/focus-preservation';
 		}
+		// view-components is an opt-in pack too — filter pills, stat strips,
+		// pagination, combobox helpers (CheckViewComponents.*).
+		if (is_file(__DIR__ . '/../../js/common/view-components.js')) {
+			$scripts[] = 'common/view-components';
+		}
 		$scripts[] = 'app';
 		foreach ($scripts as $script) {
 			Util::addScript(Application::APP_ID, $script);

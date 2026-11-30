@@ -403,7 +403,7 @@
 		"OK — a longer passphrase is safer.": "OK — uma frase-passe mais longa é mais segura.",
 		"On hold": "Em espera",
 		"Only my clients": "Apenas os meus clientes",
-		"Open": "Abrir",
+		"Open": "Aberto",
 		"Open about page": "Abrir a página Sobre",
 		"Open approvals": "Aprovações pendentes",
 		"Open details": "Abrir detalhes",
@@ -691,6 +691,22 @@
 		"closed": "fechado",
 		"cancelled": "cancelado",
 		"All states": "Todos os estados",
-		"Required documents": "Documentos necessários"
+		"Required documents": "Documentos necessários",
+		"Files clients or upload-link visitors sent you — review, file or share.": "Ficheiros enviados por clientes ou visitantes de link de envio — rever, arquivar ou partilhar.",
+		"Uploads in progress": "Envios em curso",
+		"Nothing in progress.": "Nada em curso.",
+		"Files you have looked at but not processed yet show up here.": "Os ficheiros que visualizou mas ainda não processou aparecem aqui.",
+		"Processed uploads": "Envios processados",
+		"Nothing processed yet.": "Nada processado ainda.",
+		"Files you filed or shared with the client show up here.": "Os ficheiros que arquivou ou partilhou com o cliente aparecem aqui.",
+		"Processed": "Processado",
+		"Share with client": "Partilhar com o cliente",
+		"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal.": "O ficheiro é movido para a pasta \"Dokumente\" do cliente — podem vê-lo e descarregá-lo no portal deles.",
+		"File modified": "Ficheiro modificado",
+		"The file changed after it was uploaded. Continue anyway?": "O ficheiro foi alterado após o envio. Continuar mesmo assim?",
+		"Could not load uploads.": "Não foi possível carregar os envios.",
+		"Open uploads": "Envios abertos",
+		"No open uploads.": "Sem envios abertos.",
+		"File archived.": "Ficheiro arquivado."
 	}
 }

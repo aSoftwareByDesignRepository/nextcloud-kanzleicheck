@@ -371,7 +371,7 @@ OC.L10N.register(
 	"OK — a longer passphrase is safer." : "OK — dłuższe hasło jest bezpieczniejsze.",
 	"On hold" : "Wstrzymane",
 	"Only my clients" : "Tylko moi klienci",
-	"Open" : "Otwórz",
+	"Open" : "Otwarte",
 	"Open about page" : "Otwórz stronę „O projekcie”",
 	"Open approvals" : "Oczekujące zatwierdzenia",
 	"Open details" : "Otwórz szczegóły",
@@ -659,6 +659,22 @@ OC.L10N.register(
 	"closed" : "zamknięto",
 	"cancelled" : "anulowano",
 	"All states" : "Wszystkie stany",
-	"Required documents" : "Wymagane dokumenty"
+	"Required documents" : "Wymagane dokumenty",
+	"Files clients or upload-link visitors sent you — review, file or share." : "Pliki przesłane przez klientów lub odwiedzających link przesyłania — do przejrzenia, zarchiwizowania lub udostępnienia.",
+	"Uploads in progress" : "Przesłania w toku",
+	"Nothing in progress." : "Nic w toku.",
+	"Files you have looked at but not processed yet show up here." : "Pliki, które przejrzałeś, ale jeszcze nie przetworzyłeś, pojawią się tutaj.",
+	"Processed uploads" : "Przetworzone przesłania",
+	"Nothing processed yet." : "Nic jeszcze nie przetworzono.",
+	"Files you filed or shared with the client show up here." : "Pliki, które zarchiwizowałeś lub udostępniłeś klientowi, pojawią się tutaj.",
+	"Processed" : "Przetworzono",
+	"Share with client" : "Udostępnij klientowi",
+	"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal." : "Plik zostanie przeniesiony do folderu „Dokumente“ klienta — mogą go zobaczyć i pobrać w swoim portalu.",
+	"File modified" : "Plik zmieniony",
+	"The file changed after it was uploaded. Continue anyway?" : "Plik został zmieniony po przesłaniu. Kontynuować mimo to?",
+	"Could not load uploads." : "Nie udało się wczytać przesłań.",
+	"Open uploads" : "Otwarte przesłania",
+	"No open uploads." : "Brak otwartych przesłań.",
+	"File archived." : "Plik zarchiwizowany."
 	}
 );

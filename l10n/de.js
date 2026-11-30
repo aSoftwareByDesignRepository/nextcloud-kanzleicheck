@@ -371,7 +371,7 @@ OC.L10N.register(
 	"OK — a longer passphrase is safer." : "OK — eine längere Passphrase ist sicherer.",
 	"On hold" : "Zurückgestellt",
 	"Only my clients" : "Nur meine Mandanten",
-	"Open" : "Öffnen",
+	"Open" : "Offen",
 	"Open about page" : "Über-Seite öffnen",
 	"Open approvals" : "Offene Freigaben",
 	"Open details" : "Details öffnen",
@@ -659,6 +659,22 @@ OC.L10N.register(
 	"closed" : "geschlossen",
 	"cancelled" : "storniert",
 	"All states" : "Alle Status",
-	"Required documents" : "Benötigte Unterlagen"
+	"Required documents" : "Benötigte Unterlagen",
+	"Files clients or upload-link visitors sent you — review, file or share." : "Dateien von Mandanten oder Upload-Link-Besuchern — prüfen, ablegen oder freigeben.",
+	"Uploads in progress" : "Einreichungen in Bearbeitung",
+	"Nothing in progress." : "Nichts in Bearbeitung.",
+	"Files you have looked at but not processed yet show up here." : "Dateien, die Sie angesehen, aber noch nicht bearbeitet haben, erscheinen hier.",
+	"Processed uploads" : "Bearbeitete Einreichungen",
+	"Nothing processed yet." : "Noch nichts bearbeitet.",
+	"Files you filed or shared with the client show up here." : "Dateien, die Sie abgelegt oder an den Mandanten freigegeben haben, erscheinen hier.",
+	"Processed" : "Bearbeitet",
+	"Share with client" : "An Mandanten freigeben",
+	"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal." : "Die Datei wird in den Ordner „Dokumente“ des Mandanten verschoben — dort kann er sie im Portal sehen und herunterladen.",
+	"File modified" : "Datei geändert",
+	"The file changed after it was uploaded. Continue anyway?" : "Die Datei wurde nach dem Hochladen geändert. Trotzdem fortfahren?",
+	"Could not load uploads." : "Einreichungen konnten nicht geladen werden.",
+	"Open uploads" : "Offene Einreichungen",
+	"No open uploads." : "Keine offenen Einreichungen.",
+	"File archived." : "Datei archiviert."
 	}
 );

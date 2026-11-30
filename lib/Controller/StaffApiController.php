@@ -116,7 +116,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		foreach ($inbox as $c) {
 			$unread += $c['unread'];
 		}
-		$newUploads = count($this->uploads->findByState('neu', 500));
+		$newUploads = count($this->uploads->findByStates(['neu', 'eingesehen'], 500));
 		$overdue = 0;
 		$reqMapper = new \OCA\KanzleiCheck\Db\DocRequestMapper($this->db());
 		foreach ($orgIds as $oid) {
@@ -775,7 +775,9 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	{
 		$state = $this->strParam('state', 'neu');
 		$orgId = $this->strictId($this->request->getParam('orgId'));
-		$rows = $this->uploads->findByState($state, 500, $orgId);
+		$rows = $state === 'open'
+			? $this->uploads->findByStates(['neu', 'eingesehen'], 500, $orgId)
+			: $this->uploads->findByState($state, 500, $orgId);
 		$orgNames = [];
 		foreach ($this->orgs->findAllOrdered() as $o) {
 			$orgNames[(int)$o->getId()] = $o->getName();
@@ -784,6 +786,8 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 			'id' => (int)$u->getId(), 'orgId' => (int)$u->getOrgId(), 'orgName' => $orgNames[(int)$u->getOrgId()] ?? '',
 			'fileName' => $u->getFileName(), 'size' => (int)$u->getSizeBytes(), 'source' => $u->getSource(),
 			'uploader' => $this->actors->displayName($u->getUploader()), 'state' => $u->getState(),
+			'reviewedBy' => $u->getReviewedBy() ? $this->actors->displayName($u->getReviewedBy()) : null,
+			'reviewedAt' => $u->getReviewedAt() ? $u->getReviewedAt()->format('c') : null,
 			'duplicate' => (bool)$u->getIsDuplicate(), 'integrity' => $u->getIntegrity(), 'createdAt' => $u->getCreatedAt()->format('c'), 'note' => $u->getNote(),
 		], $rows);
 		return $this->ok(['uploads' => $out]);

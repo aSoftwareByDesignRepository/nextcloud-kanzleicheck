@@ -691,6 +691,22 @@
 		"closed": "closed",
 		"cancelled": "cancelled",
 		"All states": "All states",
-		"Required documents": "Required documents"
+		"Required documents": "Required documents",
+		"Files clients or upload-link visitors sent you — review, file or share.": "Files clients or upload-link visitors sent you — review, file or share.",
+		"Uploads in progress": "Uploads in progress",
+		"Nothing in progress.": "Nothing in progress.",
+		"Files you have looked at but not processed yet show up here.": "Files you have looked at but not processed yet show up here.",
+		"Processed uploads": "Processed uploads",
+		"Nothing processed yet.": "Nothing processed yet.",
+		"Files you filed or shared with the client show up here.": "Files you filed or shared with the client show up here.",
+		"Processed": "Processed",
+		"Share with client": "Share with client",
+		"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal.": "The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal.",
+		"File modified": "File modified",
+		"The file changed after it was uploaded. Continue anyway?": "The file changed after it was uploaded. Continue anyway?",
+		"Could not load uploads.": "Could not load uploads.",
+		"Open uploads": "Open uploads",
+		"No open uploads.": "No open uploads.",
+		"File archived.": "File archived."
 	}
 }

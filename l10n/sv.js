@@ -371,7 +371,7 @@ OC.L10N.register(
 	"OK — a longer passphrase is safer." : "OK — en längre lösenfras är säkrare.",
 	"On hold" : "Pausad",
 	"Only my clients" : "Bara mina klienter",
-	"Open" : "Öppna",
+	"Open" : "Öppen",
 	"Open about page" : "Öppna sidan Om",
 	"Open approvals" : "Öppna godkännanden",
 	"Open details" : "Öppna detaljer",
@@ -659,6 +659,22 @@ OC.L10N.register(
 	"closed" : "stängd",
 	"cancelled" : "annullerad",
 	"All states" : "Alla statusar",
-	"Required documents" : "Nödvändiga dokument"
+	"Required documents" : "Nödvändiga dokument",
+	"Files clients or upload-link visitors sent you — review, file or share." : "Filer från klienter eller uppladdningslänkbesökare — granska, arkivera eller dela.",
+	"Uploads in progress" : "Pågående uppladdningar",
+	"Nothing in progress." : "Inget pågående.",
+	"Files you have looked at but not processed yet show up here." : "Filer du har tittat på men ännu inte behandlat visas här.",
+	"Processed uploads" : "Behandlade uppladdningar",
+	"Nothing processed yet." : "Inget behandlat ännu.",
+	"Files you filed or shared with the client show up here." : "Filer du har arkiverat eller delat med klienten visas här.",
+	"Processed" : "Behandlad",
+	"Share with client" : "Dela med klient",
+	"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal." : "Filen flyttas till klientens mapp \"Dokumente\" — de kan se och ladda ner den i sin portal.",
+	"File modified" : "Fil ändrad",
+	"The file changed after it was uploaded. Continue anyway?" : "Filen ändrades efter uppladdningen. Fortsätt ändå?",
+	"Could not load uploads." : "Uppladdningar kunde inte laddas.",
+	"Open uploads" : "Öppna uppladdningar",
+	"No open uploads." : "Inga öppna uppladdningar.",
+	"File archived." : "Filen arkiverad."
 	}
 );

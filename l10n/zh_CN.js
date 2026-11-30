@@ -659,6 +659,22 @@ OC.L10N.register(
 	"closed" : "",
 	"cancelled" : "",
 	"All states" : "",
-	"Required documents" : ""
+	"Required documents" : "",
+	"Files clients or upload-link visitors sent you — review, file or share." : "客户或上传链接访客发送给您的文件 — 审查、归档或共享。",
+	"Uploads in progress" : "进行中的上传",
+	"Nothing in progress." : "没有进行中的项目。",
+	"Files you have looked at but not processed yet show up here." : "您已查看但尚未处理的文件显示在这里。",
+	"Processed uploads" : "已处理的上传",
+	"Nothing processed yet." : "还没有处理的项目。",
+	"Files you filed or shared with the client show up here." : "您已归档或共享给客户的文件显示在这里。",
+	"Processed" : "已处理",
+	"Share with client" : "共享给客户",
+	"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal." : "文件将被移动到客户的“Dokumente”文件夹——他们可以在门户中查看和下载。",
+	"File modified" : "文件已修改",
+	"The file changed after it was uploaded. Continue anyway?" : "文件在上传后已被修改。仍要继续吗？",
+	"Could not load uploads." : "无法加载上传。",
+	"Open uploads" : "未处理的上传",
+	"No open uploads." : "没有待处理的上传。",
+	"File archived." : "文件已归档。"
 	}
 );

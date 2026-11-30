@@ -371,7 +371,7 @@ OC.L10N.register(
 	"OK — a longer passphrase is safer." : "OK — una passphrase più lunga è più sicura.",
 	"On hold" : "In pausa",
 	"Only my clients" : "Solo i miei clienti",
-	"Open" : "Apri",
+	"Open" : "Aperto",
 	"Open about page" : "Apri la pagina Informazioni",
 	"Open approvals" : "Approvazioni in sospeso",
 	"Open details" : "Apri dettagli",
@@ -659,6 +659,22 @@ OC.L10N.register(
 	"closed" : "chiuso",
 	"cancelled" : "annullato",
 	"All states" : "Tutti gli stati",
-	"Required documents" : "Documenti richiesti"
+	"Required documents" : "Documenti richiesti",
+	"Files clients or upload-link visitors sent you — review, file or share." : "File inviati da clienti o visitatori del link di upload — da esaminare, archiviare o condividere.",
+	"Uploads in progress" : "Caricamenti in corso",
+	"Nothing in progress." : "Niente in corso.",
+	"Files you have looked at but not processed yet show up here." : "I file che hai esaminato ma non ancora elaborato compaiono qui.",
+	"Processed uploads" : "Caricamenti elaborati",
+	"Nothing processed yet." : "Niente di elaborato ancora.",
+	"Files you filed or shared with the client show up here." : "I file che hai archiviato o condiviso con il cliente compaiono qui.",
+	"Processed" : "Elaborato",
+	"Share with client" : "Condividi con il cliente",
+	"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal." : "Il file viene spostato nella cartella \"Dokumente\" del cliente — possono vederlo e scaricarlo nel loro portale.",
+	"File modified" : "File modificato",
+	"The file changed after it was uploaded. Continue anyway?" : "Il file è stato modificato dopo il caricamento. Continuare comunque?",
+	"Could not load uploads." : "Impossibile caricare i caricamenti.",
+	"Open uploads" : "Caricamenti aperti",
+	"No open uploads." : "Nessun caricamento aperto.",
+	"File archived." : "File archiviato."
 	}
 );

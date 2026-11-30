@@ -668,6 +668,10 @@
 	background: transparent !important;
 	color: var(--kzc-text) !important;
 	border: 1px solid transparent !important;
+	/* NC core `button:not(.button-vue)` (0-1-1) also forces margin:3px — in a
+	   flex `gap` row that inflates the line box and stretches margin-less
+	   <a.kzc-btn> siblings taller (anchor buttons render 6px oversize). */
+	margin: 0 !important;
 }
 #app-content.kzc-app .kzc-btn--primary,
 #app-content-wrapper .kzc-btn--primary,

@@ -371,7 +371,7 @@ OC.L10N.register(
 	"OK — a longer passphrase is safer." : "OK — en lengre passordfrase er tryggere.",
 	"On hold" : "På vent",
 	"Only my clients" : "Bare mine klienter",
-	"Open" : "Åpne",
+	"Open" : "Åpen",
 	"Open about page" : "Åpne Om-siden",
 	"Open approvals" : "Åpne godkjenninger",
 	"Open details" : "Åpne detaljer",
@@ -659,6 +659,22 @@ OC.L10N.register(
 	"closed" : "lukket",
 	"cancelled" : "kansellert",
 	"All states" : "Alle statuser",
-	"Required documents" : "Nødvendige dokumenter"
+	"Required documents" : "Nødvendige dokumenter",
+	"Files clients or upload-link visitors sent you — review, file or share." : "Filer fra klienter eller opplastingslenke-besøkende — gjennomgå, arkiver eller del.",
+	"Uploads in progress" : "Opplastinger pågår",
+	"Nothing in progress." : "Ingenting pågår.",
+	"Files you have looked at but not processed yet show up here." : "Filer du har sett på, men ikke behandlet ennå, vises her.",
+	"Processed uploads" : "Behandlede opplastinger",
+	"Nothing processed yet." : "Ingenting behandlet ennå.",
+	"Files you filed or shared with the client show up here." : "Filer du har arkivert eller delt med klienten, vises her.",
+	"Processed" : "Behandlet",
+	"Share with client" : "Del med klient",
+	"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal." : "Filen flyttes til klientens mappe \"Dokumente\" — de kan se og laste den ned i portalen sin.",
+	"File modified" : "Fil endret",
+	"The file changed after it was uploaded. Continue anyway?" : "Filen ble endret etter opplasting. Fortsette likevel?",
+	"Could not load uploads." : "Kunne ikke laste opplastingene.",
+	"Open uploads" : "Åpne opplastinger",
+	"No open uploads." : "Ingen åpne opplastinger.",
+	"File archived." : "Filen er arkivert."
 	}
 );

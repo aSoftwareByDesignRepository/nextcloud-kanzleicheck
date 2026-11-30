@@ -681,6 +681,22 @@
 		"closed": "kapatıldı",
 		"cancelled": "iptal edildi",
 		"All states": "Tüm durumlar",
-		"Required documents": "Gerekli belgeler"
+		"Required documents": "Gerekli belgeler",
+		"Files clients or upload-link visitors sent you — review, file or share.": "Müvekkillerin veya yükleme bağlantısı ziyaretçilerinin gönderdiği dosyalar — incele, dosyala veya paylaş.",
+		"Uploads in progress": "Devam eden yüklemeler",
+		"Nothing in progress.": "Devam eden bir şey yok.",
+		"Files you have looked at but not processed yet show up here.": "İncelediğiniz ancak henüz işlemediğiniz dosyalar burada görünür.",
+		"Processed uploads": "İşlenen yüklemeler",
+		"Nothing processed yet.": "Henüz işlenen bir şey yok.",
+		"Files you filed or shared with the client show up here.": "Dosyaladığınız veya müvekkille paylaştığınız dosyalar burada görünür.",
+		"Processed": "İşlendi",
+		"Share with client": "Müvekkille paylaş",
+		"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal.": "Dosya, müvekkilin \"Dokumente\" klasörüne taşınır — portalında görebilir ve indirebilir.",
+		"File modified": "Dosya değiştirildi",
+		"The file changed after it was uploaded. Continue anyway?": "Dosya yüklendikten sonra değiştirildi. Yine de devam edilsin mi?",
+		"Could not load uploads.": "Yüklemeler yüklenemedi.",
+		"Open uploads": "Açık yüklemeler",
+		"No open uploads.": "Açık yükleme yok.",
+		"File archived.": "Dosya arşivlendi."
 	}
 }

@@ -681,6 +681,22 @@
 		"closed": "",
 		"cancelled": "",
 		"All states": "",
-		"Required documents": ""
+		"Required documents": "",
+		"Files clients or upload-link visitors sent you — review, file or share.": "客戶或上傳連結訪客傳送給您的檔案 — 審查、歸檔或分享。",
+		"Uploads in progress": "進行中的上傳",
+		"Nothing in progress.": "沒有進行中的項目。",
+		"Files you have looked at but not processed yet show up here.": "您已檢視但尚未處理的檔案顯示在這裡。",
+		"Processed uploads": "已處理的上傳",
+		"Nothing processed yet.": "尚無已處理的項目。",
+		"Files you filed or shared with the client show up here.": "您已歸檔或分享給客戶的檔案顯示在這裡。",
+		"Processed": "已處理",
+		"Share with client": "分享給客戶",
+		"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal.": "檔案將被移動到客戶的「Dokumente」資料夾——他們可以在入口網站中檢視和下載。",
+		"File modified": "檔案已修改",
+		"The file changed after it was uploaded. Continue anyway?": "檔案在上傳後已被修改。仍要繼續嗎？",
+		"Could not load uploads.": "無法載入上傳。",
+		"Open uploads": "未處理的上傳",
+		"No open uploads.": "沒有未處理的上傳。",
+		"File archived.": "檔案已歸檔。"
 	}
 }

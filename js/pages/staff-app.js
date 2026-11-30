@@ -66,7 +66,8 @@ function btn(label,fn,opts){
   const v=(opts&&opts.variant)||'';
   b.className='kzc-btn'+(opts&&opts.sm?' kzc-btn--sm':'')+(v==='primary'?' kzc-btn--primary':v==='danger'?' kzc-btn--danger':v==='ghost'?' kzc-btn--ghost':'');
   if(opts&&opts.icon)b.innerHTML=icon(opts.icon);
-  b.appendChild(document.createTextNode(label));
+  if(opts&&opts.iconOnly){b.setAttribute('aria-label',label);b.title=label;}
+  else b.appendChild(document.createTextNode(label));
   if(fn)b.addEventListener('click',fn);
   return b;
 }
@@ -248,7 +249,7 @@ async function vOverview(){
   const s=r.data.stats;
   body.appendChild(h('<div class="kzc-stat-strip">'+[
     [s.unread,t('Unread messages'),'inbox','kzc-stat-tile--primary',t('open inbox')],
-    [s.newUploads,t('New uploads'),'uploads','kzc-stat-tile--success',t('review queue')],
+    [s.newUploads,t('Open uploads'),'uploads','kzc-stat-tile--success',t('review queue')],
     [s.overdueRequests,t('Overdue requests'),'requests','kzc-stat-tile--danger',t('needs follow-up')],
     [s.openApprovals,t('Open approvals'),'requests','kzc-stat-tile--warning',t('waiting on client')],
   ].map(([nv,l,v,c,meta])=>'<button class="kzc-stat-tile '+c+'" data-v="'+v+'"><span class="kzc-stat-tile__label">'+esc(l)+'</span><span class="kzc-stat-tile__value">'+nv+'</span><span class="kzc-stat-tile__meta">'+esc(meta)+'</span></button>').join('')+'</div>'));
@@ -663,7 +664,7 @@ function reqsTable(reqs,F){
 /* ── Clients ── */
 async function vOrgs(){
   VIEW_SEQ++;
-  const body=chrome('orgs',t('Clients'));
+  const body=chrome('orgs',t('Clients'),t('Organisations with a portal — activate the app, manage contacts, sync and links.'));
   pa([
     {label:t('New client'),icon:'plus',primary:true,onClick:async()=>{
       const f=await ask(t('New client'),null,t('Create'),[
@@ -689,16 +690,15 @@ async function vOrgs(){
     }}]:[]),
   ]);
   const q=new URLSearchParams(location.search).get('q')||'';
-  const c=card(t('Clients'),t('Organisations with a portal — activate the app, manage contacts, sync and links.'));
-  c.body.appendChild(h('<div class="kzc-filter-grid kzc-filter-grid--search"><div class="kzc-field"><label class="kzc-label" for="kzc-q">'+esc(t('Search'))+'</label><input id="kzc-q" class="kzc-input" placeholder="'+esc(t('Search…'))+'" value="'+esc(q)+'"></div></div>'));
-  c.body.querySelector('#kzc-q').oninput=e=>loadOrgs(e.target.value);
-  c.body.appendChild(h('<div id="kzc-orghead"></div><div id="kzc-orglist" class="kzc-list"></div>'));
-  body.appendChild(c.card);
+  body.appendChild(h('<div class="kzc-filter-grid kzc-filter-grid--search"><div class="kzc-field"><label class="kzc-label" for="kzc-q">'+esc(t('Search'))+'</label><input id="kzc-q" class="kzc-input" placeholder="'+esc(t('Search…'))+'" value="'+esc(q)+'"></div></div>'));
+  body.querySelector('#kzc-q').oninput=e=>loadOrgs(e.target.value);
+  body.appendChild(h('<div id="kzc-orghead"></div><div id="kzc-orglist" class="kzc-list"></div>'));
   loadOrgs(q);
   async function loadOrgs(term){
     const seq=++ORG_SEQ;
     const rr=await get('/api/portal/orgs'+(term?'?q='+encodeURIComponent(term):''));
     if(seq!==ORG_SEQ)return; // superseded by a newer load — never paint stale
+    if(!rr.success){const l=document.getElementById('kzc-orglist');if(l){l.innerHTML='';l.appendChild(emptyErr(t('Could not load the clients.'),rr.message||t('Please try again.')));}return;}
     renderOrgs(rr.data&&rr.data.orgs||[]);
   }
   function renderOrgs(orgs){
@@ -709,6 +709,7 @@ async function vOrgs(){
     orgs.forEach(o=>{
       const row=rowEl({icon:'users',title:o.name,sub:[o.ref,o.kind,o.state].filter(Boolean).join(' · '),ariaLabel:o.name,
         meta:[h(badge(o.appOn?'success':'neutral',o.appOn?t('App on'):t('App off')))],onClick:()=>openOrg(o.id)});
+      if(!o.appOn)row.classList.add('kzc-row--off'); // disabled apps read as quiet, same weight rule as read inbox rows
       list.appendChild(row);
     });
   }
@@ -1013,28 +1014,61 @@ function renderSyncSection(orgId,body,data){
 /* ── Uploads ── */
 async function vUploads(){
   VIEW_SEQ++;
-  const body=chrome('uploads',t('Inbox — upload queue'));
-  const r=await get('/api/portal/uploads');
-  const ups=(r.data&&r.data.uploads)||[];
-  const c=card(t('Upload queue'),t('Files clients or upload-link visitors sent you — review, file or publish.'));
-  c.body.appendChild(listHead(t('New uploads'),ups.length));
-  if(!ups.length){c.body.appendChild(empty('upload',t('No new uploads.'),t('Files from portal uploads, upload links and e-mail intake show up here.')));}
-  else{
-    const rowsHtml=ups.map((u,i)=>'<tr data-i="'+i+'"><td data-cell="'+esc(t('File'))+'"><b>'+esc(u.fileName)+'</b></td><td data-cell="'+esc(t('Client'))+'">'+esc(u.orgName)+'</td><td data-cell="'+esc(t('From'))+'">'+esc(u.uploader+' · '+u.source)+'</td><td data-cell="'+esc(t('Received'))+'">'+esc(new Date(u.createdAt).toLocaleString())+'</td><td data-cell="'+esc(t('State'))+'">'+(u.duplicate?badge('warning',t('DUPLICATE')):badge('info',t('new')))+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions" data-i="'+i+'"></div></td></tr>').join('');
-    const tw=tbl([t('File'),t('Client'),t('From'),t('Received'),t('State'),t('Actions')],rowsHtml);
-    c.body.appendChild(tw);
+  const body=chrome('uploads',t('Inbox — upload queue'),t('Files clients or upload-link visitors sent you — review, file or share.'));
+  const flt=h('<div class="kzc-quick-filters"><span class="kzc-quick-filters__label">'+esc(t('Show'))+'</span>'
+    +'<button type="button" class="kzc-filter" data-value="open">'+esc(t('Open'))+'</button>'
+    +'<button type="button" class="kzc-filter" data-value="abgelegt">'+esc(t('Done'))+'</button></div>').firstElementChild;
+  body.appendChild(flt);
+  const host=document.createElement('div');
+  body.appendChild(host);
+  let state='open',loadSeq=0;
+  const STATES={
+    open:{head:t('Open uploads'),empty:[t('No open uploads.'),t('Files from portal uploads, upload links and e-mail intake show up here.')]},
+    abgelegt:{head:t('Processed uploads'),empty:[t('Nothing processed yet.'),t('Files you filed or shared with the client show up here.')],chip:['success',t('Done')]},
+  };
+  const ROW_CHIP={neu:['info',t('new')],eingesehen:['info',t('In progress')],abgelegt:['success',t('Done')]};
+  const review=async(u,target)=>{
+    let rr=await put('/api/portal/uploads/'+u.id+'/review',{state:target});
+    if(rr.error==='UPLOAD_MODIFIED'){
+      if(!await confirmDlg(t('File modified'),t('The file changed after it was uploaded. Continue anyway?')))return;
+      rr=await put('/api/portal/uploads/'+u.id+'/review',{state:target,reack:true});
+    }
+    if(rr.success){ok(t('File archived.'));load();}else err(rr.message||t('Error'));
+  };
+  const load=async()=>{
+    const seq=++loadSeq,vseq=VIEW_SEQ;
+    const r=await get('/api/portal/uploads?state='+encodeURIComponent(state));
+    if(seq!==loadSeq||vseq!==VIEW_SEQ)return;
+    host.textContent='';
+    if(!r.success){host.appendChild(emptyErr(t('Could not load uploads.'),r.message||t('Please try again.')));return;}
+    const ups=(r.data&&r.data.uploads)||[];
+    const S=STATES[state];
+    host.appendChild(listHead(S.head,ups.length));
+    if(!ups.length){host.appendChild(empty('upload',S.empty[0],S.empty[1]));return;}
+    const isDone=state==='abgelegt';
+    const stateCell=u=>{const c=ROW_CHIP[u.state]||['neutral',u.state];return badge(c[0],c[1]);};
+    const reviewedCell=u=>'<div class="kzc-cell-meta">'+esc((u.reviewedBy||'')+(u.reviewedAt?' · '+new Date(u.reviewedAt).toLocaleString():''))+'</div>';
+    const rowsHtml=ups.map((u,i)=>{
+      const fileCell='<td data-cell="'+esc(t('File'))+'"><a class="kzc-upfile" href="'+esc(base+'/api/portal/uploads/'+u.id+'/file')+'">'+esc(u.fileName)+'</a></td>';
+      const common='<td data-cell="'+esc(t('Client'))+'">'+esc(u.orgName)+'</td><td data-cell="'+esc(t('From'))+'">'+esc(u.uploader+' · '+u.source)+'</td><td data-cell="'+esc(t('Received'))+'">'+esc(new Date(u.createdAt).toLocaleString())+'</td>';
+      const dup=u.duplicate?badge('warning',t('DUPLICATE')):'';
+      if(isDone)return '<tr data-i="'+i+'">'+fileCell+common+'<td data-cell="'+esc(t('Processed'))+'">'+stateCell(u)+dup+reviewedCell(u)+'</td></tr>';
+      return '<tr data-i="'+i+'">'+fileCell+common+'<td data-cell="'+esc(t('State'))+'">'+stateCell(u)+dup+(u.state==='eingesehen'?reviewedCell(u):'')+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions" data-i="'+i+'"></div></td></tr>';
+    }).join('');
+    const heads=isDone?[t('File'),t('Client'),t('From'),t('Received'),t('Processed')]:[t('File'),t('Client'),t('From'),t('Received'),t('State'),t('Actions')];
+    const tw=tbl(heads,rowsHtml,'kzc-table--uploads');
+    host.appendChild(tw);
     tw.querySelectorAll('.kzc-table-actions').forEach(act=>{
       const u=ups[+act.dataset.i];
-      const dl=h('<a class="kzc-btn kzc-btn--sm"></a>').firstElementChild;dl.textContent=t('Download');dl.href=base+'/api/portal/uploads/'+u.id+'/file';act.appendChild(dl);
-      act.appendChild(btn(t('Seen'),async()=>{await put('/api/portal/uploads/'+u.id+'/review',{state:'eingesehen'});vUploads();},{sm:true}));
-      act.appendChild(btn(t('Filed'),async()=>{await put('/api/portal/uploads/'+u.id+'/review',{state:'abgelegt'});vUploads();},{variant:'primary',sm:true}));
-      act.appendChild(btn(t('Publish to client'),async()=>{
+      act.appendChild(btn(t('Share with client'),async()=>{
+        if(!await confirmDlg(t('Share with client'),t('The file is moved to the client\'s "Dokumente" folder — they can see and download it in their portal.')))return;
         const rr=await post('/api/portal/uploads/'+u.id+'/publish');
-        rr.success?ok(t('Published to Dokumente.')):err(rr.message||t('Error'));if(rr.success)vUploads();
-      },{sm:true}));
+        if(rr.success){ok(t('Published to Dokumente.'));load();}else err(rr.message||t('Error'));
+      },{sm:true,icon:'upload',iconOnly:true}));
+      act.appendChild(btn(t('Done'),()=>review(u,'abgelegt'),{variant:'primary',sm:true,icon:'check-circle'}));
     });
-  }
-  body.appendChild(c.card);
+  };
+  window.CheckViewComponents.pillGroup(flt,v=>{state=v;load();});
 }
 
 /* ── Settings — one URL per topic (/settings/{section}); each section is a
