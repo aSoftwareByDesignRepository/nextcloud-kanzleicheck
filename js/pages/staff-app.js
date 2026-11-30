@@ -48,6 +48,29 @@ const ICONS={
 const icon=n=>'<svg class="kzc-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[n]||ICONS['layout-grid'])+'</svg>';
 const well=(v,n)=>'<span class="kzc-notif-icon-well kzc-notif-icon-well--'+(v||'neutral')+'" aria-hidden="true">'+icon(n)+'</span>';
 const badge=(v,text)=>'<span class="kzc-badge kzc-badge--'+v+'"><span class="kzc-badge__dot" aria-hidden="true"></span><span class="kzc-badge__label">'+esc(text)+'</span></span>';
+/* Enum → label map: every DB state/kind/priority rendered on a user surface
+ * goes through t() on a literal msgid — never badge(*, *.state) raw. Covers
+ * approvals (pending/approved/rejected/withdrawn/void), requests
+ * (open/closed/complete/cancelled), request items (open/delivered/accepted/
+ * rejected), org state (active/offboarded), org kind (company/private/object/
+ * other), task priority (low/normal/high/urgent), board-status fallback
+ * (new/in_progress/waiting/done), intake holds (held/accepted/discarded),
+ * forms (open/submitted), identities (active/disabled), license
+ * (none/valid/grace/expired), sync bindings (see SYNC_CHIP + revoked) and
+ * integration invoice statuses (draft…written_off). */
+const STATE_LABEL={
+ pending:()=>t('pending'),approved:()=>t('approved'),rejected:()=>t('rejected'),withdrawn:()=>t('withdrawn'),void:()=>t('void'),
+ open:()=>t('open'),closed:()=>t('closed'),complete:()=>t('complete'),cancelled:()=>t('cancelled'),
+ delivered:()=>t('delivered'),accepted:()=>t('accepted'),
+ active:()=>t('active'),offboarded:()=>t('offboarded'),
+ company:()=>t('company'),private:()=>t('private'),object:()=>t('object'),other:()=>t('other'),
+ low:()=>t('low'),normal:()=>t('normal'),high:()=>t('high'),urgent:()=>t('urgent'),
+ new:()=>t('new'),in_progress:()=>t('in_progress'),waiting:()=>t('waiting'),done:()=>t('done'),
+ held:()=>t('held'),discarded:()=>t('discarded'),submitted:()=>t('submitted'),
+ disabled:()=>t('disabled'),none:()=>t('none'),valid:()=>t('valid'),grace:()=>t('grace'),expired:()=>t('expired'),revoked:()=>t('revoked'),
+ draft:()=>t('draft'),finalizing:()=>t('finalizing'),finalized:()=>t('finalized'),partially_paid:()=>t('partially_paid'),paid:()=>t('paid'),paid_pending_sync:()=>t('paid_pending_sync'),voiding:()=>t('voiding'),written_off:()=>t('written_off'),
+};
+const stateLabel=s=>{const f=STATE_LABEL[s];return f?f():String(s==null?'':s);};
 /* Structured card → {card, actions, body}. actions is the header-actions
    slot (also .kzc-actions so legacy hooks still find the button row). */
 function card(title,lead,opts){
@@ -381,7 +404,7 @@ function taskCard(it,status,cols){
   });
   const meta=c.querySelector('.kzc-cardmeta');
   const pv={low:'neutral',normal:'info',high:'warning',urgent:'danger'}[it.priority]||'neutral';
-  meta.appendChild(h(badge(pv,it.priorityLabel||it.priority)));
+  meta.appendChild(h(badge(pv,it.priorityLabel||stateLabel(it.priority))));
   if(it.dueDate)meta.appendChild(h(badge(it.overdue?'danger':'neutral',it.dueDate+(it.overdue?' '+t('(overdue)'):''))));
   const sel=h('<select class="kzc-input kzc-card2__status" data-kzc-status-select>'+Object.entries(cols).map(([k,cl])=>'<option value="'+esc(k)+'"'+(k===status?' selected':'')+'>'+esc(cl.label)+'</option>').join('')+'</select>').firstElementChild;
   sel.setAttribute('aria-label',t('Status')+': '+it.title);
@@ -443,7 +466,7 @@ async function openTaskDetail(taskId){
     dlg.querySelector('#td-priority').value=d.priority||'normal';
     dlg.querySelector('#td-due').value=d.dueDate||'';
     dlg.querySelector('#td-assignee').value=d.assignee||'';
-    dlg.querySelector('[data-kzc-td-meta]').textContent=(d.orgName?d.orgName+' — ':'')+(d.statusLabel||d.status)+(d.overdue?' '+t('(overdue)'):'');
+    dlg.querySelector('[data-kzc-td-meta]').textContent=(d.orgName?d.orgName+' — ':'')+(d.statusLabel||stateLabel(d.status))+(d.overdue?' '+t('(overdue)'):'');
     const bits=[t('Created')+': '+fmt(d.createdAt)+(d.createdBy?' ('+d.createdBy+')':''),t('Updated')+': '+fmt(d.updatedAt)];
     if(d.doneAt)bits.push(t('Done')+': '+fmt(d.doneAt));
     bits.push(d.visibility==='status'?t('Visible to clients'):t('Hidden from clients'));
@@ -544,7 +567,7 @@ async function vRequests(mine){
   if(!reqs.length){list.appendChild(empty('file-check',t('No requests.'),t('Create a request to tell a client which documents you still need.')));}
   reqs.forEach(rq=>{
     const sv={open:'info',closed:'success',cancelled:'neutral'}[rq.state]||'neutral';
-    const cardEl=h('<div class="kzc-card kzc-req"><div class="kzc-card__header"><div class="kzc-card__header-text"><div class="kzc-req__titleline"><b class="kzc-card__title"></b>'+badge(sv,rq.state)+'</div><p class="kzc-card__lead"></p></div></div><div class="kzc-card__body"></div></div>').firstElementChild;
+    const cardEl=h('<div class="kzc-card kzc-req"><div class="kzc-card__header"><div class="kzc-card__header-text"><div class="kzc-req__titleline"><b class="kzc-card__title"></b>'+badge(sv,stateLabel(rq.state))+'</div><p class="kzc-card__lead"></p></div></div><div class="kzc-card__body"></div></div>').firstElementChild;
     cardEl.querySelector('.kzc-card__title').textContent=rq.title;
     cardEl.querySelector('.kzc-card__lead').innerHTML='';
     const lead=cardEl.querySelector('.kzc-card__lead');
@@ -570,7 +593,7 @@ async function vRequests(mine){
         const isv={delivered:'info',accepted:'success',rejected:'danger',open:'neutral'}[it.state]||'neutral';
         const ir=h('<div class="kzc-itemrow"><div class="kzc-itemrow__main"><b></b><div class="kzc-muted"></div><div class="kzc-itemfiles"></div></div><div class="kzc-itemact"></div></div>');
         ir.querySelector('b').textContent=it.label;
-        const stateEl=h(badge(isv,it.state));
+        const stateEl=h(badge(isv,stateLabel(it.state)));
         ir.querySelector('.kzc-muted').textContent=(it.hint||'')+(it.rejectReason?' — '+t('Rejected')+': '+it.rejectReason:'');
         ir.querySelector('.kzc-muted').prepend(stateEl);
         (it.files||[]).forEach(fid=>{
@@ -642,7 +665,7 @@ async function vOrgs(){
     head.appendChild(listHead(t('Client list'),orgs.length));
     if(!orgs.length){list.appendChild(empty('users',t('No clients.'),t('Create your first client to give them a portal, or import a CSV.')));return;}
     orgs.forEach(o=>{
-      const row=rowEl({icon:'users',title:o.name,sub:[o.ref,o.kind,o.state].filter(Boolean).join(' · '),ariaLabel:o.name,
+      const row=rowEl({icon:'users',title:o.name,sub:[o.ref,stateLabel(o.kind),stateLabel(o.state)].filter(Boolean).join(' · '),ariaLabel:o.name,
         meta:[h(badge(o.appOn?'success':'neutral',o.appOn?t('App on'):t('App off')))],onClick:()=>openOrg(o.id)});
       list.appendChild(row);
     });
@@ -656,7 +679,7 @@ async function openOrg(id){
   const o=r.data.org,body=chrome('orgs',t('Client')+': '+o.name);
   pa([{label:t('All clients'),icon:'arrow-left',onClick:()=>{history.pushState({},'',INDEX_PATH+'?view=orgs');VIEWS.orgs();}}]);
   const c=card(o.name,null);
-  c.actions.appendChild(h(badge(o.state==='active'?'success':'neutral',o.state)));
+  c.actions.appendChild(h(badge(o.state==='active'?'success':'neutral',stateLabel(o.state))));
   const act=c.actions;
   act.appendChild(btn(o.appOn?t('Deactivate app'):t('Activate app'),async()=>{
     const rr=await put('/api/portal/orgs/'+id,{appOn:o.appOn?false:true});
@@ -688,7 +711,7 @@ async function openOrg(id){
   }));
   const kv=h('<div class="kzc-kv"></div>').firstElementChild;
   kv.innerHTML=[
-    [t('Name'),o.name],[t('Reference'),o.ref||'—'],[t('Type'),o.kind],[t('Status'),o.state],[t('App access'),o.appOn?t('active'):t('off')],[t('Booking link'),o.bookUrl||'—'],[t('Intake'),(r.data.intake&&r.data.intake.address)||'—'],
+    [t('Name'),o.name],[t('Reference'),o.ref||'—'],[t('Type'),stateLabel(o.kind)],[t('Status'),stateLabel(o.state)],[t('App access'),o.appOn?t('active'):t('off')],[t('Booking link'),o.bookUrl||'—'],[t('Intake'),(r.data.intake&&r.data.intake.address)||'—'],
   ].map(([k,v])=>'<div class="kzc-kvrow"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join('');
   c.body.appendChild(kv);
   body.appendChild(c.card);
@@ -725,7 +748,7 @@ async function openOrg(id){
   body.appendChild(mc.card);
   const ml=document.getElementById('kzc-members');
   (r.data.members||[]).forEach(m=>{
-    const row=devRow((m.displayName||m.email)+(m.status!=='active'?' ('+m.status+')':''));
+    const row=devRow((m.displayName||m.email)+(m.status!=='active'?' ('+stateLabel(m.status)+')':''));
     if(ME_ADMIN&&m.status==='active'){
       devAct(row,btn(t('Disable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'disabled'});openOrg(id);},{sm:true}));
     }else if(ME_ADMIN&&m.status==='disabled'){
@@ -795,7 +818,7 @@ async function openOrg(id){
   if(seq!==VIEW_SEQ)return;
   if(ar.success&&ar.data){
     (ar.data.approvals||[]).forEach(a=>{
-      const row=devRow(a.fileName+' · '+a.state+(a.deadline?' · '+a.deadline:''));
+      const row=devRow(a.fileName+' · '+stateLabel(a.state)+(a.deadline?' · '+a.deadline:''));
       if(a.state==='pending')devAct(row,btn(t('Withdraw'),async()=>{await post('/api/portal/approvals/'+a.id+'/withdraw');openOrg(id);},{sm:true}));
       const pf=h('<a class="kzc-btn kzc-btn--sm"></a>').firstElementChild;pf.textContent=t('Proof');pf.href=base+'/approvals/'+a.id+'/proof';devAct(row,pf);
       ap.appendChild(row);
@@ -819,7 +842,7 @@ async function openOrg(id){
     const vc=card(t('Invoices'),null);
     const inv=(r.data.invoices)||[];
     if(!inv.length)vc.body.appendChild(h('<p class="kzc-muted">'+esc(t('No invoices.'))+'</p>'));
-    else vc.body.appendChild(h('<div>'+inv.map(i=>'<div class="kzc-kvrow"><span>'+esc(i.ref||('#'+i.id))+(i.overdue?' ⚠':'')+'</span><b>'+esc(i.status)+'</b></div>').join('')+'</div>'));
+    else vc.body.appendChild(h('<div>'+inv.map(i=>'<div class="kzc-kvrow"><span>'+esc(i.ref||('#'+i.id))+(i.overdue?' ⚠':'')+'</span><b>'+esc(stateLabel(i.status))+'</b></div>').join('')+'</div>'));
     body.appendChild(vc.card);
   }
 }
@@ -836,9 +859,10 @@ const SYNC_CHIP={
   broken_share:['danger',()=>t('Problem — share missing')],
   broken_perms:['danger',()=>t('Problem — permissions changed')],
   staff_conflict:['danger',()=>t('Problem — account is staff')],
+  revoked:['neutral',()=>t('revoked')],
 };
 function syncChip(state){
-  const c=SYNC_CHIP[state]||['neutral',()=>state];
+  const c=SYNC_CHIP[state]||['neutral',()=>stateLabel(state)];
   const el=h('<span class="kzc-badge kzc-chip kzc-badge--'+c[0]+'"><span class="kzc-badge__dot" aria-hidden="true"></span><span class="kzc-badge__label"></span></span>').firstElementChild;
   el.querySelector('.kzc-badge__label').textContent=c[1]();
   return el;
@@ -1050,7 +1074,7 @@ async function vSettings(section){
     if(l.success&&l.data){
       const lic=l.data.license;
       const c=card(t('License'),t('Portal clients and mobile seats on this instance.'));
-      c.body.appendChild(h('<p>'+esc(t('Status:'))+' '+badge(lic.status==='active'?'success':'warning',lic.status)+' '+esc(t('Portal clients:'))+' '+lic.usedPortalClients+'/'+lic.portalClients+' · '+esc(t('Mobile seats:'))+' '+(lic.mobileSeats??'—')+'</p><div class="kzc-actions" id="l-actions"></div>'));
+      c.body.appendChild(h('<p>'+esc(t('Status:'))+' '+badge(lic.status==='active'?'success':'warning',stateLabel(lic.status))+' '+esc(t('Portal clients:'))+' '+lic.usedPortalClients+'/'+lic.portalClients+' · '+esc(t('Mobile seats:'))+' '+(lic.mobileSeats??'—')+'</p><div class="kzc-actions" id="l-actions"></div>'));
       c.body.querySelector('#l-actions').appendChild(btn(t('Apply license key'),async()=>{
         const f=await ask(t('KZC2 key'),t('Paste key:'),t('Apply'));
         if(!f)return;
@@ -1107,7 +1131,7 @@ async function vSettings(section){
         +'<div class="kzc-kvrow"><span>'+esc(t('Cron'))+'</span><b>'+(g.cron.stale?badge('danger',t('stale')):badge('success',t('ok')))+'</b></div>'
         +'<div class="kzc-kvrow"><span>'+esc(t('Outbox'))+'</span><b>'+g.outbox.pending+' '+esc(t('pending'))+' / '+g.outbox.failed+' '+esc(t('failed'))+'</b></div>'
         +'<div class="kzc-kvrow"><span>'+esc(t('Documents root'))+'</span><b>'+(g.docsRoot.healthy?badge('success',t('ok')):badge('danger',t('broken — configure')))+'</b></div>'
-        +'<div class="kzc-kvrow"><span>'+esc(t('License'))+'</span><b>'+esc(g.license.status)+'</b></div>'
+        +'<div class="kzc-kvrow"><span>'+esc(t('License'))+'</span><b>'+esc(stateLabel(g.license.status))+'</b></div>'
         +'</div>'));
       body.appendChild(dc.card);
     }
@@ -1125,7 +1149,7 @@ async function vHolds(){
   if(!holds.length){c.body.appendChild(empty('file-warning',t('No held e-mails.'),t('Suspicious or unassignable inbound mail is held here for review.')));}
   const list=h('<div class="kzc-list"></div>').firstElementChild;
   holds.forEach(hh=>{
-    const row=h('<div class="kzc-card2"><div class="kzc-card2__head"><b class="kzc-card2__title"></b>'+badge(hh.state==='held'?'warning':'neutral',hh.state)+'</div><div class="kzc-muted"></div><div class="kzc-actions"></div></div>').firstElementChild;
+    const row=h('<div class="kzc-card2"><div class="kzc-card2__head"><b class="kzc-card2__title"></b>'+badge(hh.state==='held'?'warning':'neutral',stateLabel(hh.state))+'</div><div class="kzc-muted"></div><div class="kzc-actions"></div></div>').firstElementChild;
     row.querySelector('.kzc-card2__title').textContent=t('Hold')+' #'+hh.id+' · '+t('org')+' '+hh.orgId;
     row.querySelector('.kzc-muted').textContent=new Date(hh.receivedAt).toLocaleString();
     const act=row.querySelector('.kzc-actions');
@@ -1181,7 +1205,7 @@ async function vForms(){
   fc.body.appendChild(listHead(t('Sent'),forms.length));
   if(!forms.length){fc.body.appendChild(empty('clipboard-check',t('No forms sent yet.'),t('Send a template to a client from their detail page.')));}
   else{
-    const rowsHtml=forms.map((f,i)=>'<tr data-i="'+i+'"><td data-cell="'+esc(t('Client'))+'"><b>'+esc(orgNames[f.orgId]||'#'+f.orgId)+'</b></td><td data-cell="'+esc(t('Form'))+'">'+esc('#'+f.id)+'</td><td data-cell="'+esc(t('State'))+'">'+badge(f.state==='submitted'?'success':'info',f.state)+'</td><td data-cell="'+esc(t('Submitted'))+'">'+esc(f.submittedAt?new Date(f.submittedAt).toLocaleString():'—')+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions" data-i="'+i+'"></div></td></tr>').join('');
+    const rowsHtml=forms.map((f,i)=>'<tr data-i="'+i+'"><td data-cell="'+esc(t('Client'))+'"><b>'+esc(orgNames[f.orgId]||'#'+f.orgId)+'</b></td><td data-cell="'+esc(t('Form'))+'">'+esc('#'+f.id)+'</td><td data-cell="'+esc(t('State'))+'">'+badge(f.state==='submitted'?'success':'info',stateLabel(f.state))+'</td><td data-cell="'+esc(t('Submitted'))+'">'+esc(f.submittedAt?new Date(f.submittedAt).toLocaleString():'—')+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions" data-i="'+i+'"></div></td></tr>').join('');
     const tw=tbl([t('Client'),t('Form'),t('State'),t('Submitted'),t('Actions')],rowsHtml);
     fc.body.appendChild(tw);
     tw.querySelectorAll('.kzc-table-actions').forEach(act=>{
@@ -1200,7 +1224,7 @@ async function openForm(id){
   if(!r.success){err(t('Not found.'));return;}
   const f=r.data.form,body=chrome('forms',t('Form')+' #'+id+' — '+f.name);
   const c=card(t('Form')+' #'+id+' — '+f.name,null);
-  c.actions.appendChild(h(badge(f.state==='submitted'?'success':'info',f.state)));
+  c.actions.appendChild(h(badge(f.state==='submitted'?'success':'info',stateLabel(f.state))));
   c.actions.appendChild(backBtn(t('All forms'),'forms'));
   (f.fields||[]).forEach(fd=>{
     const ans=(f.answers||[]).find(a=>a.key===fd.key);
@@ -1230,7 +1254,7 @@ async function vPeople(){
     if(!ids.length){list.appendChild(h('<p class="kzc-muted">'+esc(t('No identities found.'))+'</p>'));return;}
     ids.forEach(i=>{
       const row=devRow((i.displayName||'')+' <'+i.email+'>');
-      if(i.status!=='active')row.querySelector('.kzc-dev__label').prepend(h(badge('neutral',i.status)));
+      if(i.status!=='active')row.querySelector('.kzc-dev__label').prepend(h(badge('neutral',stateLabel(i.status))));
       devAct(row,btn(i.status==='disabled'?t('Enable'):t('Disable'),async()=>{
         await put('/api/portal/identities/'+i.id+'/status',{status:i.status==='disabled'?'active':'disabled'});render(document.getElementById('kzc-pq').value);
       },{sm:true}));

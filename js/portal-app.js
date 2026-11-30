@@ -45,6 +45,12 @@ const ICONS={
 const icon=n=>'<svg class="kzc-icon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[n]||ICONS.list)+'</svg>';
 const well=(v,n)=>'<span class="kzc-well'+(v&&v!=='info'?' kzc-well--'+v:'')+'" aria-hidden="true">'+icon(n)+'</span>';
 const badge=(v,text)=>'<span class="kzc-badge'+(v?' kzc-badge--'+v:'')+'"><span class="kzc-badge__dot" aria-hidden="true"></span>'+esc(text)+'</span>';
+/* Enum → label map: integration invoice statuses render via t() on a literal
+ * msgid — never raw enum text on a localized surface. */
+const STATE_LABEL={
+ draft:()=>t('draft'),finalizing:()=>t('finalizing'),finalized:()=>t('finalized'),partially_paid:()=>t('partially_paid'),paid:()=>t('paid'),paid_pending_sync:()=>t('paid_pending_sync'),voiding:()=>t('voiding'),void:()=>t('void'),written_off:()=>t('written_off'),
+};
+const stateLabel=s=>{const f=STATE_LABEL[s];return f?f():String(s==null?'':s);};
 const empty=(ic,title,text)=>h('<div class="kzc-empty">'+well('neutral',ic)+'<h2 class="kzc-empty__title">'+esc(title)+'</h2><p class="kzc-muted">'+esc(text)+'</p></div>');
 const callout=(v,title,text)=>{const c=h('<div class="kzc-callout kzc-callout--'+v+'" role="note">'+well(v==='danger'?'danger':v==='warning'?'warn':v,'alert')+'<div><p class="kzc-callout__title"></p><p class="kzc-muted"></p></div></div>').firstElementChild;c.querySelector('.kzc-callout__title').textContent=title;c.querySelector('.kzc-muted').textContent=text;return c;};
 function card(iconName,title,lead){
@@ -357,7 +363,7 @@ async function viewMore(){
       const row=h('<div class="kzc-kvrow"><span></span><b></b></div>').firstElementChild;
       row.querySelector('span').textContent=i.ref||('#'+i.id);
       if(i.overdue)row.querySelector('span').prepend(h(badge('danger',t('Overdue'))));
-      row.querySelector('b').textContent=i.status;
+      row.querySelector('b').textContent=stateLabel(i.status);
       vc.body.appendChild(row);
     });
     el.appendChild(vc.card);

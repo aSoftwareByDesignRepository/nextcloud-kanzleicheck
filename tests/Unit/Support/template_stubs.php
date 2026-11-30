@@ -25,3 +25,25 @@ if (!function_exists('print_unescaped')) {
 		echo (string)$text;
 	}
 }
+
+if (!function_exists('style')) {
+	/**
+	 * Nextcloud style() registers a stylesheet — a no-op in kernel-less
+	 * template render tests.
+	 * @param mixed $app
+	 * @param mixed $name
+	 */
+	function style($app, $name = null): void {
+	}
+}
+
+if (!function_exists('script')) {
+	/**
+	 * Nextcloud script() registers a script — a no-op in kernel-less
+	 * template render tests.
+	 * @param mixed $app
+	 * @param mixed $name
+	 */
+	function script($app, $name = null): void {
+	}
+}
