@@ -63,6 +63,10 @@ final class TransferManifest extends AbstractTransferManifest
 			'inbound_cursor' => 'internal',
 			// ── internal bookkeeping — never transferred ──
 			'uninstall_repair_pass' => 'internal',
+			// Upgrade-backup snapshot bookkeeping: rotation cap + pointer to
+			// the last minted snapshot — instance-local app state.
+			'upgrade_backup_max_snapshots' => 'internal',
+			'upgrade_backup_last_snapshot_id' => 'internal',
 			'transfer_receipts' => 'internal',
 			'transfer_job_state' => 'internal',
 			'transfer_last_import_at' => 'internal',

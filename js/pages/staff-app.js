@@ -797,7 +797,7 @@ async function openOrg(id){
     (ar.data.approvals||[]).forEach(a=>{
       const row=devRow(a.fileName+' · '+a.state+(a.deadline?' · '+a.deadline:''));
       if(a.state==='pending')devAct(row,btn(t('Withdraw'),async()=>{await post('/api/portal/approvals/'+a.id+'/withdraw');openOrg(id);},{sm:true}));
-      const pf=h('<a class="kzc-btn kzc-btn--sm"></a>').firstElementChild;pf.textContent=t('Proof');pf.href=base+'/api/portal/approvals/'+a.id+'/proof';devAct(row,pf);
+      const pf=h('<a class="kzc-btn kzc-btn--sm"></a>').firstElementChild;pf.textContent=t('Proof');pf.href=base+'/approvals/'+a.id+'/proof';devAct(row,pf);
       ap.appendChild(row);
     });
     if(!(ar.data.approvals||[]).length)ap.appendChild(h('<p class="kzc-muted">'+esc(t('No approvals yet.'))+'</p>'));
