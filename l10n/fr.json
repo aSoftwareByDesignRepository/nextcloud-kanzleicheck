@@ -678,6 +678,18 @@
 		"Your answers save automatically.": "Vos réponses s'enregistrent automatiquement.",
 		"Your contact person": "Votre interlocuteur",
 		"Your provider": "Votre prestataire",
-		"Your sign-in is linked to more than one organisation.": "Votre connexion est liée à plusieurs organisations."
+		"Your sign-in is linked to more than one organisation.": "Votre connexion est liée à plusieurs organisations.",
+		"Item": "Élément",
+		"Delivered": "Livré",
+		"Files": "Fichiers",
+		"No items yet.": "Aucun élément pour le moment.",
+		"Could not load the requests.": "Impossible de charger les demandes.",
+		"open": "ouvert",
+		"delivered": "livré",
+		"rejected": "rejeté",
+		"complete": "terminé",
+		"closed": "fermé",
+		"cancelled": "annulé",
+		"All states": "Tous les états"
 	}
 }

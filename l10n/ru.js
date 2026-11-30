@@ -646,6 +646,18 @@ OC.L10N.register(
 	"Your answers save automatically." : "Ваши ответы сохраняются автоматически.",
 	"Your contact person" : "Ваш контакт",
 	"Your provider" : "Ваш провайдер",
-	"Your sign-in is linked to more than one organisation." : "Ваш вход привязан к нескольким организациям."
+	"Your sign-in is linked to more than one organisation." : "Ваш вход привязан к нескольким организациям.",
+	"Item" : "Позиция",
+	"Delivered" : "Доставлено",
+	"Files" : "Файлы",
+	"No items yet." : "Пока нет позиций.",
+	"Could not load the requests." : "Не удалось загрузить запросы.",
+	"open" : "открыто",
+	"delivered" : "доставлено",
+	"rejected" : "отклонено",
+	"complete" : "завершено",
+	"closed" : "закрыто",
+	"cancelled" : "отменено",
+	"All states" : "Все статусы"
 	}
 );

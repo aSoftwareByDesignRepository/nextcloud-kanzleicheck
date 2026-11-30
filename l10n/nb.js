@@ -646,6 +646,18 @@ OC.L10N.register(
 	"Your answers save automatically." : "Svarene dine lagres automatisk.",
 	"Your contact person" : "Din kontaktperson",
 	"Your provider" : "Din leverandør",
-	"Your sign-in is linked to more than one organisation." : "Påloggingen din er knyttet til mer enn én organisasjon."
+	"Your sign-in is linked to more than one organisation." : "Påloggingen din er knyttet til mer enn én organisasjon.",
+	"Item" : "Element",
+	"Delivered" : "Levert",
+	"Files" : "Filer",
+	"No items yet." : "Ingen elementer ennå.",
+	"Could not load the requests." : "Kunne ikke laste forespørslene.",
+	"open" : "åpen",
+	"delivered" : "levert",
+	"rejected" : "avvist",
+	"complete" : "fullført",
+	"closed" : "lukket",
+	"cancelled" : "kansellert",
+	"All states" : "Alle statuser"
 	}
 );

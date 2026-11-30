@@ -646,6 +646,18 @@ OC.L10N.register(
 	"Your answers save automatically." : "Yanıtlarınız otomatik olarak kaydedilir.",
 	"Your contact person" : "İrtibat kişiniz",
 	"Your provider" : "Sağlayıcınız",
-	"Your sign-in is linked to more than one organisation." : "Oturum açma bilgileriniz birden fazla kuruma bağlı."
+	"Your sign-in is linked to more than one organisation." : "Oturum açma bilgileriniz birden fazla kuruma bağlı.",
+	"Item" : "Öğe",
+	"Delivered" : "Teslim edildi",
+	"Files" : "Dosyalar",
+	"No items yet." : "Henüz öğe yok.",
+	"Could not load the requests." : "Talepler yüklenemedi.",
+	"open" : "açık",
+	"delivered" : "teslim edildi",
+	"rejected" : "reddedildi",
+	"complete" : "tamamlandı",
+	"closed" : "kapatıldı",
+	"cancelled" : "iptal edildi",
+	"All states" : "Tüm durumlar"
 	}
 );

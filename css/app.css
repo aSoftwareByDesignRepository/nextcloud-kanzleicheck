@@ -831,15 +831,38 @@ dialog .kzc-row:active,
 .kzc-row--unread .kzc-row__title{font-weight:700;}
 .kzc-row--unread .kzc-row__sub{font-weight:600;color:var(--color-main-text);}
 
-/* Request cards + expandable item rows. */
-.kzc-req__titleline{display:flex;align-items:center;gap:var(--kzc-space-2,8px);flex-wrap:wrap;}
-.kzc-items-detail{margin-top:var(--kzc-space-2,8px);}
-.kzc-itemlist{display:flex;flex-direction:column;gap:0;margin-top:var(--kzc-space-3,12px);border-top:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 10%,transparent));}
-.kzc-itemrow{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--kzc-space-3,12px);padding:var(--kzc-space-3,12px);border:0;border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 10%,transparent));border-radius:0;background:transparent;}
-.kzc-itemrow__main{flex:1;min-width:0;}
-.kzc-itemfiles{display:flex;flex-wrap:wrap;gap:var(--kzc-space-2,8px);margin-top:var(--kzc-space-1,4px);}
+/* Requests grouped table — one tbody band per request, item rows beneath.
+   The head row is a tinted separator carrying request-level facts; item rows
+   align into the shared columns so states/actions scan top-to-bottom.
+   fixed layout: cells wrap internally instead of forcing max-content width —
+   the page pattern's min-width:max-content would otherwise clip Files at 1280. */
+#app-content.kzc-app .kzc-table-wrap .kzc-table--reqs{min-width:0;table-layout:fixed;}
+.kzc-table--reqs thead th:nth-child(2){width:120px;}
+.kzc-table--reqs thead th:nth-child(3){width:110px;}
+.kzc-table--reqs thead th:nth-child(4){width:150px;}
+.kzc-table--reqs thead th:last-child{width:190px;}
+.kzc-table--reqs .kzc-table-actions{flex-wrap:wrap;}
+#app-content.kzc-app .kzc-table--reqs .kzc-req-group__head>th{padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);text-align:start;white-space:normal;background:color-mix(in srgb,var(--color-main-text) 5%,var(--color-main-background));border-top:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 10%,transparent));}
+.kzc-table--reqs .kzc-req-group:first-child .kzc-req-group__head>th{border-top:0;}
+.kzc-req-group__bar{display:flex;align-items:center;gap:var(--kzc-space-3,12px);flex-wrap:wrap;}
+.kzc-req-group__main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--kzc-space-1,4px);}
+.kzc-req-group__org{font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-req-group__titleline{display:flex;align-items:center;gap:var(--kzc-space-3,12px);flex-wrap:wrap;}
+.kzc-req-group__name{font-size:var(--kzc-fs-md,1rem);overflow-wrap:anywhere;}
+.kzc-req-group__badges{display:inline-flex;align-items:center;gap:var(--kzc-space-2,8px);flex-wrap:wrap;}
+.kzc-req-group__actions{align-self:center;flex:0 0 auto;display:flex;gap:var(--kzc-space-2,8px);}
+.kzc-quick-filters__field{display:inline-flex;align-items:center;gap:var(--kzc-space-2,8px);}
+.kzc-quick-filters__field .kzc-input{width:auto;min-width:0;}
+.kzc-req-group__empty>td{color:var(--kzc-muted,var(--color-text-maxcontrast));text-align:start;}
+.kzc-req-item__meta{margin-top:var(--kzc-space-1,4px);font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-itemfiles{display:flex;flex-wrap:wrap;gap:var(--kzc-space-2,8px);}
 .kzc-file{font-size:var(--kzc-fs-sm,.875rem);}
-.kzc-itemact{display:flex;gap:var(--kzc-space-2,8px);flex:0 0 auto;}
+/* Mobile card mode (.kzc-table--cards ≤768px): the group band is a tr-card too;
+   keep it visually a header (tinted, tight) instead of a data card. */
+@media (max-width:768.98px){
+	.kzc-table--reqs .kzc-req-group__head{display:block;}
+	.kzc-table--reqs .kzc-req-group__head>th{display:block;padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);background:color-mix(in srgb,var(--color-main-text) 7%,var(--color-main-background));border-top:0;text-align:start;}
+}
 
 /* Initial-setup coach card (details/summary — collapsed state persists). */
 .kzc-coach__summary{cursor:pointer;padding:var(--kzc-space-5,24px);list-style:none;display:flex;align-items:center;gap:var(--kzc-space-2,8px);}

@@ -646,6 +646,18 @@ OC.L10N.register(
 	"Your answers save automatically." : "您的回答将自动保存。",
 	"Your contact person" : "您的联系人",
 	"Your provider" : "您的提供商",
-	"Your sign-in is linked to more than one organisation." : "您的登录账号关联了多个组织。"
+	"Your sign-in is linked to more than one organisation." : "您的登录账号关联了多个组织。",
+	"Item" : "",
+	"Delivered" : "",
+	"Files" : "",
+	"No items yet." : "。",
+	"Could not load the requests." : "。",
+	"open" : "",
+	"delivered" : "",
+	"rejected" : "",
+	"complete" : "",
+	"closed" : "",
+	"cancelled" : "",
+	"All states" : ""
 	}
 );

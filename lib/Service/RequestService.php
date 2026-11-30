@@ -81,6 +81,66 @@ class RequestService
 	}
 
 	/**
+	 * Staff list payload — request rows with embedded items and attached
+	 * upload ids, so the list view can render every item at a glance without
+	 * per-request detail fetches. Batch-loaded: one IN query for all items,
+	 * one for all file attachments — never N+1.
+	 *
+	 * @param list<DocRequest> $requests
+	 * @return list<array{id:int,orgId:int,title:string,state:string,deadline:?string,overdue:bool,items:array{total:int,accepted:int,list:list<array>}}>
+	 */
+	public function listRows(array $requests): array
+	{
+		if ($requests === []) {
+			return [];
+		}
+		$reqIds = array_map(static fn (DocRequest $r): int => (int)$r->getId(), $requests);
+		$itemsByReq = $this->items->findByReqs($reqIds);
+		$itemIds = [];
+		foreach ($itemsByReq as $list) {
+			foreach ($list as $i) {
+				$itemIds[] = (int)$i->getId();
+			}
+		}
+		$filesByItem = $this->reqFiles->uploadIdsForItems($itemIds);
+		$out = [];
+		foreach ($requests as $r) {
+			$rid = (int)$r->getId();
+			$items = [];
+			foreach ($itemsByReq[$rid] ?? [] as $i) {
+				$iid = (int)$i->getId();
+				$items[] = [
+					'id' => $iid,
+					'label' => $i->getLabel(),
+					'hint' => $i->getHint(),
+					'kind' => $i->getKind(),
+					'formId' => $i->getFormId(),
+					'state' => $i->getState(),
+					'rejectReason' => $i->getRejectReason(),
+					'deliveredAt' => $i->getDeliveredAt()?->format('c'),
+					'files' => $filesByItem[$iid] ?? [],
+				];
+			}
+			$accepted = 0;
+			foreach ($items as $it) {
+				if ($it['state'] === 'accepted') {
+					$accepted++;
+				}
+			}
+			$out[] = [
+				'id' => $rid,
+				'orgId' => (int)$r->getOrgId(),
+				'title' => $r->getTitle(),
+				'state' => $r->getState(),
+				'deadline' => $r->getDeadline()?->format('Y-m-d'),
+				'overdue' => $this->overdue($r),
+				'items' => ['total' => count($items), 'accepted' => $accepted, 'list' => $items],
+			];
+		}
+		return $out;
+	}
+
+	/**
 	 * Create request + items in ONE transaction (ZS-04) — a partial request
 	 * can never exist. $items: list of {label, hint?, kind, formId?}.
 	 */

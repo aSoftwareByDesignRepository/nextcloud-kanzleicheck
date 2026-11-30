@@ -668,6 +668,18 @@
 		"Your answers save automatically.": "您的回答將自動儲存。",
 		"Your contact person": "您的聯絡人",
 		"Your provider": "您的提供商",
-		"Your sign-in is linked to more than one organisation.": "您的登入帳號關聯了多個組織。"
+		"Your sign-in is linked to more than one organisation.": "您的登入帳號關聯了多個組織。",
+		"Item": "",
+		"Delivered": "",
+		"Files": "",
+		"No items yet.": "。",
+		"Could not load the requests.": "。",
+		"open": "",
+		"delivered": "",
+		"rejected": "",
+		"complete": "",
+		"closed": "",
+		"cancelled": "",
+		"All states": ""
 	}
 }

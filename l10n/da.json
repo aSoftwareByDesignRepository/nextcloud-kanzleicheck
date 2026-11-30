@@ -678,6 +678,18 @@
 		"Your answers save automatically.": "Dine svar gemmes automatisk.",
 		"Your contact person": "Din kontaktperson",
 		"Your provider": "Din udbyder",
-		"Your sign-in is linked to more than one organisation.": "Dit login er knyttet til mere end én organisation."
+		"Your sign-in is linked to more than one organisation.": "Dit login er knyttet til mere end én organisation.",
+		"Item": "Post",
+		"Delivered": "Leveret",
+		"Files": "Filer",
+		"No items yet.": "Ingen poster endnu.",
+		"Could not load the requests.": "Anmodningerne kunne ikke indlæses.",
+		"open": "åben",
+		"delivered": "leveret",
+		"rejected": "afvist",
+		"complete": "fuldført",
+		"closed": "lukket",
+		"cancelled": "annulleret",
+		"All states": "Alle statuser"
 	}
 }

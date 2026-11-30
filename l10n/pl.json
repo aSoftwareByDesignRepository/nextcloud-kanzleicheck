@@ -689,6 +689,18 @@
 		"Your answers save automatically.": "Odpowiedzi zapisywane są automatycznie.",
 		"Your contact person": "Osoba kontaktowa",
 		"Your provider": "Dostawca",
-		"Your sign-in is linked to more than one organisation.": "Login jest powiązany z więcej niż jedną organizacją."
+		"Your sign-in is linked to more than one organisation.": "Login jest powiązany z więcej niż jedną organizacją.",
+		"Item": "Pozycja",
+		"Delivered": "Dostarczono",
+		"Files": "Pliki",
+		"No items yet.": "Brak pozycji.",
+		"Could not load the requests.": "Nie udało się wczytać próśb.",
+		"open": "otwarte",
+		"delivered": "dostarczono",
+		"rejected": "odrzucono",
+		"complete": "ukończono",
+		"closed": "zamknięto",
+		"cancelled": "anulowano",
+		"All states": "Wszystkie stany"
 	}
 }

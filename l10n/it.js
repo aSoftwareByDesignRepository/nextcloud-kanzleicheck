@@ -646,6 +646,18 @@ OC.L10N.register(
 	"Your answers save automatically." : "Le Sue risposte si salvano automaticamente.",
 	"Your contact person" : "Il Suo referente",
 	"Your provider" : "Il Suo fornitore",
-	"Your sign-in is linked to more than one organisation." : "Il Suo accesso è collegato a più di un'organizzazione."
+	"Your sign-in is linked to more than one organisation." : "Il Suo accesso è collegato a più di un'organizzazione.",
+	"Item" : "Elemento",
+	"Delivered" : "Consegnato",
+	"Files" : "File",
+	"No items yet." : "Ancora nessun elemento.",
+	"Could not load the requests." : "Impossibile caricare le richieste.",
+	"open" : "aperto",
+	"delivered" : "consegnato",
+	"rejected" : "rifiutato",
+	"complete" : "completato",
+	"closed" : "chiuso",
+	"cancelled" : "annullato",
+	"All states" : "Tutti gli stati"
 	}
 );

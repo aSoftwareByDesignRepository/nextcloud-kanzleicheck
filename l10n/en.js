@@ -646,6 +646,18 @@ OC.L10N.register(
 	"Your answers save automatically." : "Your answers save automatically.",
 	"Your contact person" : "Your contact person",
 	"Your provider" : "Your provider",
-	"Your sign-in is linked to more than one organisation." : "Your sign-in is linked to more than one organisation."
+	"Your sign-in is linked to more than one organisation." : "Your sign-in is linked to more than one organisation.",
+	"Item" : "Item",
+	"Delivered" : "Delivered",
+	"Files" : "Files",
+	"No items yet." : "No items yet.",
+	"Could not load the requests." : "Could not load the requests.",
+	"open" : "open",
+	"delivered" : "delivered",
+	"rejected" : "rejected",
+	"complete" : "complete",
+	"closed" : "closed",
+	"cancelled" : "cancelled",
+	"All states" : "All states"
 	}
 );

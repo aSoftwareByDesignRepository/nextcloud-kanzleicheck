@@ -301,20 +301,28 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	#[NoAdminRequired] #[NoCSRFRequired]
 	public function requestsList(): JSONResponse
 	{
-		$out = [];
+		$names = [];
+		foreach ($this->orgs->findAllOrdered() as $o) {
+			$names[(int)$o->getId()] = $o->getName();
+		}
 		$orgId = $this->strictId($this->request->getParam('orgId'));
-		$orgs = $orgId !== null ? [$orgId] : array_map(fn($o) => (int)$o->getId(), $this->orgs->findAllOrdered());
+		$orgs = $orgId !== null ? [$orgId] : array_keys($names);
 		if ($this->request->getParam('mine') === '1') {
 			$orgs = array_values(array_intersect($orgs, $this->contactMapper()->orgsForUser($this->staffUid)));
 		}
 		$reqMapper = new \OCA\KanzleiCheck\Db\DocRequestMapper($this->db());
-		$itemMapper = new \OCA\KanzleiCheck\Db\ReqItemMapper($this->db());
+		$reqs = [];
+		$state = $this->strParam('state', '');
 		foreach ($orgs as $oid) {
-			foreach ($reqMapper->findByOrg($oid, $this->strParam('state', '')) as $r) {
-				$counts = $itemMapper->countsByReq([(int)$r->getId()]);
-				$out[] = ['id' => (int)$r->getId(), 'orgId' => $oid, 'title' => $r->getTitle(), 'state' => $r->getState(), 'deadline' => $r->getDeadline()?->format('Y-m-d'), 'overdue' => $this->requests->overdue($r), 'items' => $counts[(int)$r->getId()] ?? ['total' => 0, 'accepted' => 0]];
+			foreach ($reqMapper->findByOrg($oid, $state) as $r) {
+				$reqs[] = $r;
 			}
 		}
+		$out = $this->requests->listRows($reqs);
+		foreach ($out as &$row) {
+			$row['orgName'] = $names[$row['orgId']] ?? '';
+		}
+		unset($row);
 		return $this->ok(['requests' => $out]);
 	}
 

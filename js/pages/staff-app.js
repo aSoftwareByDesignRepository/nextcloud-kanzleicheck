@@ -519,8 +519,9 @@ function wireBoardDnd(wrap){
 }
 
 /* ── Requests ── */
-async function vRequests(mine){
-  VIEW_SEQ++;
+async function vRequests(F){
+  const seq=++VIEW_SEQ;
+  F=F||{};
   const body=chrome('requests',t('Document requests'),t('Documents the clients owe you — tracked per item.'));
   pa([{label:t('New request'),icon:'plus',primary:true,onClick:async()=>{
     const orgs=(await get('/api/portal/orgs')).data.orgs;
@@ -536,66 +537,91 @@ async function vRequests(mine){
     const r=await post('/api/portal/requests',{orgId:+f.orgId,title:f.title,deadline:f.deadline||null,items});
     r.success?ok(t('Created.')):err(r.message||t('Error'));if(r.success)vRequests();
   }}]);
-  const flt=h('<div class="kzc-quick-filters"><span class="kzc-quick-filters__label">'+esc(t('Filter'))+'</span><label class="kzc-check"><input type="checkbox" id="kzc-mine"> '+esc(t('Only my clients'))+'</label></div>').firstElementChild;
-  flt.querySelector('#kzc-mine').checked=!!mine;
-  flt.querySelector('#kzc-mine').onchange=e=>vRequests(e.target.checked);
+  const flt=h('<div class="kzc-quick-filters"><label class="kzc-quick-filters__field"><span class="kzc-quick-filters__label">'+esc(t('Client'))+'</span><select class="kzc-input" id="kzc-f-client"><option value="">'+esc(t('All clients'))+'</option></select></label><label class="kzc-quick-filters__field"><span class="kzc-quick-filters__label">'+esc(t('State'))+'</span><select class="kzc-input" id="kzc-f-state"><option value="">'+esc(t('All states'))+'</option>'+['open','complete','closed','cancelled'].map(s=>'<option value="'+s+'">'+esc(t(s))+'</option>').join('')+'</select></label><label class="kzc-check"><input type="checkbox" id="kzc-mine"> '+esc(t('Only my clients'))+'</label></div>').firstElementChild;
+  const orgSel=flt.querySelector('#kzc-f-client'),stateSel=flt.querySelector('#kzc-f-state');
+  stateSel.value=F.state||'';
+  flt.querySelector('#kzc-mine').checked=!!F.mine;
+  // Rebuilding the view swaps the DOM — keep keyboard users on the control
+  // they just touched (a11y): change events record the id, refocus post-render.
+  const refire=e=>{
+    if(e.target.id==='kzc-mine')F.mine=e.target.checked;
+    else if(e.target.id==='kzc-f-client')F.orgId=e.target.value;
+    else F.state=e.target.value;
+    F.lastFocus=e.target.id;vRequests(F);
+  };
+  [orgSel,stateSel,flt.querySelector('#kzc-mine')].forEach(c=>{c.onchange=refire;});
   body.appendChild(flt);
-  const list=h('<div class="kzc-list"></div>').firstElementChild;
-  body.appendChild(list);
-  const r=await get('/api/portal/requests'+(mine?'?mine=1':''));
-  const reqs=(r.data&&r.data.requests)||[];
-  if(!reqs.length){list.appendChild(empty('file-check',t('No requests.'),t('Create a request to tell a client which documents you still need.')));}
+  const qs=new URLSearchParams();
+  if(F.mine)qs.set('mine','1');if(F.orgId)qs.set('orgId',F.orgId);if(F.state)qs.set('state',F.state);
+  const [r,orr]=await Promise.all([get('/api/portal/requests'+(qs.toString()?'?'+qs:'')),get('/api/portal/orgs')]);
+  if(seq!==VIEW_SEQ)return; // superseded — a newer view owns the canvas
+  if(orr.success){((orr.data&&orr.data.orgs)||[]).forEach(o=>{const op=document.createElement('option');op.value=o.id;op.textContent=o.name;orgSel.appendChild(op);});}
+  orgSel.value=F.orgId||'';
+  if(orgSel.value===''&&F.orgId){F.orgId='';vRequests(F);return;} // selected org vanished — refire unfiltered once
+  if(F.lastFocus){const foc=document.getElementById(F.lastFocus);if(foc)foc.focus();}
+  if(!r.success){body.appendChild(emptyErr(t('Could not load the requests.'),r.message||t('Please try again.')));return;}
+  const reqs=r.data.requests||[];
+  if(!reqs.length){body.appendChild(empty('file-check',t('No requests.'),t('Create a request to tell a client which documents you still need.')));return;}
+  body.appendChild(reqsTable(reqs,F));
+}
+/* One grouped row block per request — the group band carries request-level
+   facts (title, client, state, deadline, progress, close action), each item
+   row shows its own state/files/review actions. Everything visible at once;
+   no per-request detail expander (items ship inside the list payload). */
+function reqsTable(reqs,mine){
+  const wrap=h('<div class="kzc-table-wrap"><table class="kzc-table kzc-table--cards kzc-table--reqs"><thead><tr><th scope="col">'+esc(t('Item'))+'</th><th scope="col">'+esc(t('State'))+'</th><th scope="col">'+esc(t('Delivered'))+'</th><th scope="col">'+esc(t('Files'))+'</th><th scope="col" class="kzc-table-actions-col"><span class="kzc-sr-only">'+esc(t('Actions'))+'</span></th></tr></thead></table></div>').firstElementChild;
+  const tableEl=wrap.querySelector('table');
+  const sv={open:'info',complete:'success',closed:'success',cancelled:'neutral'};
+  const isv={delivered:'info',accepted:'success',rejected:'danger',open:'neutral'};
+  const kinds={upload:t('Upload'),confirm:t('Confirm'),form:t('Form')};
   reqs.forEach(rq=>{
-    const sv={open:'info',closed:'success',cancelled:'neutral'}[rq.state]||'neutral';
-    const cardEl=h('<div class="kzc-card kzc-req"><div class="kzc-card__header"><div class="kzc-card__header-text"><div class="kzc-req__titleline"><b class="kzc-card__title"></b>'+badge(sv,rq.state)+'</div><p class="kzc-card__lead"></p></div></div><div class="kzc-card__body"></div></div>').firstElementChild;
-    cardEl.querySelector('.kzc-card__title').textContent=rq.title;
-    cardEl.querySelector('.kzc-card__lead').innerHTML='';
-    const lead=cardEl.querySelector('.kzc-card__lead');
-    lead.appendChild(h((rq.deadline?badge(rq.overdue?'danger':'neutral',(rq.overdue?t('OVERDUE')+' — ':'')+t('Deadline')+' '+rq.deadline):badge('neutral',t('no deadline')))+' '+badge('info',(rq.items?.accepted??0)+'/'+(rq.items?.total??0)+' '+t('accepted'))));
-    const items=cardEl.querySelector('.kzc-card__body');
-    const detail=h('<details class="kzc-items-detail"><summary class="kzc-btn kzc-btn--sm">'+esc(t('Details'))+'</summary></details>').firstElementChild;
-    items.appendChild(detail);
-    detail.addEventListener('toggle',async ev=>{
-      if(!ev.target.open||ev.target.dataset.loaded)return;
-      ev.target.dataset.loaded='1';
-      const itemsList=h('<div class="kzc-itemlist"></div>').firstElementChild;
-      detail.appendChild(itemsList);
-      const dr=await get('/api/portal/requests/'+rq.id);
-      if(!dr.success){itemsList.appendChild(h('<p class="kzc-muted">'+esc(t('Error'))+'</p>'));return;}
-      const d=dr.data.request;
-      if(d.state==='open'){
-        const closeB=btn(t('Close request'),async()=>{
-          if(!(await confirmDlg(t('Close request'),t('Marks the request as done even if items are missing. Continue?'))))return;
-          const cr=await post('/api/portal/requests/'+d.id+'/close');if(cr.status===204||cr.success){vRequests(mine);}
-        },{sm:true});itemsList.appendChild(closeB);
-      }
-      (d.items||[]).forEach(it=>{
-        const isv={delivered:'info',accepted:'success',rejected:'danger',open:'neutral'}[it.state]||'neutral';
-        const ir=h('<div class="kzc-itemrow"><div class="kzc-itemrow__main"><b></b><div class="kzc-muted"></div><div class="kzc-itemfiles"></div></div><div class="kzc-itemact"></div></div>');
-        ir.querySelector('b').textContent=it.label;
-        const stateEl=h(badge(isv,it.state));
-        ir.querySelector('.kzc-muted').textContent=(it.hint||'')+(it.rejectReason?' — '+t('Rejected')+': '+it.rejectReason:'');
-        ir.querySelector('.kzc-muted').prepend(stateEl);
-        (it.files||[]).forEach(fid=>{
-          const a=h('<a class="kzc-file"></a>').firstElementChild;
-          a.textContent='📎 '+t('file')+' #'+fid;a.href=base+'/api/portal/uploads/'+fid+'/file';
-          ir.querySelector('.kzc-itemfiles').appendChild(a);
-        });
-        const act=ir.querySelector('.kzc-itemact');
-        if(it.state==='delivered'){
-          act.appendChild(btn(t('Accept'),async()=>{await put('/api/portal/requests/'+d.id+'/items/'+it.id+'/review',{accept:true});vRequests(mine);},{variant:'primary',sm:true}));
-          act.appendChild(btn(t('Reject'),async()=>{
-            const f=await ask(t('Reject item'),t('Reason (shown to the client):'),t('Reject'));
-            if(f===null)return;
-            await put('/api/portal/requests/'+d.id+'/items/'+it.id+'/review',{accept:false,reason:f.v});
-            vRequests(mine);
-          },{sm:true}));
-        }
-        itemsList.appendChild(ir);
+    const tb=h('<tbody class="kzc-req-group"><tr class="kzc-req-group__head"><th scope="rowgroup" colspan="5"><div class="kzc-req-group__bar"><div class="kzc-req-group__main"><span class="kzc-req-group__org kzc-muted"></span><div class="kzc-req-group__titleline"><b class="kzc-req-group__name"></b><span class="kzc-req-group__badges"></span></div></div><span class="kzc-req-group__actions kzc-actions"></span></div></th></tr></tbody>').firstElementChild;
+    tb.querySelector('.kzc-req-group__org').textContent=rq.orgName||'';
+    tb.querySelector('.kzc-req-group__name').textContent=rq.title;
+    tb.querySelector('.kzc-req-group__badges').innerHTML=badge(sv[rq.state]||'neutral',t(rq.state))
+      +' '+(rq.deadline?badge(rq.overdue?'danger':'neutral',(rq.overdue?t('OVERDUE')+' — ':'')+t('Deadline')+' '+rq.deadline):badge('neutral',t('no deadline')))
+      +' '+badge('info',(rq.items?.accepted??0)+'/'+(rq.items?.total??0)+' '+t('accepted'));
+    if(rq.state==='open'){
+      const closeB=btn(t('Close request'),async()=>{
+        if(!(await confirmDlg(t('Close request'),t('Marks the request as done even if items are missing. Continue?'))))return;
+        const cr=await post('/api/portal/requests/'+rq.id+'/close');if(cr.status===204||cr.success){vRequests(mine);}
+      },{sm:true});
+      tb.querySelector('.kzc-req-group__actions').appendChild(closeB);
+    }
+    const items=(rq.items&&rq.items.list)||[];
+    if(!items.length){
+      tb.appendChild(h('<tr class="kzc-req-group__empty"><td colspan="5" class="kzc-muted">'+esc(t('No items yet.'))+'</td></tr>').firstElementChild);
+    }
+    items.forEach(it=>{
+      const tr=h('<tr><td data-cell="'+esc(t('Item'))+'"><b class="kzc-req-item__label"></b> <span class="kzc-req-item__kind"></span><div class="kzc-req-item__meta"></div></td><td data-cell="'+esc(t('State'))+'"></td><td data-cell="'+esc(t('Delivered'))+'"></td><td data-cell="'+esc(t('Files'))+'"><span class="kzc-itemfiles"></span></td><td class="kzc-table-actions-col"><div class="kzc-table-actions"></div></td></tr>').firstElementChild;
+      const [tdItem,tdState,tdDel,tdFiles,tdAct]=tr.children;
+      tdItem.querySelector('b').textContent=it.label;
+      tdItem.querySelector('.kzc-req-item__kind').innerHTML=badge('neutral',kinds[it.kind]||it.kind);
+      const meta=[it.hint,it.rejectReason?t('Rejected')+': '+it.rejectReason:''].filter(Boolean);
+      const metaEl=tdItem.querySelector('.kzc-req-item__meta');
+      if(meta.length){metaEl.classList.add('kzc-muted');metaEl.textContent=meta.join(' · ');}
+      tdState.innerHTML=badge(isv[it.state]||'neutral',t(it.state));
+      tdDel.textContent=it.deliveredAt?new Date(it.deliveredAt).toLocaleDateString():'—';
+      (it.files||[]).forEach(fid=>{
+        const a=h('<a class="kzc-file"></a>').firstElementChild;
+        a.textContent='📎 '+t('file')+' #'+fid;a.href=base+'/api/portal/uploads/'+fid+'/file';
+        tdFiles.querySelector('.kzc-itemfiles').appendChild(a);
       });
+      if(it.state==='delivered'){
+        const act=tdAct.querySelector('.kzc-table-actions');
+        act.appendChild(btn(t('Accept'),async()=>{await put('/api/portal/requests/'+rq.id+'/items/'+it.id+'/review',{accept:true});vRequests(mine);},{variant:'primary',sm:true}));
+        act.appendChild(btn(t('Reject'),async()=>{
+          const f=await ask(t('Reject item'),t('Reason (shown to the client):'),t('Reject'));
+          if(f===null)return;
+          await put('/api/portal/requests/'+rq.id+'/items/'+it.id+'/review',{accept:false,reason:f.v});
+          vRequests(mine);
+        },{sm:true}));
+      }
+      tb.appendChild(tr);
     });
-    list.appendChild(cardEl);
+    tableEl.appendChild(tb);
   });
+  return wrap;
 }
 
 /* ── Clients ── */
