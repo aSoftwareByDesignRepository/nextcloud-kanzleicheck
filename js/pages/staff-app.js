@@ -171,10 +171,15 @@ function markNav(active){
     if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   });
 }
-function chrome(active,title){
+function chrome(active,title,lead){
   const pt=document.getElementById('kzc-page-title');if(pt)pt.textContent=title;
   const bc=document.querySelector('.kzc-breadcrumb__current');if(bc)bc.textContent=title;
   document.title=title+' — KanzleiCheck';
+  let lp=document.querySelector('.kzc-page-header__lead');
+  if(lead){
+    if(!lp&&pt){lp=h('<p class="kzc-page-header__lead"></p>').firstElementChild;pt.closest('.kzc-page-header__text').appendChild(lp);}
+    if(lp)lp.textContent=lead;
+  }else if(lp)lp.remove();
   markNav(active);
   pa([]); // clear page-header actions — each view mounts its own
   el.innerHTML='<div id="kzc-live" role="status" aria-live="polite" class="kzc-status"></div><div id="kzc-body"><p class="kzc-muted" id="kzc-loading" role="status"></p></div>';
@@ -516,7 +521,7 @@ function wireBoardDnd(wrap){
 /* ── Requests ── */
 async function vRequests(mine){
   VIEW_SEQ++;
-  const body=chrome('requests',t('Document requests'));
+  const body=chrome('requests',t('Document requests'),t('Documents the clients owe you — tracked per item.'));
   pa([{label:t('New request'),icon:'plus',primary:true,onClick:async()=>{
     const orgs=(await get('/api/portal/orgs')).data.orgs;
     const f=await ask(t('New request'),null,t('Create'),[
@@ -531,14 +536,12 @@ async function vRequests(mine){
     const r=await post('/api/portal/requests',{orgId:+f.orgId,title:f.title,deadline:f.deadline||null,items});
     r.success?ok(t('Created.')):err(r.message||t('Error'));if(r.success)vRequests();
   }}]);
-  const c=card(t('Requests'),t('Documents the clients owe you — tracked per item.'));
   const flt=h('<div class="kzc-quick-filters"><span class="kzc-quick-filters__label">'+esc(t('Filter'))+'</span><label class="kzc-check"><input type="checkbox" id="kzc-mine"> '+esc(t('Only my clients'))+'</label></div>').firstElementChild;
   flt.querySelector('#kzc-mine').checked=!!mine;
   flt.querySelector('#kzc-mine').onchange=e=>vRequests(e.target.checked);
-  c.body.appendChild(flt);
+  body.appendChild(flt);
   const list=h('<div class="kzc-list"></div>').firstElementChild;
-  c.body.appendChild(list);
-  body.appendChild(c.card);
+  body.appendChild(list);
   const r=await get('/api/portal/requests'+(mine?'?mine=1':''));
   const reqs=(r.data&&r.data.requests)||[];
   if(!reqs.length){list.appendChild(empty('file-check',t('No requests.'),t('Create a request to tell a client which documents you still need.')));}
