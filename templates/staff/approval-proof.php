@@ -15,6 +15,22 @@ $stateLabels = [
 	'withdrawn' => $l->t('withdrawn'),
 ];
 $stateLabel = $stateLabels[(string)($_['state'] ?? '')] ?? (string)($_['state'] ?? '');
+// Confirm-method enum → msgid map (ApprovalService::setConfirmMethod
+// literals; 'four_eyes' is the reserved second method). Literal msgids
+// only — never $l->t($variable); unknown values are omitted, never raw.
+$methodLabels = [
+	'email_code' => $l->t('e-mail code'),
+	'four_eyes' => $l->t('four-eyes principle'),
+];
+$methodLabel = $methodLabels[(string)($_['method'] ?? '')] ?? '';
+// Void reasons are machine literals written by ApprovalService::void
+// ('changed'|'deleted'); reject reasons are client free text — verbatim.
+$reasonLabels = [
+	'changed' => $l->t('document changed'),
+	'deleted' => $l->t('document deleted'),
+];
+$reason = (string)($_['reason'] ?? '');
+$reasonLabel = (string)($_['state'] ?? '') === 'void' ? ($reasonLabels[$reason] ?? $reason) : $reason;
 ?>
 <div id="app-content">
 	<div id="app-content-wrapper">
@@ -27,10 +43,10 @@ $stateLabel = $stateLabels[(string)($_['state'] ?? '')] ?? (string)($_['state'] 
 					<tr><th><?php p($l->t('Status')); ?></th><td data-cell="<?php p($l->t('Status')); ?>"><b><?php p($stateLabel); ?></b></td></tr>
 					<tr><th><?php p($l->t('Requested')); ?></th><td data-cell="<?php p($l->t('Requested')); ?>"><?php p(($_['requestedBy'] ?? '') . ' · ' . ($_['requestedAt'] ?? '')); ?></td></tr>
 					<?php if (!empty($_['decidedBy'])): ?>
-					<tr><th><?php p($l->t('Decided')); ?></th><td data-cell="<?php p($l->t('Decided')); ?>"><?php p($_['decidedBy'] . ' · ' . ($_['decidedAt'] ?? '') . ' · ' . ($_['method'] ?? '')); ?></td></tr>
+					<tr><th><?php p($l->t('Decided')); ?></th><td data-cell="<?php p($l->t('Decided')); ?>"><?php p(implode(' · ', array_filter([$_['decidedBy'], $_['decidedAt'] ?? '', $methodLabel]))); ?></td></tr>
 					<?php endif; ?>
 					<?php if (!empty($_['reason'])): ?>
-					<tr><th><?php p($l->t('Reason')); ?></th><td data-cell="<?php p($l->t('Reason')); ?>"><?php p($_['reason']); ?></td></tr>
+					<tr><th><?php p($l->t('Reason')); ?></th><td data-cell="<?php p($l->t('Reason')); ?>"><?php p($reasonLabel); ?></td></tr>
 					<?php endif; ?>
 				</table>
 				<p class="kzc-muted" style="margin-top:16px"><?php p($l->t('The hash binds the decision to the exact document state at the time of approval.')); ?></p>

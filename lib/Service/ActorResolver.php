@@ -73,6 +73,11 @@ class ActorResolver
 		if (str_starts_with($actor, 'system:')) {
 			return 'System';
 		}
+		if (str_starts_with($actor, 'intake:')) {
+			// anonymous mail sender (senderHash only — no identity to resolve);
+			// staff surfaces localize this label at the call site.
+			return 'e-mail intake';
+		}
 		$u = $this->userManager->get($actor);
 		return $u !== null ? $u->getDisplayName() : $actor;
 	}

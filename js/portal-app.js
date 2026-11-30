@@ -131,7 +131,7 @@ async function viewStart(){
   if(contacts.length){
     const cc=card('users',t('Your contact person'),null);
     contacts.forEach(c=>{
-      cc.body.appendChild(h('<div class="kzc-kvrow"><span>'+esc(c.name)+(c.role?' · '+esc(c.role):'')+'</span>'+(c.email?'<b>'+esc(c.email)+'</b>':'')+'</div>'));
+      cc.body.appendChild(h('<div class="kzc-kvrow"><span>'+esc(c.name)+(c.role?' · '+esc(c.role):'')+'</span>'+(c.email?'<b>'+esc(c.email)+'</b>':'')+'</div>')); // enumraw:ok — role_label is staff-authored free text, verbatim by contract
     });
     el.appendChild(cc.card);
   }
@@ -150,6 +150,8 @@ const TODO_META={
   approval:{icon:'stamp',label:()=>t('Approval')},
   form:{icon:'clipboard-check',label:()=>t('Form')},
 };
+/* Device platform enum → proper noun (DeviceService whitelist). */
+const PLATFORM_LABEL={android:()=>t('Android'),ios:()=>t('iOS')};
 function todoCard(it){
   const m=TODO_META[it.kind]||TODO_META.form;
   const c=h('<div class="kzc-card"><div class="kzc-todo">'+well(it.overdue?'warn':'info',m.icon)+'<div class="kzc-todo__body"><h2 class="kzc-todo__title"></h2><div class="kzc-todo__meta kzc-muted"></div></div></div><div class="kzc-actions"></div></div>').firstElementChild;
@@ -289,7 +291,7 @@ async function pullMessages(gen){
       box.appendChild(h('<div class="kzc-msg'+(m.mine?' kzc-msg--mine':'')+'"><div class="kzc-msg__body"></div><div class="kzc-msg__meta"></div></div>'));
       const last=box.lastElementChild;
       last.querySelector('.kzc-msg__body').textContent=m.body;
-      last.querySelector('.kzc-msg__meta').textContent=(m.mine?t('You'):(m.kind==='staff'?t('Your provider'):m.author))+' · '+new Date(m.createdAt).toLocaleString();
+      last.querySelector('.kzc-msg__meta').textContent=(m.mine?t('You'):(m.kind==='staff'?t('Your provider'):(m.authorName||m.author)))+' · '+new Date(m.createdAt).toLocaleString();
     });
     if(r.data.messages.length){box.scrollTop=box.scrollHeight;post('/portal/api/orgs/'+org+'/read',{lastReadId:LAST});}
     POLL=setTimeout(()=>{POLL=null;pullMessages(gen);},r.data.pollAfterMs||15000);
@@ -390,7 +392,7 @@ async function viewMore(){
   if(!devs.length){dc.body.appendChild(empty('device',t('No devices'),t('No devices connected.')));}
   devs.forEach(dv=>{
     const row=h('<div class="kzc-dev"><span class="kzc-dev__label"></span><span class="kzc-actions"></span></div>').firstElementChild;
-    row.querySelector('.kzc-dev__label').textContent=dv.name+' ('+dv.platform+')';
+    row.querySelector('.kzc-dev__label').textContent=dv.name+(dv.platform?' ('+((PLATFORM_LABEL[dv.platform]||(()=>dv.platform))())+')':'');
     row.querySelector('.kzc-actions').appendChild(btn(t('Remove'),async()=>{const rr=await fetch(base+'/portal/api/devices/'+dv.id,{method:'DELETE',headers:{'X-KZC-CSRF':CSRF||CSRF||ck('kzc_csrf')}});if(rr.ok||rr.status===204)viewMore();},true));
     dc.body.appendChild(row);
   });

@@ -87,6 +87,7 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 		private readonly \OCA\KanzleiCheck\Service\FormService $formService,
 		private readonly MailOutboxService $mailOutbox,
 		private readonly IURLGenerator $urls,
+		private readonly ActorResolver $actors,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -136,6 +137,7 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 		$after = $this->strictId($this->request->getParam('after', 0)) ?? 0;
 		$msgs = array_map(fn($m) => [
 			'id' => (int)$m->getId(), 'author' => $m->getAuthor(), 'kind' => $m->getAuthorKind(),
+			'authorName' => $this->actors->displayName($m->getAuthor()),
 			'body' => $m->getBody(), 'uploadId' => $m->getUploadId(), 'createdAt' => $m->getCreatedAt()->format('c'),
 			'mine' => $m->getAuthor() === $this->actor(),
 		], $this->messages->listAfter((int)$conv->getId(), $after));

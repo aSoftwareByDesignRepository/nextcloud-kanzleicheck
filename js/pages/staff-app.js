@@ -55,7 +55,7 @@ const badge=(v,text)=>'<span class="kzc-badge kzc-badge--'+v+'"><span class="kzc
  * rejected), org state (active/offboarded), org kind (company/private/object/
  * other), task priority (low/normal/high/urgent), board-status fallback
  * (new/in_progress/waiting/done), intake holds (held/accepted/discarded),
- * forms (open/submitted), identities (active/disabled), license
+ * forms (open/submitted), identities (active/disabled/erased), license
  * (none/valid/grace/expired), sync bindings (see SYNC_CHIP + revoked) and
  * integration invoice statuses (draft…written_off). */
 const STATE_LABEL={
@@ -67,10 +67,24 @@ const STATE_LABEL={
  low:()=>t('low'),normal:()=>t('normal'),high:()=>t('high'),urgent:()=>t('urgent'),
  new:()=>t('new'),in_progress:()=>t('in_progress'),waiting:()=>t('waiting'),done:()=>t('done'),
  held:()=>t('held'),discarded:()=>t('discarded'),submitted:()=>t('submitted'),
- disabled:()=>t('disabled'),none:()=>t('none'),valid:()=>t('valid'),grace:()=>t('grace'),expired:()=>t('expired'),revoked:()=>t('revoked'),
+ disabled:()=>t('disabled'),erased:()=>t('erased'),none:()=>t('none'),valid:()=>t('valid'),grace:()=>t('grace'),expired:()=>t('expired'),revoked:()=>t('revoked'),
  draft:()=>t('draft'),finalizing:()=>t('finalizing'),finalized:()=>t('finalized'),partially_paid:()=>t('partially_paid'),paid:()=>t('paid'),paid_pending_sync:()=>t('paid_pending_sync'),voiding:()=>t('voiding'),written_off:()=>t('written_off'),
 };
 const stateLabel=s=>{const f=STATE_LABEL[s];return f?f():String(s==null?'':s);};
+/* Upload source enum → msgid map (UploadService:114 whitelist). */
+const SOURCE_LABEL={
+ portal:()=>t('Client portal'),app:()=>t('companion app'),intake:()=>t('e-mail intake'),ulink:()=>t('Upload link'),form:()=>t('Form'),
+};
+const sourceLabel=s=>{const f=SOURCE_LABEL[s];return f?f():String(s==null?'':s);};
+/* License status enum → badge severity (LicenseService: none|valid|grace|
+ * expired — 'active' is NOT a license state; keep keyed on real literals). */
+const LIC_SEV={valid:'success',grace:'warning',expired:'danger',none:'neutral'};
+/* Industry preset id → msgid (PresetCatalog::IDS). Option value stays the
+ * raw enum; only the visible label localizes. */
+const PRESET_LABEL={
+ generic:()=>t('Generic'),tax_office:()=>t('Tax office'),agency:()=>t('Agency'),property:()=>t('Property management'),it_service:()=>t('IT service'),
+};
+const presetLabel=s=>{const f=PRESET_LABEL[s];return f?f():String(s==null?'':s);};
 /* Structured card → {card, actions, body}. actions is the header-actions
    slot (also .kzc-actions so legacy hooks still find the button row). */
 function card(title,lead,opts){
@@ -159,7 +173,7 @@ function ask(title,label,okLabel,fields){return new Promise(res=>{
     inner+='<div class="kzc-field"><label class="kzc-label" for="fd-'+esc(f.name)+'"></label>';
     inner+=f.type==='select'?'<select id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'">'+(f.options||[]).map(o=>'<option value="'+esc(o[0])+'"'+(f.value===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>'
       :f.type==='textarea'?'<textarea id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" rows="3">'+(f.value?esc(f.value):'')+'</textarea>'
-      :'<input id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" type="'+esc(f.type||'text')+'" value="'+esc(f.value==null?'':f.value)+'" '+(f.required?'required':'')+'>';
+      :'<input id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" type="'+esc(f.type||'text')+'" value="'+esc(f.value==null?'':f.value)+'" '+(f.required?'required':'')+'>'; // enumraw:ok — field type feeds the control's type attribute, not a label
     inner+='</div>';
   });
   const dlg=dlgShell(title,inner,okLabel);
@@ -979,7 +993,11 @@ async function vUploads(){
   c.body.appendChild(listHead(t('New uploads'),ups.length));
   if(!ups.length){c.body.appendChild(empty('upload',t('No new uploads.'),t('Files from portal uploads, upload links and e-mail intake show up here.')));}
   else{
-    const rowsHtml=ups.map((u,i)=>'<tr data-i="'+i+'"><td data-cell="'+esc(t('File'))+'"><b>'+esc(u.fileName)+'</b></td><td data-cell="'+esc(t('Client'))+'">'+esc(u.orgName)+'</td><td data-cell="'+esc(t('From'))+'">'+esc(u.uploader+' · '+u.source)+'</td><td data-cell="'+esc(t('Received'))+'">'+esc(new Date(u.createdAt).toLocaleString())+'</td><td data-cell="'+esc(t('State'))+'">'+(u.duplicate?badge('warning',t('DUPLICATE')):badge('info',t('new')))+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions" data-i="'+i+'"></div></td></tr>').join('');
+    const rowsHtml=ups.map((u,i)=>{
+      const src=sourceLabel(u.source);
+      const fromTxt=u.uploader===src?src:(u.uploader+' · '+src); // dedup: 'e-mail intake · e-mail intake' would read twice the same
+      return '<tr data-i="'+i+'"><td data-cell="'+esc(t('File'))+'"><b>'+esc(u.fileName)+'</b></td><td data-cell="'+esc(t('Client'))+'">'+esc(u.orgName)+'</td><td data-cell="'+esc(t('From'))+'">'+esc(fromTxt)+'</td><td data-cell="'+esc(t('Received'))+'">'+esc(new Date(u.createdAt).toLocaleString())+'</td><td data-cell="'+esc(t('State'))+'">'+(u.duplicate?badge('warning',t('DUPLICATE')):badge('info',t('new')))+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions" data-i="'+i+'"></div></td></tr>';
+    }).join('');
     const tw=tbl([t('File'),t('Client'),t('From'),t('Received'),t('State'),t('Actions')],rowsHtml);
     c.body.appendChild(tw);
     tw.querySelectorAll('.kzc-table-actions').forEach(act=>{
@@ -1030,7 +1048,7 @@ async function vSettings(section){
     const c=card(t('Appearance & preset'),t('Which industry wording the portal and e-mails use, and the sender name.'));
     const form=h('<div><div class="kzc-field"><label class="kzc-label" for="s-preset">'+esc(t('Industry (preset)'))+'</label><select id="s-preset" class="kzc-input"></select></div>'+field('s-label',t('Provider name (e-mails)'),'text',s.providerLabel)+'<div class="kzc-actions"></div></div>').firstElementChild;
     const sel=form.querySelector('#s-preset');
-    r.data.presets.forEach(p=>sel.appendChild(new Option(p,p)));
+    r.data.presets.forEach(p=>sel.appendChild(new Option(presetLabel(p),p)));
     sel.value=s.preset;
     saveBtn(form,()=>({preset:sel.value,providerLabel:form.querySelector('#s-label').value}));
     c.body.appendChild(form);
@@ -1074,7 +1092,7 @@ async function vSettings(section){
     if(l.success&&l.data){
       const lic=l.data.license;
       const c=card(t('License'),t('Portal clients and mobile seats on this instance.'));
-      c.body.appendChild(h('<p>'+esc(t('Status:'))+' '+badge(lic.status==='active'?'success':'warning',stateLabel(lic.status))+' '+esc(t('Portal clients:'))+' '+lic.usedPortalClients+'/'+lic.portalClients+' · '+esc(t('Mobile seats:'))+' '+(lic.mobileSeats??'—')+'</p><div class="kzc-actions" id="l-actions"></div>'));
+      c.body.appendChild(h('<p>'+esc(t('Status:'))+' '+badge(LIC_SEV[lic.status]||'neutral',stateLabel(lic.status))+' '+esc(t('Portal clients:'))+' '+lic.usedPortalClients+'/'+lic.portalClients+' · '+esc(t('Mobile seats:'))+' '+(lic.mobileSeats??'—')+'</p><div class="kzc-actions" id="l-actions"></div>'));
       c.body.querySelector('#l-actions').appendChild(btn(t('Apply license key'),async()=>{
         const f=await ask(t('KZC2 key'),t('Paste key:'),t('Apply'));
         if(!f)return;
@@ -1255,7 +1273,7 @@ async function vPeople(){
     ids.forEach(i=>{
       const row=devRow((i.displayName||'')+' <'+i.email+'>');
       if(i.status!=='active')row.querySelector('.kzc-dev__label').prepend(h(badge('neutral',stateLabel(i.status))));
-      devAct(row,btn(i.status==='disabled'?t('Enable'):t('Disable'),async()=>{
+      if(i.status!=='erased')devAct(row,btn(i.status==='disabled'?t('Enable'):t('Disable'),async()=>{
         await put('/api/portal/identities/'+i.id+'/status',{status:i.status==='disabled'?'active':'disabled'});render(document.getElementById('kzc-pq').value);
       },{sm:true}));
       devAct(row,btn(t('Export'),async()=>{
@@ -1263,7 +1281,7 @@ async function vPeople(){
         const blob=new Blob([JSON.stringify(rj.data??rj,null,2)],{type:'application/json'});
         const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='identity-'+i.id+'.json';a.click();
       },{sm:true}));
-      devAct(row,btn(t('Erase'),async()=>{
+      if(i.status!=='erased')devAct(row,btn(t('Erase'),async()=>{
         if(!(await confirmDlg(t('Erase person'),t('All personal data is erased permanently. Continue?'))))return;
         await del('/api/portal/identities/'+i.id);render(document.getElementById('kzc-pq').value);
       },{variant:'danger',sm:true}));
