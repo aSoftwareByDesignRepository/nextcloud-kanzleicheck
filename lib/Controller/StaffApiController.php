@@ -775,9 +775,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		$out = array_map(fn($u) => [
 			'id' => (int)$u->getId(), 'orgId' => (int)$u->getOrgId(), 'orgName' => $orgNames[(int)$u->getOrgId()] ?? '',
 			'fileName' => $u->getFileName(), 'size' => (int)$u->getSizeBytes(), 'source' => $u->getSource(),
-			'uploader' => str_starts_with($u->getUploader(), 'intake:')
-				? $this->l->t('e-mail intake')
-				: $this->actors->displayName($u->getUploader()),
+			'uploader' => $this->actors->displayName($u->getUploader()),
 			'state' => $u->getState(),
 			'duplicate' => (bool)$u->getIsDuplicate(), 'integrity' => $u->getIntegrity(), 'createdAt' => $u->getCreatedAt()->format('c'), 'note' => $u->getNote(),
 		], $rows);
