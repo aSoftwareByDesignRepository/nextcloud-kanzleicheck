@@ -343,12 +343,13 @@ async function vBoard(){
   const cols=r.data.columns||{};
   const wrap=h('<div class="kzc-board"></div>').firstElementChild;
   Object.entries(cols).forEach(([key,col])=>{
-    const c=h('<div class="kzc-col"><div class="kzc-col__head"><h2></h2><span class="kzc-col__count"></span></div></div>').firstElementChild;
+    const c=h('<div class="kzc-col kzc-col--'+key.replace(/_/g,'-')+'"><div class="kzc-col__head"><span class="kzc-col__marker" aria-hidden="true"></span><h2></h2><span class="kzc-col__count"></span></div><div class="kzc-col__cards"></div></div>').firstElementChild;
     c.dataset.status=key;
     c.querySelector('h2').textContent=col.label;
     c.querySelector('.kzc-col__count').appendChild(h(badge('neutral',String(col.cards.length))));
-    col.cards.forEach(cd=>c.appendChild(taskCard(cd,key,cols)));
-    if(!col.cards.length)c.appendChild(h('<p class="kzc-muted kzc-col__empty">'+esc(t('Nothing here.'))+'</p>'));
+    const cards=c.querySelector('.kzc-col__cards');
+    col.cards.forEach(cd=>cards.appendChild(taskCard(cd,key,cols)));
+    if(!col.cards.length)cards.appendChild(h('<p class="kzc-muted kzc-col__empty">'+esc(t('Nothing here.'))+'</p>'));
     wrap.appendChild(c);
   });
   wireBoardDnd(wrap);
