@@ -52,47 +52,49 @@ class ApiExceptionMiddleware extends Middleware
 		if ($this->isPageRequest()) {
 			return $this->pageError($exception);
 		}
+		$l = $this->l10nFactory->get(Application::APP_ID);
 		if ($exception instanceof NotFoundException || $exception instanceof \OCP\AppFramework\Db\DoesNotExistException) {
-			return self::notFound();
+			return self::notFound($l);
 		}
 		if ($exception instanceof DeviceRevokedException) {
-			return self::fail(401, 'DEVICE_REVOKED', 'This device was signed out.');
+			return self::fail(401, 'DEVICE_REVOKED', $l->t('This device was signed out.'));
 		}
 		if ($exception instanceof UnauthorizedException) {
-			return self::fail(401, 'UNAUTHORIZED', 'Not authenticated.');
+			return self::fail(401, 'UNAUTHORIZED', $l->t('Not authenticated.'));
 		}
 		if ($exception instanceof ForbiddenException) {
-			return self::fail(403, 'FORBIDDEN', 'No access.');
+			return self::fail(403, 'FORBIDDEN', $l->t('No access.'));
 		}
 		if ($exception instanceof RateLimitException) {
-			$r = self::fail(429, 'RATE_LIMITED', 'Please wait and try again.');
+			$r = self::fail(429, 'RATE_LIMITED', $l->t('Please wait and try again.'));
 			$r->addHeader('Retry-After', (string)$exception->getRetryAfter());
 			return $r;
 		}
 		if ($exception instanceof ConflictException) {
-			$body = ['success' => false, 'error' => 'CONFLICT', 'message' => 'Someone just changed this.', 'fields' => (object)[]];
+			$body = ['success' => false, 'error' => 'CONFLICT', 'message' => $l->t('Someone just changed this.'), 'fields' => (object)[]];
 			if ($exception->getCurrent() !== null) {
 				$body['data'] = $exception->getCurrent();
 			}
 			return new JSONResponse($body, 409);
 		}
 		if ($exception instanceof ValidationException) {
-			return self::fail(400, 'VALIDATION_FAILED', 'Please check the highlighted fields.', $exception->getFields());
+			return self::fail(400, 'VALIDATION_FAILED', $l->t('Please check the highlighted fields.'), $exception->getFields());
 		}
 		if ($exception instanceof ApiException) {
-			$r = self::fail($exception->getStatus(), $exception->getErrorCode(), $exception->getMessage(), $exception->getFields());
+			// Throws carry catalog msgids — re-translate against the request locale.
+			$r = self::fail($exception->getStatus(), $exception->getErrorCode(), $l->t($exception->getMessage()), $exception->getFields());
 			if ($exception->getRetryAfter() !== null) {
 				$r->addHeader('Retry-After', (string)$exception->getRetryAfter());
 			}
 			return $r;
 		}
 		$this->logger->error('kanzleicheck unhandled exception', ['exception' => $exception->getMessage()]);
-		return self::fail(500, 'INTERNAL', 'Something went wrong.');
+		return self::fail(500, 'INTERNAL', $l->t('Something went wrong.'));
 	}
 
-	public static function notFound(): JSONResponse
+	public static function notFound(?\OCP\IL10N $l = null): JSONResponse
 	{
-		return self::fail(404, 'NOT_FOUND', 'Not found.');
+		return self::fail(404, 'NOT_FOUND', $l !== null ? $l->t('Not found.') : 'Not found.');
 	}
 
 	private static function fail(int $status, string $code, string $message, array $fields = []): JSONResponse

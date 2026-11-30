@@ -54,7 +54,7 @@ DELETE FROM oc_kzc_conv WHERE id=${convId};`);
 		test.skip(!authed, 'no creds');
 		await login(page, creds());
 		await page.goto(`${APP}/?view=inbox`, { waitUntil: 'domcontentloaded' });
-		const row = page.locator('.kzc-row', { hasText: ORG_NAME });
+		const row = page.locator('.kzc-list .kzc-row', { hasText: ORG_NAME });
 		await row.waitFor({ state: 'visible', timeout: 15000 });
 		await expect(row.locator('.kzc-badge')).toHaveText('1');
 		// unread row: bold title + emphasized preview
@@ -63,7 +63,7 @@ DELETE FROM oc_kzc_conv WHERE id=${convId};`);
 		await row.click();
 		await page.locator('#kzc-msgs .kzc-msg').waitFor({ state: 'visible', timeout: 15000 });
 		await page.getByRole('button', { name: 'All messages' }).click();
-		const back = page.locator('.kzc-row', { hasText: ORG_NAME });
+		const back = page.locator('.kzc-list .kzc-row', { hasText: ORG_NAME });
 		await back.waitFor({ state: 'visible', timeout: 15000 });
 		await expect(back.locator('.kzc-badge')).toHaveCount(0);
 		// read row: title + preview back to regular weight

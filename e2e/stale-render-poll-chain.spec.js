@@ -152,7 +152,7 @@ test.describe('staff conv poll-chain + stale-response guards (c7/c8)', () => {
 			// under parallel-suite load (robustness: only the row click is
 			// deterministic here).
 			await page.goto(`${APP}/?view=inbox`, { waitUntil: 'domcontentloaded' });
-			const rowA = page.locator('.kzc-row', { hasText: `StaleA ${tag}` });
+			const rowA = page.locator('.kzc-list .kzc-row', { hasText: `StaleA ${tag}` });
 			await rowA.waitFor({ state: 'visible', timeout: 30000 });
 			await rowA.click();
 			await page.locator('#kzc-cm').waitFor({ state: 'visible', timeout: 20000 });
@@ -160,7 +160,7 @@ test.describe('staff conv poll-chain + stale-response guards (c7/c8)', () => {
 
 			// Switch to conversation B while A's response is still in flight.
 			await page.locator('#app-navigation .kzc-nav__link[href*="view=inbox"]').click();
-			const rowB = page.locator('.kzc-row', { hasText: `StaleB ${tag}` });
+			const rowB = page.locator('.kzc-list .kzc-row', { hasText: `StaleB ${tag}` });
 			await rowB.waitFor({ state: 'visible', timeout: 20000 });
 			await rowB.click();
 			const rows = page.locator('#kzc-msgs .kzc-msg');
