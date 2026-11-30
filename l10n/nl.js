@@ -658,6 +658,7 @@ OC.L10N.register(
 	"complete" : "voltooid",
 	"closed" : "gesloten",
 	"cancelled" : "geannuleerd",
-	"All states" : "Alle statussen"
+	"All states" : "Alle statussen",
+	"Required documents" : "Vereiste documenten"
 	}
 );

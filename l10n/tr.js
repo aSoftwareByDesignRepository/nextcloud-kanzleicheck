@@ -658,6 +658,7 @@ OC.L10N.register(
 	"complete" : "tamamlandı",
 	"closed" : "kapatıldı",
 	"cancelled" : "iptal edildi",
-	"All states" : "Tüm durumlar"
+	"All states" : "Tüm durumlar",
+	"Required documents" : "Gerekli belgeler"
 	}
 );

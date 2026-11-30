@@ -658,6 +658,7 @@ OC.L10N.register(
 	"complete" : "fullført",
 	"closed" : "lukket",
 	"cancelled" : "kansellert",
-	"All states" : "Alle statuser"
+	"All states" : "Alle statuser",
+	"Required documents" : "Nødvendige dokumenter"
 	}
 );

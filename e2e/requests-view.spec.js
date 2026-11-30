@@ -31,7 +31,7 @@ test.describe('requests grouped table', () => {
 		}
 	});
 
-	test('client eyebrow sits above the title; close button is secondary + centered', async ({ page }) => {
+	test('client eyebrow sits above the title; close button is an icon button + centered', async ({ page }) => {
 		await page.goto('/index.php/apps/kanzleicheck/?view=requests', { waitUntil: 'domcontentloaded' });
 		const table = page.locator('table.kzc-table--reqs');
 		await expect(table).toBeVisible({ timeout: 20000 });
@@ -42,17 +42,26 @@ test.describe('requests grouped table', () => {
 			const act = g.querySelector('.kzc-req-group__actions');
 			const bar = g.querySelector('.kzc-req-group__bar').getBoundingClientRect();
 			const btn = act && act.firstElementChild;
-			const cls = btn ? btn.className : '';
+			const cls = btn ? [...btn.classList] : [];
 			// actions column vertically centered across the two-row band:
 			const cy = btn ? btn.getBoundingClientRect().top + btn.getBoundingClientRect().height / 2 : null;
 			const barCy = bar.top + bar.height / 2;
-			return { orgAbove: org.bottom <= name.top + 1, cls, centered: cy === null ? null : Math.abs(cy - barCy) < 24 };
+			return {
+				orgAbove: org.bottom <= name.top + 1, cls,
+				centered: cy === null ? null : Math.abs(cy - barCy) < 24,
+				icon: btn ? !!btn.querySelector('svg.kzc-icon') : null,
+				tip: btn ? btn.getAttribute('title') : null,
+				text: btn ? btn.textContent.trim() : null,
+			};
 		});
 		expect(m.orgAbove).toBe(true);
-		if (m.cls) {
+		if (m.cls.length) {
 			expect(m.cls).toContain('kzc-btn');
 			expect(m.cls).not.toContain('kzc-btn--primary');
 			expect(m.centered).toBe(true);
+			expect(m.icon).toBe(true); // check-circle leading icon
+			expect(m.text).toMatch(/schließen|Close request/i); // label kept
+			expect(m.tip).toBeTruthy(); // hover tooltip carries the action name
 		}
 	});
 
@@ -82,12 +91,100 @@ test.describe('requests grouped table', () => {
 		expect(pairs.every(p => p[1].length > 0)).toBe(true);
 	});
 
+	test('open is the default state filter — terminal requests hidden until opted in', async ({ page }) => {
+		const seen = [];
+		page.on('request', r => { if (/\/api\/portal\/requests(\?|$)/.test(r.url())) seen.push(r.url()); });
+		await page.goto('/index.php/apps/kanzleicheck/?view=requests', { waitUntil: 'domcontentloaded' });
+		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
+		// first fetch must already carry state=open — never an unfiltered load,
+		// and the select must truthfully show what it filters
+		expect(seen.length).toBeGreaterThan(0);
+		expect(seen.every(u => /[?&]state=open/.test(u))).toBe(true);
+		expect(await page.evaluate(() => document.querySelector('#kzc-f-state').value)).toBe('open');
+		const groups0 = await page.evaluate(() => [...document.querySelectorAll('.kzc-req-group__badges .kzc-badge__label')].map(b => b.textContent.trim()));
+		expect(groups0.every(s => !/^(complete|closed|cancelled|abgeschlossen|geschlossen|storniert)$/i.test(s))).toBe(true);
+		// opting into a terminal state must still work
+		await page.selectOption('#kzc-f-state', 'closed');
+		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
+		expect(seen.some(u => /[?&]state=closed/.test(u))).toBe(true);
+		// and "All states" lifts the filter entirely
+		await page.selectOption('#kzc-f-state', '');
+		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
+		const last = seen[seen.length - 1];
+		expect(last).not.toMatch(/[?&]state=/);
+	});
+
 	test('header lead sits under the title, filter stays bare', async ({ page }) => {
 		await page.goto('/index.php/apps/kanzleicheck/?view=requests', { waitUntil: 'domcontentloaded' });
 		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
 		await expect(page.locator('.kzc-page-header__lead')).toHaveText(/schulden|owe you/);
-		const fltParent = await page.evaluate(() => document.querySelector('.kzc-quick-filters').parentElement.id);
+		const fltParent = await page.evaluate(() => document.querySelector('.kzc-req-filters').parentElement.id);
 		expect(fltParent).toBe('kzc-body');
+	});
+
+	test('filter labels sit above fields, mine checkbox is not a chip, upload kind badge hidden', async ({ page }) => {
+		await page.goto('/index.php/apps/kanzleicheck/?view=requests', { waitUntil: 'domcontentloaded' });
+		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
+		const m = await page.evaluate(() => {
+			const lbl = document.querySelector('label[for="kzc-f-client"]');
+			const sel = document.querySelector('#kzc-f-client');
+			const mine = document.querySelector('#kzc-mine').closest('label');
+			const cs = getComputedStyle(mine);
+			const badges = [...document.querySelectorAll('.kzc-req-item__kind .kzc-badge')].map(b => b.textContent.trim());
+			return {
+				labelAbove: lbl.getBoundingClientRect().bottom <= sel.getBoundingClientRect().top + 1,
+				labelFor: lbl.getAttribute('for'),
+				mineCls: [...mine.classList],
+				mineBorder: cs.borderTopWidth,
+				uploadBadges: badges.filter(b => /upload|hochladen/i.test(b)),
+			};
+		});
+		expect(m.labelFor).toBe('kzc-f-client'); // explicit for → a11y
+		expect(m.labelAbove).toBe(true);
+		expect(m.mineCls).toContain('kzc-checkbox-row');
+		expect(m.mineCls).not.toContain('kzc-check'); // no chip outline
+		expect(parseFloat(m.mineBorder)).toBe(0);
+		expect(m.uploadBadges).toEqual([]); // upload is the default — only confirm/form earn a badge
+	});
+
+	test('new-request dialog grows document rows poll-style and submits each', async ({ page }) => {
+		await page.goto('/index.php/apps/kanzleicheck/?view=requests', { waitUntil: 'domcontentloaded' });
+		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
+		const posted = [];
+		page.on('request', r => { if (r.method() === 'POST' && /\/api\/portal\/requests$/.test(r.url())) posted.push(r.postDataJSON()); });
+		await page.getByRole('button', { name: /Neue Anfrage|New request/ }).click();
+		const dlg = page.locator('dialog.kzc-dialog[open]');
+		await expect(dlg).toBeVisible();
+		const list = dlg.locator('.kzc-itemlist');
+		await expect(list).toBeVisible();
+		await expect(list.locator('.kzc-itemlist__row')).toHaveCount(1); // one empty trailing row
+		// the empty row's remove button stays hidden — it can never be deleted
+		expect(await page.evaluate(() => getComputedStyle(document.querySelector('.kzc-itemlist__row .kzc-itemlist__remove')).visibility)).toBe('hidden');
+		// typing in the trailing row spawns the next empty row
+		await dlg.locator('#fd-title').fill('Playwright Probe ' + Date.now());
+		await dlg.locator('#fd-orgId').selectOption({ index: 1 });
+		await list.locator('.kzc-itemlist__row').nth(0).locator('input').fill('Doc A');
+		await expect(list.locator('.kzc-itemlist__row')).toHaveCount(2);
+		await list.locator('.kzc-itemlist__row').nth(1).locator('input').fill('Doc B');
+		await expect(list.locator('.kzc-itemlist__row')).toHaveCount(3);
+		// remove the middle row — values + numbering survive
+		await list.locator('.kzc-itemlist__row').nth(1).locator('.kzc-itemlist__remove').click();
+		await expect(list.locator('.kzc-itemlist__row')).toHaveCount(2);
+		// removing every content row still leaves the empty trailing row — never 0
+		await list.locator('.kzc-itemlist__row').nth(0).locator('.kzc-itemlist__remove').click();
+		await expect(list.locator('.kzc-itemlist__row')).toHaveCount(1);
+		// refill both docs through the empty rows, then check a11y numbering
+		await list.locator('.kzc-itemlist__row').nth(0).locator('input').fill('Doc A');
+		await list.locator('.kzc-itemlist__row').nth(1).locator('input').fill('Doc C');
+		await expect(list.locator('.kzc-itemlist__row')).toHaveCount(3);
+		const labels = await page.evaluate(() => [...document.querySelectorAll('dialog .kzc-itemlist input')].map(i => i.getAttribute('aria-label')));
+		expect(labels).toEqual(['Document 1', 'Document 2', 'Document 3']);
+		// submit — every typed row must reach the API as its own item
+		await dlg.getByRole('button', { name: /Erstellen|Create/ }).click();
+		await expect(dlg).toBeHidden({ timeout: 10000 });
+		expect(posted.length).toBe(1);
+		const items = (posted[0].items || []).map(i => i.label);
+		expect(items).toEqual(['Doc A', 'Doc C']);
 	});
 
 	test('mobile card mode keeps rows readable, no horizontal scroll', async ({ page }) => {

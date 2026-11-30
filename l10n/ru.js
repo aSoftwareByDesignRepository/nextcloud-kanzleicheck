@@ -658,6 +658,7 @@ OC.L10N.register(
 	"complete" : "завершено",
 	"closed" : "закрыто",
 	"cancelled" : "отменено",
-	"All states" : "Все статусы"
+	"All states" : "Все статусы",
+	"Required documents" : " "
 	}
 );

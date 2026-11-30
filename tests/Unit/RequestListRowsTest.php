@@ -162,4 +162,5 @@ class RequestListRowsTest extends TestCase
 		self::assertNull($row['deadline']);
 		self::assertFalse($row['overdue']); // no deadline → never overdue
 	}
+
 }

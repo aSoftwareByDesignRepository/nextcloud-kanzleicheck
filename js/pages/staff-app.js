@@ -136,17 +136,51 @@ function ask(title,label,okLabel,fields){return new Promise(res=>{
     inner+='<div class="kzc-field"><label class="kzc-label" for="fd-'+esc(f.name)+'"></label>';
     inner+=f.type==='select'?'<select id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'">'+(f.options||[]).map(o=>'<option value="'+esc(o[0])+'"'+(f.value===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>'
       :f.type==='textarea'?'<textarea id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" rows="3">'+(f.value?esc(f.value):'')+'</textarea>'
+      :f.type==='itemlist'?'<div class="kzc-itemlist" data-name="'+esc(f.name)+'" data-max="'+(f.max||50)+'"></div>'
       :'<input id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" type="'+esc(f.type||'text')+'" value="'+esc(f.value==null?'':f.value)+'" '+(f.required?'required':'')+'>';
     inner+='</div>';
   });
   const dlg=dlgShell(title,inner,okLabel);
   dlg.querySelectorAll('.kzc-field > .kzc-label').forEach((l,i)=>{const f=(fields||[{label}])[i];l.textContent=f.label;});
+  dlg.querySelectorAll('.kzc-itemlist').forEach(mountItemList);
   dlg.addEventListener('close',()=>{
     if(dlg.returnValue!=='ok'){res(null);dlg.remove();return;}
-    const out={};dlg.querySelectorAll('[name]').forEach(i=>out[i.name]=i.value);res(out);dlg.remove();
+    const out={};dlg.querySelectorAll('[name]').forEach(i=>{out[i.name]=Object.hasOwn(out,i.name)?out[i.name]+'\n'+i.value:i.value;});res(out);dlg.remove();
   });
   document.body.appendChild(dlg);dlg.showModal();
 });}
+/* WhatsApp-poll style dynamic list: one text row per item. Invariant —
+   exactly one empty trailing row; typing in it spawns the next. The remove
+   button only shows on rows with content, so the empty row can never be
+   deleted and the list can never reach zero rows. Row values join by \n
+   at dialog close; the caller drops empty entries. */
+function mountItemList(list){
+  const name=list.dataset.name,max=+list.dataset.max||50;
+  const renumber=()=>{[...list.children].forEach((r,i)=>r.querySelector('input').setAttribute('aria-label',t('Document')+' '+(i+1)));};
+  const grow=()=>{ // append a fresh empty row while the trailing one has content
+    const last=list.lastElementChild;
+    if(last&&last.querySelector('input').value!==''&&list.childElementCount<max){list.appendChild(addRow());return true;}
+    return false;
+  };
+  const addRow=()=>{
+    const row=h('<div class="kzc-itemlist__row"><input class="kzc-input" type="text"><button type="button" class="kzc-itemlist__remove kzc-itemlist__remove--hidden" aria-label="'+esc(t('Remove'))+'">'+icon('x')+'</button></div>').firstElementChild;
+    const inp=row.querySelector('input'),rm=row.querySelector('.kzc-itemlist__remove');
+    inp.name=name;
+    inp.addEventListener('input',()=>{
+      rm.classList.toggle('kzc-itemlist__remove--hidden',inp.value==='');
+      if(grow())renumber(); // append never steals focus — typing continues in place
+    });
+    rm.addEventListener('click',()=>{
+      const next=row.nextElementSibling||row.previousElementSibling;
+      row.remove();
+      if(list.childElementCount===0)list.appendChild(addRow()); // defensive — unreachable while empty rows hide ×
+      renumber();
+      (next&&next.isConnected?next:list.lastElementChild).querySelector('input').focus();
+    });
+    return row;
+  };
+  list.appendChild(addRow());renumber();
+}
 function confirmDlg(title,text){return new Promise(res=>{
   const dlg=dlgShell(title,'<p class="kzc-muted"></p>',t('Confirm'));
   dlg.querySelector('.kzc-muted').textContent=text;
@@ -238,7 +272,7 @@ async function vInbox(mine){
   VIEW_SEQ++;
   const body=chrome('inbox',t('Messages'));
   const c=card(t('Conversations'),t('Client chats — replies go out as portal messages.'));
-  const flt=h('<div class="kzc-quick-filters"><span class="kzc-quick-filters__label">'+esc(t('Filter'))+'</span><label class="kzc-check"><input type="checkbox" id="kzc-mine"> '+esc(t('Only my clients'))+'</label></div>').firstElementChild;
+  const flt=h('<div class="kzc-quick-filters"><span class="kzc-quick-filters__label">'+esc(t('Filter'))+'</span><label class="kzc-checkbox-row"><input type="checkbox" id="kzc-mine"> '+esc(t('Only my clients'))+'</label></div>').firstElementChild;
   flt.querySelector('#kzc-mine').checked=!!mine;
   flt.querySelector('#kzc-mine').onchange=e=>vInbox(e.target.checked);
   c.body.appendChild(flt);
@@ -522,13 +556,14 @@ function wireBoardDnd(wrap){
 async function vRequests(F){
   const seq=++VIEW_SEQ;
   F=F||{};
+  if(F.state===undefined)F.state='open'; // default: open requests only — finished ones stay findable via the filter
   const body=chrome('requests',t('Document requests'),t('Documents the clients owe you — tracked per item.'));
   pa([{label:t('New request'),icon:'plus',primary:true,onClick:async()=>{
     const orgs=(await get('/api/portal/orgs')).data.orgs;
     const f=await ask(t('New request'),null,t('Create'),[
       {name:'orgId',label:t('Client'),type:'select',options:orgs.map(o=>[o.id,o.name])},
       {name:'title',label:t('Title'),required:true},
-      {name:'items',label:t('Required documents (one per line)'),type:'textarea'},
+      {name:'items',label:t('Required documents'),type:'itemlist',max:50},
       {name:'deadline',label:t('Deadline'),type:'date'},
     ]);
     if(!f)return;
@@ -537,7 +572,7 @@ async function vRequests(F){
     const r=await post('/api/portal/requests',{orgId:+f.orgId,title:f.title,deadline:f.deadline||null,items});
     r.success?ok(t('Created.')):err(r.message||t('Error'));if(r.success)vRequests();
   }}]);
-  const flt=h('<div class="kzc-quick-filters"><label class="kzc-quick-filters__field"><span class="kzc-quick-filters__label">'+esc(t('Client'))+'</span><select class="kzc-input" id="kzc-f-client"><option value="">'+esc(t('All clients'))+'</option></select></label><label class="kzc-quick-filters__field"><span class="kzc-quick-filters__label">'+esc(t('State'))+'</span><select class="kzc-input" id="kzc-f-state"><option value="">'+esc(t('All states'))+'</option>'+['open','complete','closed','cancelled'].map(s=>'<option value="'+s+'">'+esc(t(s))+'</option>').join('')+'</select></label><label class="kzc-check"><input type="checkbox" id="kzc-mine"> '+esc(t('Only my clients'))+'</label></div>').firstElementChild;
+  const flt=h('<div class="kzc-filter-grid kzc-req-filters"><div class="kzc-field"><label class="kzc-label" for="kzc-f-client">'+esc(t('Client'))+'</label><select class="kzc-input" id="kzc-f-client"><option value="">'+esc(t('All clients'))+'</option></select></div><div class="kzc-field"><label class="kzc-label" for="kzc-f-state">'+esc(t('State'))+'</label><select class="kzc-input" id="kzc-f-state"><option value="">'+esc(t('All states'))+'</option>'+['open','complete','closed','cancelled'].map(s=>'<option value="'+s+'">'+esc(t(s))+'</option>').join('')+'</select></div><div class="kzc-field"><span class="kzc-label" aria-hidden="true">&nbsp;</span><label class="kzc-checkbox-row"><input type="checkbox" id="kzc-mine"> '+esc(t('Only my clients'))+'</label></div></div>').firstElementChild;
   const orgSel=flt.querySelector('#kzc-f-client'),stateSel=flt.querySelector('#kzc-f-state');
   stateSel.value=F.state||'';
   flt.querySelector('#kzc-mine').checked=!!F.mine;
@@ -568,7 +603,7 @@ async function vRequests(F){
    facts (title, client, state, deadline, progress, close action), each item
    row shows its own state/files/review actions. Everything visible at once;
    no per-request detail expander (items ship inside the list payload). */
-function reqsTable(reqs,mine){
+function reqsTable(reqs,F){
   const wrap=h('<div class="kzc-table-wrap"><table class="kzc-table kzc-table--cards kzc-table--reqs"><thead><tr><th scope="col">'+esc(t('Item'))+'</th><th scope="col">'+esc(t('State'))+'</th><th scope="col">'+esc(t('Delivered'))+'</th><th scope="col">'+esc(t('Files'))+'</th><th scope="col" class="kzc-table-actions-col"><span class="kzc-sr-only">'+esc(t('Actions'))+'</span></th></tr></thead></table></div>').firstElementChild;
   const tableEl=wrap.querySelector('table');
   const sv={open:'info',complete:'success',closed:'success',cancelled:'neutral'};
@@ -584,8 +619,9 @@ function reqsTable(reqs,mine){
     if(rq.state==='open'){
       const closeB=btn(t('Close request'),async()=>{
         if(!(await confirmDlg(t('Close request'),t('Marks the request as done even if items are missing. Continue?'))))return;
-        const cr=await post('/api/portal/requests/'+rq.id+'/close');if(cr.status===204||cr.success){vRequests(mine);}
-      },{sm:true});
+        const cr=await post('/api/portal/requests/'+rq.id+'/close');if(cr.status===204||cr.success){vRequests(F);}
+      },{sm:true,icon:'check-circle'});
+      closeB.title=t('Close request');
       tb.querySelector('.kzc-req-group__actions').appendChild(closeB);
     }
     const items=(rq.items&&rq.items.list)||[];
@@ -596,7 +632,7 @@ function reqsTable(reqs,mine){
       const tr=h('<tr><td data-cell="'+esc(t('Item'))+'"><b class="kzc-req-item__label"></b> <span class="kzc-req-item__kind"></span><div class="kzc-req-item__meta"></div></td><td data-cell="'+esc(t('State'))+'"></td><td data-cell="'+esc(t('Delivered'))+'"></td><td data-cell="'+esc(t('Files'))+'"><span class="kzc-itemfiles"></span></td><td class="kzc-table-actions-col"><div class="kzc-table-actions"></div></td></tr>').firstElementChild;
       const [tdItem,tdState,tdDel,tdFiles,tdAct]=tr.children;
       tdItem.querySelector('b').textContent=it.label;
-      tdItem.querySelector('.kzc-req-item__kind').innerHTML=badge('neutral',kinds[it.kind]||it.kind);
+      if(it.kind!=='upload')tdItem.querySelector('.kzc-req-item__kind').innerHTML=badge('neutral',kinds[it.kind]||it.kind);
       const meta=[it.hint,it.rejectReason?t('Rejected')+': '+it.rejectReason:''].filter(Boolean);
       const metaEl=tdItem.querySelector('.kzc-req-item__meta');
       if(meta.length){metaEl.classList.add('kzc-muted');metaEl.textContent=meta.join(' · ');}
@@ -609,12 +645,12 @@ function reqsTable(reqs,mine){
       });
       if(it.state==='delivered'){
         const act=tdAct.querySelector('.kzc-table-actions');
-        act.appendChild(btn(t('Accept'),async()=>{await put('/api/portal/requests/'+rq.id+'/items/'+it.id+'/review',{accept:true});vRequests(mine);},{variant:'primary',sm:true}));
+        act.appendChild(btn(t('Accept'),async()=>{await put('/api/portal/requests/'+rq.id+'/items/'+it.id+'/review',{accept:true});vRequests(F);},{variant:'primary',sm:true}));
         act.appendChild(btn(t('Reject'),async()=>{
           const f=await ask(t('Reject item'),t('Reason (shown to the client):'),t('Reject'));
           if(f===null)return;
           await put('/api/portal/requests/'+rq.id+'/items/'+it.id+'/review',{accept:false,reason:f.v});
-          vRequests(mine);
+          vRequests(F);
         },{sm:true}));
       }
       tb.appendChild(tr);

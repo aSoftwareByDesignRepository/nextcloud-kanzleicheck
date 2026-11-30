@@ -658,6 +658,7 @@ OC.L10N.register(
 	"complete" : "complete",
 	"closed" : "closed",
 	"cancelled" : "cancelled",
-	"All states" : "All states"
+	"All states" : "All states",
+	"Required documents" : "Required documents"
 	}
 );
