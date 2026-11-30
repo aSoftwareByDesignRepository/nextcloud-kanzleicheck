@@ -123,7 +123,7 @@ let ORG_SEQ=0,PQ_SEQ=0,VIEW_SEQ=0;
    .kzc-dialog anatomy: __head (__title + __close) → __body → __actions. */
 function dlgShell(title,bodyHtml,okLabel){
   const dlg=document.createElement('dialog');dlg.className='kzc-dialog';
-  dlg.innerHTML='<form method="dialog" class="kzc-dialog__form"><div class="kzc-dialog__head"><h2 class="kzc-dialog__title"></h2><button type="button" class="kzc-dialog__close" value="" aria-label="'+esc(t('Close'))+'">'+icon('x')+'</button></div><div class="kzc-dialog__body">'+bodyHtml+'</div><div class="kzc-dialog__actions kzc-actions"><button value="" class="kzc-btn">'+esc(t('Cancel'))+'</button><button value="ok" class="kzc-btn kzc-btn--primary"></button></div></form>';
+  dlg.innerHTML='<form method="dialog" class="kzc-dialog__form"><div class="kzc-dialog__head"><h2 class="kzc-dialog__title"></h2><button type="button" class="kzc-dialog__close" value="" aria-label="'+esc(t('Close'))+'">'+icon('x')+'</button></div><div class="kzc-dialog__body">'+bodyHtml+'</div><div class="kzc-dialog__actions kzc-actions"><button value="" class="kzc-btn" formnovalidate>'+esc(t('Cancel'))+'</button><button value="ok" class="kzc-btn kzc-btn--primary"></button></div></form>';
   dlg.querySelector('.kzc-dialog__title').textContent=title;
   dlg.querySelector('.kzc-btn--primary').textContent=okLabel;
   dlg.querySelector('.kzc-dialog__close').addEventListener('click',()=>dlg.close(''));
