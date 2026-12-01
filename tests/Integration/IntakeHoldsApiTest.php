@@ -241,7 +241,14 @@ final class IntakeHoldsApiTest extends TestCase
 
 	private static function bufferDirFor(int $holdId): string
 	{
-		$roots = glob('/var/www/html/data/appdata_*/kanzleicheck/holds') ?: [];
-		return $roots === [] ? '' : $roots[0] . '/' . $holdId;
+		$roots = glob('/var/www/html/data/appdata_*/kanzleicheck') ?: [];
+		if ($roots === []) {
+			return '';
+		}
+		$holds = $roots[0] . '/holds';
+		if (!is_dir($holds)) {
+			@mkdir($holds, 0777, true);
+		}
+		return $holds . '/' . $holdId;
 	}
 }
