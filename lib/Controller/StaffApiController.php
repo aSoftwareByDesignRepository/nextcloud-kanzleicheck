@@ -1145,9 +1145,13 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	#[NoAdminRequired] #[NoCSRFRequired]
 	public function formTemplates(): JSONResponse
 	{
+		// sentCount drives the edit-fields/delete guards — one grouped COUNT,
+		// not one query per template.
+		$sent = \OCP\Server::get(\OCA\KanzleiCheck\Db\PortalFormMapper::class)->countsByTpl();
 		$out = array_map(fn($t) => [
 			'id' => (int)$t->getId(), 'name' => $t->getName(),
 			'fields' => json_decode((string)$t->getFieldsJson(), true) ?: [],
+			'sentCount' => $sent[(int)$t->getId()] ?? 0,
 		], \OCP\Server::get(\OCA\KanzleiCheck\Db\FormTemplateMapper::class)->findAllOrdered('name', 'ASC'));
 		return $this->ok(['templates' => $out]);
 	}
@@ -1160,6 +1164,25 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 			$this->strParam('name', ''),
 			is_array($this->request->getParam('fields')) ? $this->request->getParam('fields') : []);
 		return $this->ok(['template' => ['id' => (int)$t->getId()]], 201);
+	}
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function updateFormTemplate(int $id): JSONResponse
+	{
+		$this->requireAdmin();
+		$fields = $this->request->getParam('fields');
+		$t = $this->formService->updateTemplate($id,
+			$this->strParam('name', ''),
+			is_array($fields) ? array_values($fields) : null);
+		return $this->ok(['template' => ['id' => (int)$t->getId()]]);
+	}
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function deleteFormTemplate(int $id): JSONResponse
+	{
+		$this->requireAdmin();
+		$this->formService->deleteTemplate($id);
+		return new JSONResponse(null, 204);
 	}
 
 	#[NoAdminRequired] #[NoCSRFRequired]

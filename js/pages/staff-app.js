@@ -77,7 +77,7 @@ function btn(label,fn,opts){
   const v=(opts&&opts.variant)||'';
   b.className='kzc-btn'+(opts&&opts.sm?' kzc-btn--sm':'')+(opts&&opts.iconOnly?' kzc-icon-btn':'')+(v==='primary'?' kzc-btn--primary':v==='danger'?' kzc-btn--danger':v==='ghost'?' kzc-btn--ghost':'');
   if(opts&&opts.icon)b.innerHTML=icon(opts.icon);
-  if(opts&&opts.iconOnly){b.setAttribute('aria-label',label);b.title=label;}
+  if(opts&&opts.iconOnly){b.setAttribute('aria-label',label);b.title=(opts&&opts.title)||label;}
   else b.appendChild(document.createTextNode(label));
   if(fn)b.addEventListener('click',fn);
   return b;
@@ -146,10 +146,12 @@ function ask(title,label,okLabel,fields){return new Promise(res=>{
   let inner='';
   (fields||[{name:'v',label}]).forEach(f=>{
     inner+='<div class="kzc-field"><label class="kzc-label" for="fd-'+esc(f.name)+'"></label>';
-    inner+=f.type==='select'?'<select id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'">'+(f.options||[]).map(o=>'<option value="'+esc(o[0])+'"'+(f.value===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>'
-      :f.type==='textarea'?'<textarea id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" rows="3">'+(f.value?esc(f.value):'')+'</textarea>'
+    const dis=f.disabled?' disabled':'';
+    inner+=f.type==='select'?'<select id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'"'+dis+'>'+(f.options||[]).map(o=>'<option value="'+esc(o[0])+'"'+(f.value===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>'
+      :f.type==='textarea'?'<textarea id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" rows="3"'+dis+'>'+(f.value?esc(f.value):'')+'</textarea>'
       :f.type==='itemlist'?'<div class="kzc-itemlist" data-name="'+esc(f.name)+'" data-max="'+(f.max||50)+'"></div>'
-      :'<input id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" type="'+esc(f.type||'text')+'" value="'+esc(f.value==null?'':f.value)+'" '+(f.required?'required':'')+'>';
+      :'<input id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" type="'+esc(f.type||'text')+'" value="'+esc(f.value==null?'':f.value)+'" '+(f.required?'required':'')+dis+'>';
+    if(f.hint)inner+='<p class="kzc-field__hint kzc-muted">'+esc(f.hint)+'</p>';
     inner+='</div>';
   });
   const dlg=dlgShell(title,inner,okLabel);
@@ -1336,6 +1338,20 @@ async function vForms(){
   const orgList=(orr.data&&orr.data.orgs)||[];
   const orgNames={};orgList.forEach(o=>orgNames[o.id]=o.name);
   const tplNames={};tpls.forEach(tp=>tplNames[tp.id]=tp.name);
+  /* Template schema <-> dialog textarea: 'key|label|type|required|options'
+   * per line — options are a JSON array (comma labels survive unescaped).
+   * Attrs the line format cannot express (showIf/min/max) merge back by
+   * surviving key — edit/duplicate must not silently drop them. */
+  const FIELDS_LABEL=t('Fields (one per line: key|label|type|required|["option","…"])');
+  const parseFieldLines=txt=>txt.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{
+    const p=line.split('|').map(x=>x.trim());
+    let options;
+    if(p[4]){try{options=JSON.parse(p[4]);}catch(e){options=p[4].split(';').map(s=>s.trim()).filter(Boolean);}}
+    return {key:p[0]||'',label:p[1]||p[0]||'',type:p[2]||'text',required:/^(1|true|yes)$/i.test(p[3]||''),options};
+  });
+  const fieldsToLines=fl=>(fl||[]).map(f=>[f.key,f.label,f.type,f.required?'1':'',(f.options&&f.options.length)?JSON.stringify(f.options):''].join('|')).join('\n');
+  const mergeAttrs=(parsed,orig)=>{const byKey={};(orig||[]).forEach(o=>{byKey[o.key]=o;});
+    return parsed.map(f=>{const o=byKey[f.key]||{};return Object.assign({},f,{showIf:o.showIf??null,min:o.min??null,max:o.max??null});});};
   const acts=[];
   if(tpls.length&&orgList.length)acts.push({label:t('Send questionnaire'),icon:'inbox',primary:true,onClick:async()=>{
     const f=await ask(t('Send questionnaire'),null,t('Send'),[
@@ -1351,14 +1367,10 @@ async function vForms(){
   if(ME_ADMIN)acts.push({label:t('New template'),icon:'plus',primary:acts.length===0,onClick:async()=>{
     const f=await ask(t('New form template'),null,t('Create'),[
       {name:'name',label:t('Name'),required:true},
-      {name:'fields',label:t('Fields (one per line: key|label|type|required)',),type:'textarea',required:true},
+      {name:'fields',label:FIELDS_LABEL,type:'textarea',required:true},
     ]);
     if(!f)return;
-    const fields=f.fields.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{
-      const p=line.split('|').map(x=>x.trim());
-      return {key:p[0]||'',label:p[1]||p[0]||'',type:p[2]||'text',required:/^(1|true|yes)$/i.test(p[3]||'')};
-    });
-    const rr=await post('/api/portal/form-templates',{name:f.name,fields});
+    const rr=await post('/api/portal/form-templates',{name:f.name,fields:parseFieldLines(f.fields)});
     rr.success?ok(t('Created.')):err(rr.message||t('Error'));if(rr.success)vForms();
   }});
   pa(acts);
@@ -1380,6 +1392,55 @@ async function vForms(){
       trow.classList.toggle('kzc-dev--open',!det.hidden);
     });
     trow.querySelector('.kzc-dev__label').appendChild(tg);
+    /* Row actions (same icon-button language as the Sent table): Send for
+     * all staff; Edit/Duplicate/Delete for admins like 'New template'.
+     * sentCount>0 = the schema is frozen — fields lock in Edit and Delete
+     * disables, because answers/exports bind the original field keys. */
+    const tacts=trow.querySelector('.kzc-actions');
+    const used=(tp.sentCount||0)>0;
+    if(orgList.length)tacts.appendChild(btn(t('Send questionnaire'),async()=>{
+      const f=await ask(t('Send questionnaire'),null,t('Send'),[
+        {name:'orgId',label:t('Client'),type:'select',options:orgList.map(o=>[o.id,o.name])},
+      ]);
+      if(!f)return;
+      const rr=await post('/api/portal/forms',{orgId:+f.orgId,tplId:+tp.id});
+      if(!rr.success){err(rr.message||t('Error'));return;}
+      ok(rr.data&&rr.data.existing?t('Already open for this client.'):t('Sent.'));
+      vForms();
+    },{sm:true,icon:'send',iconOnly:true}));
+    if(ME_ADMIN){
+      tacts.appendChild(btn(t('Edit'),async()=>{
+        const f=await ask(t('Edit template'),null,t('Save'),[
+          {name:'name',label:t('Name'),required:true,value:tp.name},
+          {name:'fields',label:FIELDS_LABEL,type:'textarea',required:!used,value:fieldsToLines(tp.fields),disabled:used,hint:used?t('In use — field schema is locked.'):''},
+        ]);
+        if(!f)return;
+        const body={name:f.name};
+        if(!used)body.fields=mergeAttrs(parseFieldLines(f.fields),tp.fields);
+        const rr=await put('/api/portal/form-templates/'+tp.id,body);
+        rr.success?ok(t('Saved.')):err(rr.message||t('Error'));if(rr.success)vForms();
+      },{sm:true,icon:'edit',iconOnly:true}));
+      tacts.appendChild(btn(t('Duplicate'),async()=>{
+        const f=await ask(t('New form template'),null,t('Create'),[
+          {name:'name',label:t('Name'),required:true,value:tp.name+' '+t('(copy)')},
+          {name:'fields',label:FIELDS_LABEL,type:'textarea',required:true,value:fieldsToLines(tp.fields)},
+        ]);
+        if(!f)return;
+        const rr=await post('/api/portal/form-templates',{name:f.name,fields:mergeAttrs(parseFieldLines(f.fields),tp.fields)});
+        rr.success?ok(t('Created.')):err(rr.message||t('Error'));if(rr.success)vForms();
+      },{sm:true,icon:'copy',iconOnly:true}));
+      const delBtn=btn(t('Delete'),async()=>{
+        if(!(await confirmDlg(t('Delete template'),tp.name+' — '+t('This cannot be undone.'))))return;
+        const rr=await del('/api/portal/form-templates/'+tp.id);
+        rr.success?ok(t('Deleted.')):err(rr.message||t('Error'));if(rr.success)vForms();
+      },{sm:true,icon:'trash',iconOnly:true,variant:'danger',title:t('Delete')});
+      // Disabled buttons swallow pointer events (Firefox never shows their
+      // title) — the explanatory tooltip rides on a wrapper span instead.
+      if(used){delBtn.disabled=true;
+        const w=h('<span class="kzc-tip"></span>').firstElementChild;
+        w.title=t('In use — cannot be deleted.');w.appendChild(delBtn);tacts.appendChild(w);}
+      else tacts.appendChild(delBtn);
+    }
     body.appendChild(trow);
     body.appendChild(det);
   });

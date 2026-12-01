@@ -121,4 +121,29 @@ class PortalFormMapper extends QBMapper
 		}
 		return (int)$qb->executeQuery()->fetchOne();
 	}
+
+	/** Sent-form count per template — one grouped query for the template
+	 *  list's sentCount badge (edit-fields/delete guards need it).
+	 *  @return array<int,int> tplId => sent forms */
+	public function countsByTpl(): array
+	{
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('tpl_id', $qb->func()->count('id', 'n'))->from($this->getTableName())
+			->groupBy('tpl_id');
+		$out = [];
+		foreach ($qb->executeQuery()->fetchAll() as $row) {
+			$out[(int)$row['tpl_id']] = (int)$row['n'];
+		}
+		return $out;
+	}
+
+	/** Whether a template was ever sent — once true, its field schema is
+	 *  immutable (answers + CSV exports reference the original keys). */
+	public function countByTplId(int $tplId): int
+	{
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count('id'))->from($this->getTableName())
+			->where($qb->expr()->eq('tpl_id', $qb->createNamedParameter($tplId)));
+		return (int)$qb->executeQuery()->fetchOne();
+	}
 }

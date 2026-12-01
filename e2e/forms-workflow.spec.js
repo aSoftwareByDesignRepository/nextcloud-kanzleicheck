@@ -91,7 +91,9 @@ DELETE FROM oc_kzc_member WHERE org_id=${orgId};
 DELETE FROM oc_kzc_mail_outbox WHERE idem_key LIKE 'notice:%:${orgId}:%';
 DELETE FROM oc_kzc_org WHERE id=${orgId};`);
 		}
-		if (tplId > 0) db(`DELETE FROM oc_kzc_form_tpl WHERE id=${tplId}`);
+		// sweep the fixture template plus any duplicate copies a failed run
+		// left behind (copies share the TPL_NAME prefix, unique per run).
+		if (tplId > 0) db(`DELETE FROM oc_kzc_form_tpl WHERE id=${tplId} OR name LIKE '${TPL_NAME} %'`);
 		if (identityId > 0) {
 			db(`DELETE FROM oc_kzc_otp WHERE email='${CLIENT_EMAIL}';
 DELETE FROM oc_kzc_mail_outbox WHERE idem_key LIKE '%:${identityId}:%' AND kind='notice';
@@ -198,6 +200,93 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await page.goto(`${APP}/?view=forms&f_page=2&f_per_page=50`, { waitUntil: 'domcontentloaded' });
 		await expect(pager.locator('.kzc-table-pager__page.is-current')).toHaveText('2', { timeout: 10000 });
 		await expect(rows).toHaveCount(Math.min(50, Math.max(0, total - 50)));
+	});
+
+	test('staff: template row actions — contextual send, locked edit, duplicate, delete guard', async ({ page, request }) => {
+		test.skip(!authed, 'no creds');
+		const errors = [];
+		page.on('pageerror', (e) => errors.push(String(e)));
+		// Guarantee the fixture template is in-use (a prior leg's send or this
+		// one — deduped either way) so the delete guard is deterministic.
+		const send = await request.post(`${APP}/api/portal/forms`, {
+			data: { orgId, tplId },
+			headers: { Authorization: staffAuthHeader() },
+		});
+		expect([200, 201], `send rc=${send.status()}`).toContain(send.status());
+		formId = formId || ((await send.json())?.data?.form?.id ?? 0);
+
+		await login(page, creds());
+		await page.goto(`${APP}/?view=forms`, { waitUntil: 'domcontentloaded' });
+		await page.locator('#kzc-body .kzc-list-head').first().waitFor({ state: 'visible', timeout: 20000 });
+
+		// The fixture row's actions slot carries 4 icon buttons: Send (staff),
+		// Edit/Duplicate/Delete (admin) — aria-labelled, never text-only icons.
+		// Exact name match — the duplicated row's "<name> (copy)" label is a
+		// superstring and would otherwise resolve trow to two elements.
+		const nameRe = new RegExp('^' + TPL_NAME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$');
+		const trow = page.locator('.kzc-dev', { has: page.locator('.kzc-tpl-toggle__name', { hasText: nameRe }) });
+		await expect(trow).toBeVisible();
+		const sendBtn = trow.locator('button[aria-label="Send questionnaire"], button[aria-label="Fragebogen senden"]');
+		const editBtn = trow.locator('button[aria-label="Edit"], button[aria-label="Bearbeiten"]');
+		const dupBtn = trow.locator('button[aria-label="Duplicate"], button[aria-label="Duplizieren"]');
+		const delBtn = trow.locator('button[aria-label="Delete"], button[aria-label="Löschen"]');
+		await expect(sendBtn).toBeVisible();
+		await expect(editBtn).toBeVisible();
+		await expect(dupBtn).toBeVisible();
+		await expect(delBtn).toBeVisible();
+
+		// Contextual Send — the dialog offers only the client picker (the
+		// template is implied by the row), then dedupes to the open form.
+		await sendBtn.click();
+		let dlg = page.locator('dialog.kzc-dialog');
+		await expect(dlg).toBeVisible();
+		await expect(dlg.locator('#fd-orgId')).toBeVisible();
+		await expect(dlg.locator('#fd-tplId')).toHaveCount(0);
+		await dlg.locator('#fd-orgId').selectOption(String(orgId));
+		const postResp = page.waitForResponse((r) => r.url().includes('/api/portal/forms') && r.request().method() === 'POST');
+		await dlg.locator('button[value="ok"]').click();
+		const sresp = await postResp;
+		expect(sresp.status()).toBe(200); // already open → dedupe, not a duplicate
+		expect((await sresp.json())?.data?.form?.id).toBe(formId);
+		await page.locator('#kzc-body table tbody tr').first().waitFor({ state: 'visible', timeout: 15000 });
+
+		// Edit — prefilled name; the field textarea is locked with a visible
+		// hint because the schema froze on first send.
+		await trow.locator('button[aria-label="Edit"], button[aria-label="Bearbeiten"]').click();
+		dlg = page.locator('dialog.kzc-dialog');
+		await expect(dlg.locator('#fd-name')).toHaveValue(TPL_NAME);
+		await expect(dlg.locator('#fd-fields')).toBeDisabled();
+		await expect(dlg.locator('.kzc-field__hint')).toBeVisible();
+		await dlg.locator('button[value=""]').first().click(); // cancel, no mutation
+
+		// Duplicate — prefilled "<name> (copy)"; submitting creates a fresh
+		// template row, unused, so its own delete stays enabled.
+		await dupBtn.click();
+		dlg = page.locator('dialog.kzc-dialog');
+		const dupName = await dlg.locator('#fd-name').inputValue();
+		expect(dupName).toMatch(/\(copy\)|\(Kopie\)/);
+		const createResp = page.waitForResponse((r) => r.url().includes('/api/portal/form-templates') && r.request().method() === 'POST');
+		await dlg.locator('button[value="ok"]').click();
+		expect((await createResp).status()).toBe(201);
+		const dupRow = page.locator('.kzc-dev', { has: page.locator('.kzc-tpl-toggle', { hasText: dupName }) });
+		await expect(dupRow).toBeVisible({ timeout: 15000 });
+
+		// Delete guard — the in-use fixture's trash is disabled and the wrapper
+		// tooltip explains why (disabled buttons show no tooltip in Firefox).
+		await expect(delBtn).toBeDisabled();
+		await expect(delBtn.locator('xpath=..')).toHaveAttribute('title', /In use|In Verwendung/);
+		// …while the duplicated (unused) template deletes through the UI:
+		const dupDel = dupRow.locator('button[aria-label="Delete"], button[aria-label="Löschen"]');
+		await expect(dupDel).toBeEnabled();
+		await dupDel.click();
+		const cdlg = page.locator('dialog.kzc-dialog');
+		await expect(cdlg).toBeVisible();
+		const delResp = page.waitForResponse((r) => r.url().includes('/api/portal/form-templates/') && r.request().method() === 'DELETE');
+		await cdlg.locator('button[value="ok"]').click();
+		expect((await delResp).status()).toBe(204);
+		await expect(dupRow).toHaveCount(0, { timeout: 15000 });
+
+		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
 	});
 
 	test('portal: todo card carries the template name', async ({ page, request }) => {

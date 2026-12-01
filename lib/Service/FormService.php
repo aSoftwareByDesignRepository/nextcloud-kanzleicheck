@@ -85,6 +85,56 @@ class FormService
 		return $this->tpls->insert($t);
 	}
 
+	/** Update a template. The name is always editable; the field schema is
+	 *  immutable once a form references the template — answers and CSV
+	 *  exports bind to the original keys, so mutating them would orphan
+	 *  existing data. A fields payload identical to the current schema is
+	 *  a no-op and stays allowed.
+	 *
+	 *  @param list<array>|null $fields null = name-only update
+	 *  @throws NotFoundException unknown template
+	 *  @throws ApiException 409 TEMPLATE_IN_USE on field changes once sent
+	 */
+	public function updateTemplate(int $tplId, string $name, ?array $fields): FormTemplate
+	{
+		$tpl = $this->tpls->find($tplId);
+		if ($tpl === null) {
+			throw new NotFoundException();
+		}
+		$name = trim($name);
+		if ($name === '' || mb_strlen($name) > 190) {
+			throw new ValidationException('VALIDATION_FAILED', ['name' => 'required']);
+		}
+		$tpl->setName($name);
+		if ($fields !== null) {
+			$norm = self::validateFields($fields);
+			$json = json_encode($norm, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]';
+			if ($json !== (string)$tpl->getFieldsJson()
+				&& $this->forms->countByTplId($tplId) > 0) {
+				throw new ApiException(409, 'TEMPLATE_IN_USE', 'Template fields cannot be changed after it was sent.');
+			}
+			$tpl->setFieldsJson($json);
+		}
+		$this->tpls->update($tpl);
+		return $tpl;
+	}
+
+	/** Delete a template — refused while any sent form references it: the
+	 *  Sent list and portal todo render the template name forever.
+	 *  @throws NotFoundException unknown template
+	 *  @throws ApiException 409 TEMPLATE_IN_USE when forms exist */
+	public function deleteTemplate(int $tplId): void
+	{
+		$tpl = $this->tpls->find($tplId);
+		if ($tpl === null) {
+			throw new NotFoundException();
+		}
+		if ($this->forms->countByTplId($tplId) > 0) {
+			throw new ApiException(409, 'TEMPLATE_IN_USE', 'A template that was sent cannot be deleted.');
+		}
+		$this->tpls->delete($tpl);
+	}
+
 	/** Template names keyed by id for the given ids — batch lookup for
 	 *  list/todo rendering (one query instead of one per form). Missing
 	 *  templates simply have no entry.
