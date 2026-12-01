@@ -249,7 +249,7 @@ async function vOverview(){
   const s=r.data.stats;
   body.appendChild(h('<div class="kzc-stat-strip">'+[
     [s.unread,t('Unread messages'),'inbox','kzc-stat-tile--primary',t('open inbox')],
-    [s.newUploads,t('Open uploads'),'uploads','kzc-stat-tile--success',t('review queue')],
+    [s.newUploads,t('Open uploads'),'uploads','kzc-stat-tile--success',t('to review')],
     [s.overdueRequests,t('Overdue requests'),'requests','kzc-stat-tile--danger',t('needs follow-up')],
     [s.openApprovals,t('Open approvals'),'requests','kzc-stat-tile--warning',t('waiting on client')],
   ].map(([nv,l,v,c,meta])=>'<button class="kzc-stat-tile '+c+'" data-v="'+v+'"><span class="kzc-stat-tile__label">'+esc(l)+'</span><span class="kzc-stat-tile__value">'+nv+'</span><span class="kzc-stat-tile__meta">'+esc(meta)+'</span></button>').join('')+'</div>'));
@@ -826,7 +826,7 @@ async function openOrg(id){
   },{icon:'plus'});
   ul.parentNode.insertBefore(ub,ul.nextSibling);
   // intake address (US-P24)
-  const ic=card(t('E-mail intake'),t('The client mails files to a generated address — they land in the upload queue.'));
+  const ic=card(t('E-mail intake'),t('The client mails files to a generated address — they land in Uploads.'));
   const inRow=h('<div class="kzc-kvrow"><span>'+esc(t('Address'))+'</span><b id="kzc-ina"></b></div>').firstElementChild;
   inRow.querySelector('#kzc-ina').textContent=(r.data.intake&&r.data.intake.address)||t('disabled');
   ic.body.appendChild(inRow);
@@ -1014,7 +1014,7 @@ function renderSyncSection(orgId,body,data){
 /* ── Uploads ── */
 async function vUploads(){
   VIEW_SEQ++;
-  const body=chrome('uploads',t('Inbox — upload queue'),t('Files clients or upload-link visitors sent you — review, file or share.'));
+  const body=chrome('uploads',t('Uploads'),t('Files clients or upload-link visitors sent you — review, file or share.'));
   const flt=h('<div class="kzc-quick-filters"><span class="kzc-quick-filters__label">'+esc(t('Show'))+'</span>'
     +'<button type="button" class="kzc-filter" data-value="open">'+esc(t('Open'))+'</button>'
     +'<button type="button" class="kzc-filter" data-value="abgelegt">'+esc(t('Done'))+'</button></div>').firstElementChild;
@@ -1137,7 +1137,7 @@ async function vSettings(section){
     body.appendChild(dc.card);
   }else if(sec==='mail'){
     const inb=(s.inbound)||{};
-    const mc=card(t('Inbound e-mail'),t('Poll an IMAP mailbox — client attachments land in the upload queue.'));
+    const mc=card(t('Inbound e-mail'),t('Poll an IMAP mailbox — client attachments land in Uploads.'));
     const mail=h('<div>'+checkField('m-en',t('Poll an IMAP mailbox for client e-mail'))+field('m-host',t('IMAP host'),'text',inb.host)+field('m-port',t('Port'),'number',inb.port)+field('m-user',t('IMAP user'),'text',inb.user)+field('m-pass',t('IMAP password (leave empty to keep)'),'password','')+field('m-local',t('Intake address local part'),'text',inb.local)+field('m-domain',t('Intake domain'),'text',inb.domain)+'<div class="kzc-actions"></div></div>').firstElementChild;
     mail.querySelector('#m-en').checked=!!inb.enabled;
     saveBtn(mail,()=>({inbound:{enabled:mail.querySelector('#m-en').checked,host:mail.querySelector('#m-host').value,port:+mail.querySelector('#m-port').value,user:mail.querySelector('#m-user').value,pass:mail.querySelector('#m-pass').value,local:mail.querySelector('#m-local').value,domain:mail.querySelector('#m-domain').value}}));
@@ -1216,7 +1216,7 @@ async function vSettings(section){
 /* ── Mail intake holds (US-P24) ── */
 async function vHolds(){
   const seq=++VIEW_SEQ;
-  const body=chrome('holds',t('Mail review'),t('Inbound mail waiting for a decision — attachments go to the upload queue or are discarded.'));
+  const body=chrome('holds',t('Mail review'),t('Inbound mail waiting for a decision — attachments go to Uploads or are discarded.'));
   const r=await get('/api/portal/intake-holds');
   if(seq!==VIEW_SEQ)return; // superseded — a newer view owns the canvas
   const holds=(r.data&&r.data.holds)||[];
@@ -1224,7 +1224,7 @@ async function vHolds(){
   if(!holds.length){
     const es=empty('file-warning',t('No held e-mails.'),t('Suspicious or unassignable inbound mail is held here for review.'));
     const ea=h('<div class="kzc-actions"></div>').firstElementChild;
-    ea.appendChild(btn(t('Open upload queue'),()=>{history.pushState({},'',INDEX_PATH+'?view=uploads');VIEWS.uploads();},{variant:'ghost'}));
+    ea.appendChild(btn(t('Open Uploads'),()=>{history.pushState({},'',INDEX_PATH+'?view=uploads');VIEWS.uploads();},{variant:'ghost'}));
     es.appendChild(ea);
     body.appendChild(es);
     return;
@@ -1254,7 +1254,7 @@ async function vHolds(){
         const rr=await post('/api/portal/intake-holds/'+hh.id+'/decide',{action:'accept'});
         if(rr.success){
           const stored=(rr.data&&rr.data.stored)||0;
-          ok(stored>0?t('Accepted.')+' '+stored+' '+t('files moved to the upload queue.'):t('Accepted — filed to the upload queue.'));
+          ok(stored>0?t('Accepted.')+' '+stored+' '+t('files moved to Uploads.'):t('Accepted — filed to Uploads.'));
         }else err(rr.message||t('Error'));
         if(rr.success)vHolds();
       },{variant:'primary',sm:true}));
