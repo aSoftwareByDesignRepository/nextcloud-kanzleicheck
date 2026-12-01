@@ -106,4 +106,19 @@ class PortalFormMapper extends QBMapper
 		}
 		return $this->findEntities($qb);
 	}
+
+	/** Total row count behind a findByOrg/findAll page — feeds the §3.11
+	 *  pager's "Total n" + page count. */
+	public function count(?int $orgId = null, string $state = ''): int
+	{
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count('id'))->from($this->getTableName());
+		if ($orgId !== null) {
+			$qb->where($qb->expr()->eq('org_id', $qb->createNamedParameter($orgId)));
+		}
+		if ($state !== '') {
+			$qb->andWhere($qb->expr()->eq('state', $qb->createNamedParameter($state)));
+		}
+		return (int)$qb->executeQuery()->fetchOne();
+	}
 }

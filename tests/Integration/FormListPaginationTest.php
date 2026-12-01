@@ -131,10 +131,32 @@ INSERT INTO oc_kzc_form_tpl (name,fields_json,created_by,created_at) VALUES ('FP
 	public function testFirstPageBoundedAndReportsHasMore(): void
 	{
 		$this->need();
+		$total = (int)self::db("SELECT COUNT(*) FROM oc_kzc_form");
 		$r = self::http('GET', '/apps/kanzleicheck/api/portal/forms?limit=50');
 		$this->assertSame(200, $r['status'], $r['raw']);
 		$this->assertCount(50, $r['json']['data']['forms']);
 		$this->assertTrue($r['json']['data']['hasMore'] ?? false);
+		$this->assertSame($total, $r['json']['data']['total'] ?? -1, 'total must match the table count');
+		$this->assertSame(50, $r['json']['data']['perPage'] ?? -1);
+	}
+
+	/** @depends testSeedFixtureData */
+	public function testPerPageWhitelistFloorsToDefault(): void
+	{
+		$this->need();
+		// §3.11 sizes are {10,25,50,100} — anything else applies the default 25
+		foreach (['limit=7', 'limit=200', 'limit=999999', 'limit=abc', 'limit=0', 'limit=-5'] as $bad) {
+			$r = self::http('GET', '/apps/kanzleicheck/api/portal/forms?' . $bad);
+			$this->assertSame(200, $r['status'], $bad . ' → ' . $r['raw']);
+			$this->assertSame(25, $r['json']['data']['perPage'] ?? -1, $bad . ' must floor to the 25 default');
+			$this->assertLessThanOrEqual(25, count($r['json']['data']['forms']), $bad);
+		}
+		foreach ([10, 25, 50, 100] as $ok) {
+			$r = self::http('GET', '/apps/kanzleicheck/api/portal/forms?limit=' . $ok);
+			$this->assertSame(200, $r['status']);
+			$this->assertSame($ok, $r['json']['data']['perPage'] ?? -1);
+			$this->assertLessThanOrEqual($ok, count($r['json']['data']['forms']));
+		}
 	}
 
 	/** @depends testSeedFixtureData */
@@ -172,6 +194,7 @@ INSERT INTO oc_kzc_form_tpl (name,fields_json,created_by,created_at) VALUES ('FP
 		$this->assertSame(200, $r['status'], $r['raw']);
 		$this->assertCount(50, $r['json']['data']['forms']);
 		$this->assertTrue($r['json']['data']['hasMore'] ?? false);
+		$this->assertSame(self::SEED, $r['json']['data']['total'] ?? -1, 'org-scoped total counts only this org');
 		foreach ($r['json']['data']['forms'] as $f) {
 			$this->assertSame(self::$orgId, (int)$f['orgId']);
 		}
@@ -193,9 +216,6 @@ INSERT INTO oc_kzc_form_tpl (name,fields_json,created_by,created_at) VALUES ('FP
 		$r = self::http('GET', '/apps/kanzleicheck/api/portal/forms?offset=-9');
 		$this->assertSame(200, $r['status']);
 		$this->assertNotEmpty($r['json']['data']['forms']);
-		$r = self::http('GET', '/apps/kanzleicheck/api/portal/forms?limit=999999');
-		$this->assertSame(200, $r['status']);
-		$this->assertLessThanOrEqual(200, count($r['json']['data']['forms']), 'limit caps at 200');
 		// offset far past the end → empty page, no error
 		$r = self::http('GET', '/apps/kanzleicheck/api/portal/forms?offset=99999999');
 		$this->assertSame(200, $r['status']);
@@ -207,7 +227,7 @@ INSERT INTO oc_kzc_form_tpl (name,fields_json,created_by,created_at) VALUES ('FP
 	public function testStateFilterStillAppliesWithinPages(): void
 	{
 		$this->need();
-		$r = self::http('GET', '/apps/kanzleicheck/api/portal/forms?state=open&limit=200');
+		$r = self::http('GET', '/apps/kanzleicheck/api/portal/forms?state=open&limit=100');
 		$this->assertSame(200, $r['status']);
 		foreach ($r['json']['data']['forms'] as $f) {
 			$this->assertSame('open', $f['state']);

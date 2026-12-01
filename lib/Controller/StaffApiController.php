@@ -1167,24 +1167,25 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	{
 		$orgId = $this->strictId($this->request->getParam('orgId'));
 		$state = $this->strParam('state', '');
-		// bounded window: limit+1 fetched so hasMore costs no extra COUNT query
-		$limit = max(1, min(200, $this->strictId($this->request->getParam('limit')) ?? 50));
+		// §3.11 page sizes: whitelist {10,25,50,100}, anything else floors to
+		// the 25 default (same contract the client perPage() applies).
+		$limit = $this->strictId($this->request->getParam('limit')) ?? 25;
+		$limit = in_array($limit, [10, 25, 50, 100], true) ? $limit : 25;
 		$offset = max(0, $this->strictId($this->request->getParam('offset')) ?? 0);
 		if ($orgId !== null) {
 			$this->org($orgId);
-			$rows = $this->forms->findByOrg($orgId, $state, $limit + 1, $offset);
+			$rows = $this->forms->findByOrg($orgId, $state, $limit, $offset);
+			$total = $this->forms->count($orgId, $state);
 		} else {
-			$rows = $this->forms->findAll($state, $limit + 1, $offset);
+			$rows = $this->forms->findAll($state, $limit, $offset);
+			$total = $this->forms->count(null, $state);
 		}
-		$hasMore = count($rows) > $limit;
-		if ($hasMore) {
-			$rows = array_slice($rows, 0, $limit);
-		}
+		$hasMore = $offset + count($rows) < $total;
 		$out = array_map(fn($f) => ['id' => (int)$f->getId(), 'orgId' => (int)$f->getOrgId(),
 			'tplId' => (int)$f->getTplId(), 'reqItemId' => $f->getReqItemId() !== null ? (int)$f->getReqItemId() : null,
 			'state' => $f->getState(), 'submittedAt' => $f->getSubmittedAt()?->format('c')],
 			$rows);
-		return $this->ok(['forms' => $out, 'hasMore' => $hasMore]);
+		return $this->ok(['forms' => $out, 'hasMore' => $hasMore, 'total' => $total, 'perPage' => $limit]);
 	}
 
 	#[NoAdminRequired] #[NoCSRFRequired]

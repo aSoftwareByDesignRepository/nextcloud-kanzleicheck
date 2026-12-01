@@ -145,8 +145,8 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		const sentRow = page.locator('#kzc-body table tbody tr', { hasText: ORG_NAME });
 		await expect(sentRow).toBeVisible({ timeout: 15000 });
 		await expect(sentRow).toContainText(TPL_NAME);
-		// open state → Remind action exists on the row
-		await expect(sentRow.locator('button', { hasText: /Remind|Erinnern/ })).toBeVisible();
+		// open state → Remind icon button exists on the row (aria-label named)
+		await expect(sentRow.locator('button[aria-label="Remind"], button[aria-label="Erinnern"]')).toBeVisible();
 
 		// resend through the same dialog → dedupe: same form id, existing flag,
 		// still exactly one open row in the DB.
@@ -167,10 +167,9 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
 	});
 
-	test('staff: sent list paginates — Load more appends until exhausted', async ({ page }) => {
+	test('staff: sent list uses the §3.11 pager — total, size select, numbered pages', async ({ page }) => {
 		test.skip(!authed, 'no creds');
-		// push the cross-org sent list past one page (50): 55 extra submitted
-		// fixture rows + the one(s) this run sent + demo rows.
+		// push the cross-org sent list well past one default page (25)
 		const vals = Array.from({ length: 55 }, () => `(${orgId},${tplId},'submitted','portal:${TAG}',NOW(),NOW())`).join(',');
 		db(`INSERT INTO oc_kzc_form (org_id,tpl_id,state,submitted_by,submitted_at,created_at) VALUES ${vals};`);
 		const total = parseInt(db('SELECT COUNT(*) FROM oc_kzc_form'), 10);
@@ -178,20 +177,27 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 
 		await login(page, creds());
 		await page.goto(`${APP}/?view=forms`, { waitUntil: 'domcontentloaded' });
-		const rows = page.locator('#kzc-body table tbody tr');
-		await expect(rows).toHaveCount(50, { timeout: 20000 });
-
-		// click through pages until the control removes itself; each click
-		// must append rows (a stuck or double-fetch page would hang here)
-		for (let clicks = 0; clicks < 10; clicks++) {
-			const more = page.locator('.kzc-table-more button');
-			if (!(await more.count())) break;
-			const before = await rows.count();
-			await more.click();
-			await expect(rows).not.toHaveCount(before, { timeout: 10000 });
-		}
-		await expect(rows).toHaveCount(total, { timeout: 20000 });
-		await expect(page.locator('.kzc-table-more')).toHaveCount(0);
+		const rows = page.locator('#kzc-forms-table tbody tr');
+		const pager = page.locator('.kzc-table-pager');
+		await expect(rows).toHaveCount(25, { timeout: 20000 });
+		await expect(pager.locator('[data-pager-total]')).toHaveText(`Total ${total}`);
+		// numbered pages: current is text, neighbours are links; prev disabled
+		await expect(pager.locator('.kzc-table-pager__page.is-current')).toHaveText('1');
+		await expect(pager.locator('.kzc-table-pager__step').first()).toHaveAttribute('aria-disabled', 'true');
+		// page 2 replaces the slice and lands in the URL
+		await pager.locator('a.kzc-table-pager__page[data-page="2"]').click();
+		await expect(pager.locator('.kzc-table-pager__page.is-current')).toHaveText('2', { timeout: 10000 });
+		await expect(page).toHaveURL(/f_page=2/);
+		await expect(rows).toHaveCount(Math.min(25, total - 25));
+		// per-page select applies a new size and returns to page 1
+		await pager.locator('select[name="f_per_page"]').selectOption('50');
+		await expect(rows).toHaveCount(Math.min(50, total), { timeout: 10000 });
+		await expect(pager.locator('.kzc-table-pager__page.is-current')).toHaveText('1');
+		await expect(page).toHaveURL(/f_per_page=50/);
+		// deep link restores the page on a fresh load
+		await page.goto(`${APP}/?view=forms&f_page=2&f_per_page=50`, { waitUntil: 'domcontentloaded' });
+		await expect(pager.locator('.kzc-table-pager__page.is-current')).toHaveText('2', { timeout: 10000 });
+		await expect(rows).toHaveCount(Math.min(50, Math.max(0, total - 50)));
 	});
 
 	test('portal: todo card carries the template name', async ({ page, request }) => {

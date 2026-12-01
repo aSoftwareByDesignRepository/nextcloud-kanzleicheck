@@ -790,6 +790,32 @@ dialog .kzc-btn--primary:active,
 .kzc-row__sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--kzc-fs-sm,.875rem);}
 .kzc-row__meta{flex:0 0 auto;display:flex;align-items:center;gap:var(--kzc-space-2,8px);}
 .kzc-row__chevron{color:var(--kzc-muted,var(--color-text-maxcontrast));display:inline-flex;}
+/* Icon-only buttons (row actions): fixed square target, svg is decorative —
+   the button owns the click and the hover (AZC icon-btn convention). */
+.kzc-app .kzc-icon-btn,
+.kzc-portal .kzc-icon-btn,
+.kzc-dialog .kzc-icon-btn,
+dialog .kzc-icon-btn,
+[role="dialog"] .kzc-icon-btn {
+	width: var(--kzc-touch, 44px);
+	height: var(--kzc-touch, 44px);
+	min-width: var(--kzc-touch, 44px);
+	max-width: var(--kzc-touch, 44px);
+	min-height: var(--kzc-touch, 44px);
+	padding: 0;
+	gap: 0;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+}
+.kzc-app .kzc-icon-btn > svg,
+.kzc-portal .kzc-icon-btn > svg,
+.kzc-dialog .kzc-icon-btn > svg,
+dialog .kzc-icon-btn > svg,
+[role="dialog"] .kzc-icon-btn > svg {
+	pointer-events: none;
+}
+
 /* Flat rows (member/dev lists inside .kzc-list containers) — divider list, block div. */
 .kzc-dev{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--kzc-space-2,8px);padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);border:0;border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));border-radius:0;background:transparent;}
 .kzc-dev__label{flex:1;min-width:0;overflow-wrap:anywhere;display:inline-flex;align-items:center;gap:var(--kzc-space-2,8px);}
@@ -997,8 +1023,6 @@ dialog .kzc-row:active,
 .kzc-tpl-toggle:hover .kzc-tpl-toggle__name,.kzc-tpl-toggle:focus-visible .kzc-tpl-toggle__name{text-decoration:underline;}
 .kzc-tpl-toggle:hover .kzc-tpl-toggle__count,.kzc-tpl-toggle:focus-visible .kzc-tpl-toggle__count{color:var(--color-main-text);}
 @media (prefers-reduced-motion: reduce){.kzc-tpl-toggle__chevron{transition:none;}}
-.kzc-table-more{display:flex;justify-content:center;padding:var(--kzc-space-3,12px) 0;}
-
 /* Template preview (questionnaires): collapsible field list under each
  * template row — indented, bordered-left to read as belonging to its row. */
 /* Expanded template: the head row's own divider hides (kzc-dev--open) and

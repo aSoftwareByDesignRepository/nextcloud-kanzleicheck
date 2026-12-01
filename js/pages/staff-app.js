@@ -45,6 +45,8 @@ const ICONS={
  'grip-vertical':'<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>',
  'eye':'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
  'eye-off':'<path d="M10.733 5.076h.01M14.548 5.076h.01"/><path d="M2 2l20 20"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.076A10.73 10.73 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.527 13.527 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>',
+ 'bell':'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+ 'lock-open':'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
 };
 const icon=(n,cls)=>'<svg class="'+(cls||'kzc-icon')+'" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[n]||ICONS['layout-grid'])+'</svg>';
 /* view→header-icon map — mirrors PageController::VIEWS / SETTINGS_SECTIONS
@@ -69,7 +71,7 @@ function pa(defs){if(window.KZC&&KZC.pageActions)KZC.pageActions(defs.map(d=>Obj
 function btn(label,fn,opts){
   const b=document.createElement('button');b.type='button';
   const v=(opts&&opts.variant)||'';
-  b.className='kzc-btn'+(opts&&opts.sm?' kzc-btn--sm':'')+(v==='primary'?' kzc-btn--primary':v==='danger'?' kzc-btn--danger':v==='ghost'?' kzc-btn--ghost':'');
+  b.className='kzc-btn'+(opts&&opts.sm?' kzc-btn--sm':'')+(opts&&opts.iconOnly?' kzc-icon-btn':'')+(v==='primary'?' kzc-btn--primary':v==='danger'?' kzc-btn--danger':v==='ghost'?' kzc-btn--ghost':'');
   if(opts&&opts.icon)b.innerHTML=icon(opts.icon);
   if(opts&&opts.iconOnly){b.setAttribute('aria-label',label);b.title=label;}
   else b.appendChild(document.createTextNode(label));
@@ -1309,11 +1311,21 @@ function tplPreview(fd){
   });
   return det;
 }
-const FORMS_PAGE=50;
 async function vForms(){
   const seq=++VIEW_SEQ;
   const body=chrome('forms',t('Questionnaires'),t('Reusable question sets.'));
-  const [tr,fr,orr]=await Promise.all([get('/api/portal/form-templates'),get('/api/portal/forms?limit='+FORMS_PAGE),get('/api/portal/orgs')]);
+  // §3.11 table pager, remote mode: the view owns limit/offset fetches and
+  // the pack paints total, per-page select and numbered pages. f_page /
+  // f_per_page are unique query names so another table on this URL could
+  // never share the page state.
+  const pagerApi=window.CheckTablePager||null;
+  const urlP=new URLSearchParams(location.search);
+  let pageSize=pagerApi?pagerApi.perPage(urlP.get('f_per_page')):100;
+  let pageNo=/^[1-9]\d*$/.test(urlP.get('f_page')||'')?Number(urlP.get('f_page')):1;
+  const [tr,fr,orr]=await Promise.all([
+    get('/api/portal/form-templates'),
+    get('/api/portal/forms?limit='+pageSize+'&offset='+((pageNo-1)*pageSize)),
+    get('/api/portal/orgs')]);
   if(seq!==VIEW_SEQ)return; // superseded — a newer view owns the canvas
   const tpls=(tr.data&&tr.data.templates)||[];
   const forms=(fr.data&&fr.data.forms)||[];
@@ -1367,47 +1379,66 @@ async function vForms(){
     body.appendChild(trow);
     body.appendChild(det);
   });
-  const sentHead=listHead(t('Sent'),forms.length);
+  const total=fr.data&&typeof fr.data.total==='number'?fr.data.total:forms.length;
+  const sentHead=listHead(t('Sent'),total);
   body.appendChild(sentHead);
-  if(!forms.length){body.appendChild(empty('clipboard-check',t('No forms sent yet.'),t('Send a questionnaire to a client to see it here.')));}
+  if(!total){body.appendChild(empty('clipboard-check',t('No forms sent yet.'),t('Send a questionnaire to a client to see it here.')));}
   else{
-    const tw=tbl([t('Client'),t('Form'),t('State'),t('Submitted'),t('Actions')],'','kzc-table--forms');
+    // Pager footer lives inside the table frame (§3.11): wrap > scroll >
+    // table + .kzc-table-pager as the last row.
+    const tw=h('<div class="kzc-table-wrap"><div class="kzc-table-scroll"><table class="kzc-table kzc-table--cards kzc-table--forms"><thead><tr><th scope="col">'+esc(t('Client'))+'</th><th scope="col">'+esc(t('Form'))+'</th><th scope="col">'+esc(t('State'))+'</th><th scope="col">'+esc(t('Submitted'))+'</th><th scope="col" class="kzc-table-actions-col"><span class="kzc-sr-only">'+esc(t('Actions'))+'</span></th></tr></thead><tbody></tbody></table></div></div>').firstElementChild;
     const tb=tw.querySelector('tbody');
-    body.appendChild(tw);
-    // load-more pagination: offset counts rows received (drift-safe when a
-    // send lands mid-pagination — the dup is skipped, never double-rendered)
-    const seen=new Set();let loaded=0;
     const countEl=sentHead.querySelector('.kzc-list-head__count');
-    const addRows=list=>{
-      loaded+=list.length;
-      list.forEach(f=>{
-        if(seen.has(f.id))return;
-        seen.add(f.id);
-        const tr=h('<tr><td data-cell="'+esc(t('Client'))+'"><b>'+esc(orgNames[f.orgId]||'#'+f.orgId)+'</b></td><td data-cell="'+esc(t('Form'))+'">'+esc(tplNames[f.tplId]||'#'+f.id)+'</td><td data-cell="'+esc(t('State'))+'">'+badge(f.state==='submitted'?'success':'info',f.state)+'</td><td data-cell="'+esc(t('Submitted'))+'">'+esc(f.submittedAt?new Date(f.submittedAt).toLocaleString():'—')+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions"></div></td></tr>').firstElementChild;
-        const act=tr.querySelector('.kzc-table-actions');
-        act.appendChild(btn(t('Answers'),()=>openForm(f.id),{variant:'primary',sm:true}));
-        if(f.state==='open')act.appendChild(btn(t('Remind'),async()=>{const rr=await post('/api/portal/forms/'+f.id+'/remind');rr.success?ok(t('Reminder sent.')):err(rr.message||t('Error'));},{sm:true}));
-        if(f.state==='submitted')act.appendChild(btn(t('Reopen'),async()=>{await post('/api/portal/forms/'+f.id+'/reopen');vForms();},{sm:true}));
-        const csv=h('<a class="kzc-btn kzc-btn--sm"></a>').firstElementChild;csv.textContent='CSV';csv.href=base+'/api/portal/forms/'+f.id+'/export.csv';act.appendChild(csv);
-        tb.appendChild(tr);
-      });
-      countEl.textContent='('+seen.size+')';
+    const rowFor=f=>{
+      const tr=h('<tr><td data-cell="'+esc(t('Client'))+'"><b>'+esc(orgNames[f.orgId]||'#'+f.orgId)+'</b></td><td data-cell="'+esc(t('Form'))+'">'+esc(tplNames[f.tplId]||'#'+f.id)+'</td><td data-cell="'+esc(t('State'))+'">'+badge(f.state==='submitted'?'success':'info',f.state)+'</td><td data-cell="'+esc(t('Submitted'))+'">'+esc(f.submittedAt?new Date(f.submittedAt).toLocaleString():'—')+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions"></div></td></tr>').firstElementChild;
+      const act=tr.querySelector('.kzc-table-actions');
+      act.appendChild(btn(t('Answers'),()=>openForm(f.id),{variant:'primary',sm:true}));
+      if(f.state==='open')act.appendChild(btn(t('Remind'),async()=>{const rr=await post('/api/portal/forms/'+f.id+'/remind');rr.success?ok(t('Reminder sent.')):err(rr.message||t('Error'));},{sm:true,icon:'bell',iconOnly:true}));
+      if(f.state==='submitted')act.appendChild(btn(t('Reopen'),async()=>{await post('/api/portal/forms/'+f.id+'/reopen');vForms();},{sm:true,icon:'lock-open',iconOnly:true}));
+      const csv=h('<a class="kzc-btn kzc-btn--sm kzc-icon-btn"></a>').firstElementChild;
+      csv.href=base+'/api/portal/forms/'+f.id+'/export.csv';
+      csv.setAttribute('aria-label',t('Export CSV'));
+      csv.title=t('Export CSV');
+      csv.innerHTML=icon('download');
+      act.appendChild(csv);
+      return tr;
     };
-    addRows(forms);
-    if(fr.data&&fr.data.hasMore){
-      const moreBtn=btn(t('Load more'),null);
-      const moreWrap=h('<div class="kzc-table-more"></div>').firstElementChild;
-      moreWrap.appendChild(moreBtn);
-      body.appendChild(moreWrap);
-      moreBtn.addEventListener('click',async()=>{
-        moreBtn.disabled=true;
-        const rr=await get('/api/portal/forms?limit='+FORMS_PAGE+'&offset='+loaded);
-        if(seq!==VIEW_SEQ)return; // superseded — newer view owns the canvas
-        moreBtn.disabled=false;
-        if(!rr.success){err(rr.message||t('Error'));return;}
-        addRows((rr.data&&rr.data.forms)||[]);
-        if(!(rr.data&&rr.data.hasMore))moreWrap.remove();
+    const paintRows=list=>tb.replaceChildren(...list.map(rowFor));
+    paintRows(forms);
+    body.appendChild(tw);
+    if(pagerApi){
+      const tableEl=tw.querySelector('table');tableEl.id='kzc-forms-table';
+      const nav=pagerApi.create({
+        id:'kzc-forms-pager',table:tableEl.id,
+        base:location.pathname,mode:'remote',
+        page:pageNo,perPage:pageSize,
+        pageParam:'f_page',sizeParam:'f_per_page',
+        label:t('Forms pagination'),
+        texts:{total:t('Total %s'),pageOf:t('Page %1$s of %2$s'),page:t('Page %s'),
+          prev:t('Previous'),next:t('Next'),perPage:t('Entries per page'),perPageOption:t('%s/page')},
       });
+      let loading=false;
+      nav.__goTo=async(p,size)=>{
+        if(loading)return;
+        loading=true;
+        if(size)pageSize=pagerApi.perPage(size);
+        pageNo=Math.max(1,Number(p)||1);
+        const rr=await get('/api/portal/forms?limit='+pageSize+'&offset='+((pageNo-1)*pageSize));
+        loading=false;
+        if(seq!==VIEW_SEQ)return; // superseded — a newer view owns the canvas
+        if(!rr.success){err(rr.message||t('Error'));return;}
+        const list=(rr.data&&rr.data.forms)||[];
+        const tot=rr.data&&typeof rr.data.total==='number'?rr.data.total:list.length;
+        const applied=rr.data&&rr.data.perPage?rr.data.perPage:pageSize;
+        paintRows(list);
+        if(countEl)countEl.textContent='('+tot+')';
+        pagerApi.update(nav,{total:tot,page:pageNo,pages:Math.max(1,Math.ceil(tot/applied)),perPage:applied});
+      };
+      tw.appendChild(nav);
+      pagerApi.update(nav,{total,page:pageNo,pages:Math.max(1,Math.ceil(total/pageSize)),perPage:pageSize});
+      // a shared/deep-linked ?f_page=N beyond the data would render an empty
+      // slice — fall back to page 1 once instead of showing a blank table
+      if(!forms.length&&pageNo>1)nav.__goTo(1,null);
     }
   }
 }

@@ -1,0 +1,136 @@
+/* Table footer: total, page size, and a short page list (§3.11).
+   Inside a bordered table it is the last row. Page spacing stays outside.
+   Shared Check pack — kzc is the app prefix (azc/kzc/…). Synced, never
+   edited app-side. Origin: ArbeitszeitCheck css/common/table-pager.css. */
+
+#app-content.kzc-app .kzc-table-pager {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem 1.5rem;
+	margin: 0;
+	color: var(--color-main-text);
+	font-size: 0.875rem;
+	line-height: 1.4;
+}
+
+#app-content.kzc-app .kzc-table-pager__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem 1rem;
+	margin: 0;
+}
+
+#app-content.kzc-app .kzc-table-pager__total {
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+}
+
+#app-content.kzc-app .kzc-table-pager__size {
+	margin: 0;
+}
+
+#app-content.kzc-app .kzc-table-pager__size select {
+	min-height: 2rem;
+	padding: 0.15rem 1.75rem 0.15rem 0.65rem;
+	border: 1px solid var(--kzc-form-border, var(--color-border-maxcontrast, var(--color-border)));
+	border-radius: var(--kzc-radius-sm, 6px);
+	background-color: var(--kzc-bg-card, var(--color-main-background));
+	color: var(--color-main-text);
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+}
+
+#app-content.kzc-app .kzc-table-pager__pages {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.15rem;
+	margin: 0;
+}
+
+#app-content.kzc-app .kzc-table-pager__page,
+#app-content.kzc-app .kzc-table-pager__step {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 2rem;
+	min-height: 2rem;
+	padding: 0 0.25rem;
+	border: 0;
+	background: transparent;
+	color: var(--color-text-maxcontrast);
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+	text-decoration: none;
+}
+
+#app-content.kzc-app .kzc-table-pager__page.is-current {
+	color: var(--color-main-text);
+	font-weight: 700;
+}
+
+#app-content.kzc-app a.kzc-table-pager__page:hover,
+#app-content.kzc-app a.kzc-table-pager__step:hover {
+	color: var(--color-main-text);
+}
+
+#app-content.kzc-app .kzc-table-pager__step[aria-disabled="true"] {
+	opacity: 0.35;
+}
+
+#app-content.kzc-app .kzc-table-pager__ellipsis {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.5rem;
+	color: var(--color-text-maxcontrast);
+}
+
+#app-content.kzc-app .kzc-table-pager__page:focus-visible,
+#app-content.kzc-app .kzc-table-pager__step:focus-visible,
+#app-content.kzc-app .kzc-table-pager__size select:focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: 2px;
+}
+
+/* The footer is the last row of the frame. The scroll lives on the rows,
+   so a wide table does not drag the footer sideways. */
+#app-content.kzc-app .table-container:has(> .kzc-table-pager),
+#app-content.kzc-app .kzc-table-wrap:has(> .kzc-table-pager) {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+#app-content.kzc-app .kzc-table-scroll {
+	overflow-x: auto;
+	min-width: 0;
+}
+
+#app-content.kzc-app .table-container > .kzc-table-pager,
+#app-content.kzc-app .kzc-table-wrap > .kzc-table-pager {
+	margin: 0;
+	padding: 0.25rem 1rem;
+	border-top: 1px solid var(--kzc-border, var(--color-border));
+	background: var(--kzc-bg-card, var(--color-main-background));
+}
+
+#app-content.kzc-app .table-container:has(> .kzc-table-pager) tbody tr:last-child > td,
+#app-content.kzc-app .table-container:has(> .kzc-table-pager) tbody tr:not([hidden]):has(+ tr[hidden]) > td,
+#app-content.kzc-app .kzc-table-wrap:has(> .kzc-table-pager) tbody tr:last-child > td,
+#app-content.kzc-app .kzc-table-wrap:has(> .kzc-table-pager) tbody tr:not([hidden]):has(+ tr[hidden]) > td {
+	border-bottom: 0;
+}
+
+@media (max-width: 768.98px) {
+	#app-content.kzc-app .table-container:has(> .kzc-table-pager) .kzc-table--cards tbody tr:last-child,
+	#app-content.kzc-app .table-container:has(> .kzc-table-pager) .kzc-table--cards tbody tr:not([hidden]):has(+ tr[hidden]),
+	#app-content.kzc-app .kzc-table-wrap:has(> .kzc-table-pager) .kzc-table--cards tbody tr:last-child,
+	#app-content.kzc-app .kzc-table-wrap:has(> .kzc-table-pager) .kzc-table--cards tbody tr:not([hidden]):has(+ tr[hidden]) {
+		border-bottom: 0;
+	}
+}

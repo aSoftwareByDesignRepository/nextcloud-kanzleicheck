@@ -39,6 +39,10 @@ final class AssetRegistrar
 		if (is_file(__DIR__ . '/../../css/common/view-components.css')) {
 			$styles[] = 'common/view-components';
 		}
+		// table-pager is opt-in too (§3.11 table footer) — same rule.
+		if (is_file(__DIR__ . '/../../css/common/table-pager.css')) {
+			$styles[] = 'common/table-pager';
+		}
 		$styles[] = 'app';
 		foreach ($styles as $style) {
 			Util::addStyle(Application::APP_ID, $style);
@@ -61,6 +65,10 @@ final class AssetRegistrar
 		// pagination, combobox helpers (CheckViewComponents.*).
 		if (is_file(__DIR__ . '/../../js/common/view-components.js')) {
 			$scripts[] = 'common/view-components';
+		}
+		// table-pager (CheckTablePager.*) — same opt-in slot.
+		if (is_file(__DIR__ . '/../../js/common/table-pager.js')) {
+			$scripts[] = 'common/table-pager';
 		}
 		$scripts[] = 'app';
 		foreach ($scripts as $script) {
