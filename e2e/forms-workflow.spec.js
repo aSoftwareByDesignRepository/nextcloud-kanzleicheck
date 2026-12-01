@@ -83,9 +83,10 @@ INSERT INTO oc_kzc_form_tpl (name,fields_json,created_by,created_at) VALUES ('${
 	});
 
 	test.afterAll(() => {
-		if (formId > 0) db(`DELETE FROM oc_kzc_form_ans WHERE form_id=${formId}; DELETE FROM oc_kzc_form WHERE id=${formId}`);
 		if (orgId > 0) {
-			db(`DELETE FROM oc_kzc_notify WHERE org_id=${orgId};
+			db(`DELETE FROM oc_kzc_form_ans WHERE form_id IN (SELECT id FROM oc_kzc_form WHERE org_id=${orgId});
+DELETE FROM oc_kzc_form WHERE org_id=${orgId};
+DELETE FROM oc_kzc_notify WHERE org_id=${orgId};
 DELETE FROM oc_kzc_member WHERE org_id=${orgId};
 DELETE FROM oc_kzc_mail_outbox WHERE idem_key LIKE 'notice:%:${orgId}:%';
 DELETE FROM oc_kzc_org WHERE id=${orgId};`);
@@ -106,21 +107,20 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await page.goto(`${APP}/?view=forms`, { waitUntil: 'domcontentloaded' });
 		await page.locator('#kzc-body .kzc-list-head').first().waitFor({ state: 'visible', timeout: 20000 });
 
-		// D — preview expander: the fixture template row carries a Preview
-		// button; expanding reveals the seeded field labels (fixture data,
-		// locale-safe).
-		const tplRow = page.locator('.kzc-dev', { hasText: TPL_NAME });
-		await expect(tplRow).toBeVisible();
-		const pvBtn = tplRow.locator('button', { hasText: /Preview|Vorschau/ });
-		await expect(pvBtn).toHaveAttribute('aria-expanded', 'false');
-		await pvBtn.click();
+		// D — chevron disclosure: the whole row head (chevron + name + field
+		// count) is one toggle button; expanding reveals the seeded field
+		// labels (fixture data, locale-safe).
+		const tgBtn = page.locator('.kzc-tpl-toggle', { hasText: TPL_NAME });
+		await expect(tgBtn).toBeVisible();
+		await expect(tgBtn).toHaveAttribute('aria-expanded', 'false');
+		await tgBtn.click();
 		const pv = page.locator(`#kzc-tplpv-${tplId}`);
 		await expect(pv).toBeVisible();
 		await expect(pv).toContainText(FIELD_LABEL);
 		await expect(pv).toContainText('Notiz');
-		await expect(pvBtn).toHaveAttribute('aria-expanded', 'true');
+		await expect(tgBtn).toHaveAttribute('aria-expanded', 'true');
 		// collapse again — toggles cleanly
-		await pvBtn.click();
+		await tgBtn.click();
 		await expect(pv).toBeHidden();
 
 		// C — send from this page: primary page action opens the dialog with
@@ -165,6 +165,28 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 
 		await page.screenshot({ path: path.join(OUT, 'forms-workflow.png'), fullPage: false });
 		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
+	});
+
+	test('staff: sent list paginates — Load more appends until exhausted', async ({ page }) => {
+		test.skip(!authed, 'no creds');
+		// push the cross-org sent list past one page (50): 55 extra submitted
+		// fixture rows + the one(s) this run sent + demo rows.
+		const vals = Array.from({ length: 55 }, () => `(${orgId},${tplId},'submitted','portal:${TAG}',NOW(),NOW())`).join(',');
+		db(`INSERT INTO oc_kzc_form (org_id,tpl_id,state,submitted_by,submitted_at,created_at) VALUES ${vals};`);
+		const total = parseInt(db('SELECT COUNT(*) FROM oc_kzc_form'), 10);
+		expect(total).toBeGreaterThan(50);
+
+		await login(page, creds());
+		await page.goto(`${APP}/?view=forms`, { waitUntil: 'domcontentloaded' });
+		const rows = page.locator('#kzc-body table tbody tr');
+		await expect(rows).toHaveCount(50, { timeout: 20000 });
+
+		const more = page.locator('.kzc-table-more button');
+		await expect(more).toBeVisible();
+		await more.click();
+		await expect(rows).toHaveCount(total, { timeout: 20000 });
+		// exhausted → the control removes itself
+		await expect(page.locator('.kzc-table-more')).toHaveCount(0);
 	});
 
 	test('portal: todo card carries the template name', async ({ page, request }) => {

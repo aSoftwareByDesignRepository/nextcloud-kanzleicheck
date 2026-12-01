@@ -1309,10 +1309,11 @@ function tplPreview(fd){
   });
   return det;
 }
+const FORMS_PAGE=50;
 async function vForms(){
   const seq=++VIEW_SEQ;
   const body=chrome('forms',t('Questionnaires'),t('Reusable question sets.'));
-  const [tr,fr,orr]=await Promise.all([get('/api/portal/form-templates'),get('/api/portal/forms'),get('/api/portal/orgs')]);
+  const [tr,fr,orr]=await Promise.all([get('/api/portal/form-templates'),get('/api/portal/forms?limit='+FORMS_PAGE),get('/api/portal/orgs')]);
   if(seq!==VIEW_SEQ)return; // superseded — a newer view owns the canvas
   const tpls=(tr.data&&tr.data.templates)||[];
   const forms=(fr.data&&fr.data.forms)||[];
@@ -1348,32 +1349,65 @@ async function vForms(){
   body.appendChild(listHead(t('Templates'),tpls.length));
   if(!tpls.length)body.appendChild(h('<p class="kzc-muted">'+esc(t('No templates.'))+'</p>'));
   tpls.forEach(tp=>{
-    const trow=devRow(tp.name);
-    devAct(trow,h('<span class="kzc-muted">'+esc((tp.fields||[]).length)+' '+esc(t('fields'))+'</span>'));
+    // chevron disclosure — one control for the whole row: chevron + name +
+    // field count all toggle the preview (title click opens it too).
     const det=tplPreview(tp);det.id='kzc-tplpv-'+(+tp.id);det.hidden=true;
-    const pv=btn(t('Preview'),null,{sm:true});
-    pv.setAttribute('aria-expanded','false');pv.setAttribute('aria-controls',det.id);
-    pv.addEventListener('click',()=>{
+    const trow=devRow('');
+    const tg=h('<button type="button" class="kzc-tpl-toggle" aria-expanded="false"><span class="kzc-tpl-toggle__chevron" aria-hidden="true"></span><b class="kzc-tpl-toggle__name"></b><span class="kzc-tpl-toggle__count kzc-muted"></span></button>').firstElementChild;
+    tg.setAttribute('aria-controls',det.id);
+    tg.querySelector('.kzc-tpl-toggle__chevron').innerHTML=icon('chevron-right');
+    tg.querySelector('.kzc-tpl-toggle__name').textContent=tp.name;
+    tg.querySelector('.kzc-tpl-toggle__count').textContent=(tp.fields||[]).length+' '+t('fields');
+    tg.addEventListener('click',()=>{
       det.hidden=!det.hidden;
-      pv.setAttribute('aria-expanded',String(!det.hidden));
+      tg.setAttribute('aria-expanded',String(!det.hidden));
     });
-    devAct(trow,pv);
+    trow.querySelector('.kzc-dev__label').appendChild(tg);
     body.appendChild(trow);
     body.appendChild(det);
   });
-  body.appendChild(listHead(t('Sent'),forms.length));
-  if(!forms.length){body.appendChild(empty('clipboard-check',t('No forms sent yet.'),t('Send a template to a client from their detail page.')));}
+  const sentHead=listHead(t('Sent'),forms.length);
+  body.appendChild(sentHead);
+  if(!forms.length){body.appendChild(empty('clipboard-check',t('No forms sent yet.'),t('Send a questionnaire to a client to see it here.')));}
   else{
-    const rowsHtml=forms.map((f,i)=>'<tr data-i="'+i+'"><td data-cell="'+esc(t('Client'))+'"><b>'+esc(orgNames[f.orgId]||'#'+f.orgId)+'</b></td><td data-cell="'+esc(t('Form'))+'">'+esc(tplNames[f.tplId]||'#'+f.id)+'</td><td data-cell="'+esc(t('State'))+'">'+badge(f.state==='submitted'?'success':'info',f.state)+'</td><td data-cell="'+esc(t('Submitted'))+'">'+esc(f.submittedAt?new Date(f.submittedAt).toLocaleString():'—')+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions" data-i="'+i+'"></div></td></tr>').join('');
-    const tw=tbl([t('Client'),t('Form'),t('State'),t('Submitted'),t('Actions')],rowsHtml);
+    const tw=tbl([t('Client'),t('Form'),t('State'),t('Submitted'),t('Actions')],'','kzc-table--forms');
+    const tb=tw.querySelector('tbody');
     body.appendChild(tw);
-    tw.querySelectorAll('.kzc-table-actions').forEach(act=>{
-      const f=forms[+act.dataset.i];
-      act.appendChild(btn(t('Answers'),()=>openForm(f.id),{variant:'primary',sm:true}));
-      if(f.state==='open')act.appendChild(btn(t('Remind'),async()=>{const rr=await post('/api/portal/forms/'+f.id+'/remind');rr.success?ok(t('Reminder sent.')):err(rr.message||t('Error'));},{sm:true}));
-      if(f.state==='submitted')act.appendChild(btn(t('Reopen'),async()=>{await post('/api/portal/forms/'+f.id+'/reopen');vForms();},{sm:true}));
-      const csv=h('<a class="kzc-btn kzc-btn--sm"></a>').firstElementChild;csv.textContent='CSV';csv.href=base+'/api/portal/forms/'+f.id+'/export.csv';act.appendChild(csv);
-    });
+    // load-more pagination: offset counts rows received (drift-safe when a
+    // send lands mid-pagination — the dup is skipped, never double-rendered)
+    const seen=new Set();let loaded=0;
+    const countEl=sentHead.querySelector('.kzc-list-head__count');
+    const addRows=list=>{
+      loaded+=list.length;
+      list.forEach(f=>{
+        if(seen.has(f.id))return;
+        seen.add(f.id);
+        const tr=h('<tr><td data-cell="'+esc(t('Client'))+'"><b>'+esc(orgNames[f.orgId]||'#'+f.orgId)+'</b></td><td data-cell="'+esc(t('Form'))+'">'+esc(tplNames[f.tplId]||'#'+f.id)+'</td><td data-cell="'+esc(t('State'))+'">'+badge(f.state==='submitted'?'success':'info',f.state)+'</td><td data-cell="'+esc(t('Submitted'))+'">'+esc(f.submittedAt?new Date(f.submittedAt).toLocaleString():'—')+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions"></div></td></tr>').firstElementChild;
+        const act=tr.querySelector('.kzc-table-actions');
+        act.appendChild(btn(t('Answers'),()=>openForm(f.id),{variant:'primary',sm:true}));
+        if(f.state==='open')act.appendChild(btn(t('Remind'),async()=>{const rr=await post('/api/portal/forms/'+f.id+'/remind');rr.success?ok(t('Reminder sent.')):err(rr.message||t('Error'));},{sm:true}));
+        if(f.state==='submitted')act.appendChild(btn(t('Reopen'),async()=>{await post('/api/portal/forms/'+f.id+'/reopen');vForms();},{sm:true}));
+        const csv=h('<a class="kzc-btn kzc-btn--sm"></a>').firstElementChild;csv.textContent='CSV';csv.href=base+'/api/portal/forms/'+f.id+'/export.csv';act.appendChild(csv);
+        tb.appendChild(tr);
+      });
+      countEl.textContent='('+seen.size+')';
+    };
+    addRows(forms);
+    if(fr.data&&fr.data.hasMore){
+      const moreBtn=btn(t('Load more'),null);
+      const moreWrap=h('<div class="kzc-table-more"></div>').firstElementChild;
+      moreWrap.appendChild(moreBtn);
+      body.appendChild(moreWrap);
+      moreBtn.addEventListener('click',async()=>{
+        moreBtn.disabled=true;
+        const rr=await get('/api/portal/forms?limit='+FORMS_PAGE+'&offset='+loaded);
+        if(seq!==VIEW_SEQ)return; // superseded — newer view owns the canvas
+        moreBtn.disabled=false;
+        if(!rr.success){err(rr.message||t('Error'));return;}
+        addRows((rr.data&&rr.data.forms)||[]);
+        if(!(rr.data&&rr.data.hasMore))moreWrap.remove();
+      });
+    }
   }
 }
 async function openForm(id){

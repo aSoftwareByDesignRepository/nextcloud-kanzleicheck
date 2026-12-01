@@ -845,9 +845,13 @@
 	}
 
 	:is(#app-content.kzc-app, .kzc-dialog) :is(.table, .kzc-table) tbody tr:hover td.actions-cell .kzc-table-actions,
+	:is(#app-content.kzc-app, .kzc-dialog) :is(.table, .kzc-table) tbody tr:hover td.kzc-table-actions-col .kzc-table-actions,
 	:is(#app-content.kzc-app, .kzc-dialog) :is(.table, .kzc-table) tbody tr:focus-within td.actions-cell .kzc-table-actions,
+	:is(#app-content.kzc-app, .kzc-dialog) :is(.table, .kzc-table) tbody tr:focus-within td.kzc-table-actions-col .kzc-table-actions,
 	:is(#app-content.kzc-app, .kzc-dialog) .grid-table tbody tr:hover td.actions-cell .kzc-table-actions,
-	:is(#app-content.kzc-app, .kzc-dialog) .grid-table tbody tr:focus-within td.actions-cell .kzc-table-actions {
+	:is(#app-content.kzc-app, .kzc-dialog) .grid-table tbody tr:hover td.kzc-table-actions-col .kzc-table-actions,
+	:is(#app-content.kzc-app, .kzc-dialog) .grid-table tbody tr:focus-within td.actions-cell .kzc-table-actions,
+	:is(#app-content.kzc-app, .kzc-dialog) .grid-table tbody tr:focus-within td.kzc-table-actions-col .kzc-table-actions {
 		opacity: 1;
 		pointer-events: auto;
 		background-color: var(--color-background-hover, var(--kzc-bg-card, var(--color-main-background)));
@@ -859,7 +863,9 @@
 	}
 
 	:is(#app-content.kzc-app, .kzc-dialog) :is(.table, .kzc-table) tbody tr.kzc-row-actions-dismissed td.actions-cell .kzc-table-actions,
-	:is(#app-content.kzc-app, .kzc-dialog) .grid-table tbody tr.kzc-row-actions-dismissed td.actions-cell .kzc-table-actions {
+	:is(#app-content.kzc-app, .kzc-dialog) :is(.table, .kzc-table) tbody tr.kzc-row-actions-dismissed td.kzc-table-actions-col .kzc-table-actions,
+	:is(#app-content.kzc-app, .kzc-dialog) .grid-table tbody tr.kzc-row-actions-dismissed td.actions-cell .kzc-table-actions,
+	:is(#app-content.kzc-app, .kzc-dialog) .grid-table tbody tr.kzc-row-actions-dismissed td.kzc-table-actions-col .kzc-table-actions {
 		opacity: 0;
 		pointer-events: none;
 	}
@@ -867,7 +873,9 @@
 
 @media (min-width: 769px) and (hover: hover) and (prefers-reduced-motion: reduce) {
 	:is(#app-content.kzc-app, .kzc-dialog) :is(.table, .kzc-table) td.actions-cell .kzc-table-actions,
-	:is(#app-content.kzc-app, .kzc-dialog) .grid-table td.actions-cell .kzc-table-actions {
+	:is(#app-content.kzc-app, .kzc-dialog) :is(.table, .kzc-table) td.kzc-table-actions-col .kzc-table-actions,
+	:is(#app-content.kzc-app, .kzc-dialog) .grid-table td.actions-cell .kzc-table-actions,
+	:is(#app-content.kzc-app, .kzc-dialog) .grid-table td.kzc-table-actions-col .kzc-table-actions {
 		transition: none;
 	}
 }

@@ -1167,20 +1167,24 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	{
 		$orgId = $this->strictId($this->request->getParam('orgId'));
 		$state = $this->strParam('state', '');
+		// bounded window: limit+1 fetched so hasMore costs no extra COUNT query
+		$limit = max(1, min(200, $this->strictId($this->request->getParam('limit')) ?? 50));
+		$offset = max(0, $this->strictId($this->request->getParam('offset')) ?? 0);
 		if ($orgId !== null) {
 			$this->org($orgId);
-			$rows = $this->forms->findByOrg($orgId, $state);
+			$rows = $this->forms->findByOrg($orgId, $state, $limit + 1, $offset);
 		} else {
-			$rows = [];
-			foreach ($this->orgs->findAllOrdered() as $o) {
-				$rows = array_merge($rows, $this->forms->findByOrg((int)$o->getId(), $state));
-			}
+			$rows = $this->forms->findAll($state, $limit + 1, $offset);
+		}
+		$hasMore = count($rows) > $limit;
+		if ($hasMore) {
+			$rows = array_slice($rows, 0, $limit);
 		}
 		$out = array_map(fn($f) => ['id' => (int)$f->getId(), 'orgId' => (int)$f->getOrgId(),
 			'tplId' => (int)$f->getTplId(), 'reqItemId' => $f->getReqItemId() !== null ? (int)$f->getReqItemId() : null,
 			'state' => $f->getState(), 'submittedAt' => $f->getSubmittedAt()?->format('c')],
 			$rows);
-		return $this->ok(['forms' => $out]);
+		return $this->ok(['forms' => $out, 'hasMore' => $hasMore]);
 	}
 
 	#[NoAdminRequired] #[NoCSRFRequired]
