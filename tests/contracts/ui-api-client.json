@@ -43,12 +43,25 @@
         { "file": "lib/Service/UploadService.php", "needles": ["UPLOAD_MODIFIED", "'eingesehen'", "'abgelegt'"] }
       ],
       "web": [
-        { "file": "js/pages/staff-app.js", "needles": ["{state:'eingesehen'}", "{state:'abgelegt'}"] }
+        { "file": "js/pages/staff-app.js", "needles": ["{state:target}", "review(u,'abgelegt')", "reack:true"] }
       ],
       "mobile": [
         { "file": "src/api/staff.ts", "needles": ["state", "reack"] },
         { "file": "src/screens/StaffQueueScreen.tsx", "needles": ["'eingesehen'", "'abgelegt'", "UPLOAD_MODIFIED"] }
       ]
+    },
+    {
+      "id": "intake-hold-decide",
+      "param": "action",
+      "description": "Held-mail decide requires action=accept|discard; accept moves quarantined attachments into the client Eingang and posts the held body to org chat.",
+      "errorCodes": ["VALIDATION_FAILED"],
+      "server": [
+        { "file": "lib/Controller/StaffApiController.php", "needles": ["strParam('action'", "'accept'", "'discard'"] }
+      ],
+      "web": [
+        { "file": "js/pages/staff-app.js", "needles": ["{action:'accept'}", "{action:'discard'}"] }
+      ],
+      "mobile": null
     },
     {
       "id": "seat-assign-uid",

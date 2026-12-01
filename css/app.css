@@ -725,6 +725,20 @@ dialog .kzc-btn--primary:active,
 #app-content .kzc-card2__title:focus-visible{outline:2px solid var(--color-primary-element,#0082c9) !important;outline-offset:2px;}
 .kzc-cardmeta{display:flex;flex-wrap:wrap;gap:var(--kzc-space-2,8px);margin-top:var(--kzc-space-2,8px);align-items:center;}
 
+/* Mail-review holds (intake quarantine): one card per held mail carrying
+   the evidence staff need to decide — sender, subject, client, attachments
+   and the collapsible body. */
+.kzc-hold__sender{font-size:var(--kzc-fs-md,1rem);font-weight:600;min-width:0;overflow-wrap:anywhere;flex:1 1 14ch;}
+.kzc-hold__subject{font-weight:600;overflow-wrap:anywhere;}
+.kzc-hold__meta{font-size:var(--kzc-fs-sm,.875rem);margin-top:var(--kzc-space-1,4px);}
+.kzc-hold__files{list-style:none;margin:var(--kzc-space-2,8px) 0 0;padding:0;display:flex;flex-direction:column;gap:var(--kzc-space-1,4px);font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-hold__fname{font-weight:500;overflow-wrap:anywhere;}
+.kzc-hold__fsize{white-space:nowrap;}
+.kzc-hold__body{margin:var(--kzc-space-3,12px) 0;}
+.kzc-hold__bodytext{white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--kzc-fs-sm,.875rem);border-left:3px solid var(--color-border-dark);padding-left:var(--kzc-space-3,12px);margin:var(--kzc-space-2,8px) 0;}
+.kzc-hold .kzc-actions{margin-top:0;flex:0 0 auto;max-width:100%;margin-left:auto;justify-content:flex-end;}
+.kzc-hold .kzc-card2__head{align-items:center;flex-wrap:wrap;}
+
 /* Board drag & drop + per-card status select (TicketCheck parity). The
  * grip is the only drag source; negative margins keep the 44px touch
  * target tucked into the card corner without inflating the head. The

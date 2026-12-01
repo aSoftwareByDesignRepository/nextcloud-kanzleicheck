@@ -31,6 +31,7 @@ use OCA\KanzleiCheck\Service\GdprService;
 use OCA\KanzleiCheck\Service\IdentityService;
 use OCA\KanzleiCheck\Service\ImportService;
 use OCA\KanzleiCheck\Service\IntegrationService;
+use OCA\KanzleiCheck\Service\IntakeHoldService;
 use OCA\KanzleiCheck\Service\IntakeService;
 use OCA\KanzleiCheck\Service\LicenseService;
 use OCA\KanzleiCheck\Service\NotifyService;
@@ -88,6 +89,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		private readonly UploadLinkMapper $ulinkMapper,
 		private readonly IntakeService $intake,
 		private readonly IntakeHoldMapper $intakeHolds,
+		private readonly IntakeHoldService $intakeHoldService,
 		private readonly FormService $formService,
 		private readonly PortalFormMapper $forms,
 		private readonly AccessDoorService $door,
@@ -834,7 +836,20 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	public function intakeHolds(): JSONResponse
 	{
 		$orgId = $this->strictId($this->request->getParam('orgId')) ?? 0;
-		$out = array_map(fn($h) => ['id' => (int)$h->getId(), 'orgId' => (int)$h->getOrgId(), 'receivedAt' => $h->getReceivedAt()->format('c'), 'state' => $h->getState()], $this->intakeHolds->findHeld($orgId));
+		$out = array_map(function ($h) {
+			$org = $this->orgs->find((int)$h->getOrgId());
+			return [
+				'id' => (int)$h->getId(),
+				'orgId' => (int)$h->getOrgId(),
+				'orgName' => $org !== null ? (string)$org->getName() : null,
+				'sender' => $h->getSender(),
+				'subject' => $h->getSubject(),
+				'body' => $h->getBody(),
+				'receivedAt' => $h->getReceivedAt()->format('c'),
+				'state' => $h->getState(),
+				'files' => $this->intakeHoldService->bufferedFiles((int)$h->getId()),
+			];
+		}, $this->intakeHolds->findHeld($orgId));
 		return $this->ok(['holds' => $out]);
 	}
 
@@ -846,13 +861,12 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 			throw new NotFoundException();
 		}
 		$action = $this->strParam('action', '');
-		$holdSvc = \OCP\Server::get(\OCA\KanzleiCheck\Service\IntakeHoldService::class);
 		if ($action === 'accept') {
-			$res = $holdSvc->accept($this->staffUid, $id);
-			return $this->ok(['state' => 'accepted', 'stored' => $res['stored'], 'failed' => $res['failed'], 'errors' => $res['errors'] ?? []]);
+			$res = $this->intakeHoldService->accept($this->staffUid, $id);
+			return $this->ok(['state' => 'accepted', 'stored' => $res['stored'], 'failed' => $res['failed'], 'errors' => $res['errors'] ?? [], 'bodyPosted' => $res['bodyPosted'] ?? false]);
 		}
 		if ($action === 'discard' || $action === 'reject') {
-			$holdSvc->discard($this->staffUid, $id);
+			$this->intakeHoldService->discard($this->staffUid, $id);
 			return $this->ok(['state' => 'discarded']);
 		}
 		throw new ValidationException('VALIDATION_FAILED', ['action' => 'invalid']);

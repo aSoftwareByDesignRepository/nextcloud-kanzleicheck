@@ -9,7 +9,9 @@ use OCA\KanzleiCheck\Db\IntakeHoldMapper;
 use OCA\KanzleiCheck\Db\OrgMapper;
 use OCA\KanzleiCheck\Exception\NotFoundException;
 use OCP\Files\IAppData;
+use OCP\Files\SimpleFS\ISimpleFile;
 use OCP\Files\SimpleFS\ISimpleFolder;
+use OCP\IDBConnection;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -17,6 +19,12 @@ use Psr\Log\LoggerInterface;
  * buffered in appdata under holds/<id>/ so staff can still accept → file
  * them into the org's Eingang (or discard and wipe the buffer). Nothing is
  * auto-filed before a human accepts (NN-P18).
+ *
+ * Decide is row-locked: findForUpdate inside a transaction serializes
+ * parallel accept/discard calls — the loser re-reads the settled state and
+ * gets a uniform 404 instead of double-filing attachments. The held body
+ * posts to the client conversation AFTER commit: ChatService::post owns a
+ * nested transaction whose rollback would otherwise void the decide.
  */
 class IntakeHoldService
 {
@@ -28,6 +36,8 @@ class IntakeHoldService
 		private readonly AuditService $audit,
 		private readonly IAppData $appData,
 		private readonly LoggerInterface $logger,
+		private readonly ChatService $chat,
+		private readonly IDBConnection $db,
 	) {
 	}
 
@@ -83,75 +93,158 @@ class IntakeHoldService
 	}
 
 	/**
-	 * Staff accept: validate + file every buffered attachment into Eingang,
-	 * then drop the quarantine dir and mark the hold accepted.
-	 * @return array{stored:int,failed:int,errors:list<string>}
+	 * Review evidence: quarantined attachment names + sizes, sorted for
+	 * stable API output. Empty when the hold carries no attachments.
+	 *
+	 * @return list<array{name:string,size:int}>
 	 */
-	public function accept(string $actor, int $holdId): array
+	public function bufferedFiles(int $holdId): array
 	{
-		$hold = $this->holds->find($holdId);
+		$dir = $this->bufferDir($holdId, false);
+		if ($dir === null) {
+			return [];
+		}
+		$out = [];
+		try {
+			foreach ($dir->getDirectoryListing() as $node) {
+				if ($node instanceof ISimpleFile) {
+					$out[] = ['name' => $node->getName(), 'size' => (int)$node->getSize()];
+				}
+			}
+		} catch (\Throwable) {
+			return [];
+		}
+		usort($out, static fn(array $a, array $b): int => strcmp($a['name'], $b['name']));
+		return $out;
+	}
+
+	private function heldForUpdate(int $holdId): IntakeHold
+	{
+		$hold = $this->holds->findForUpdate($holdId);
 		if ($hold === null || $hold->getState() !== 'held') {
 			throw new NotFoundException();
 		}
-		$orgId = (int)$hold->getOrgId();
-		$org = $this->orgs->find($orgId);
-		$stored = 0;
-		$failed = 0;
-		$errors = [];
-		$dir = $this->bufferDir($holdId, false);
-		if ($org !== null && $dir !== null && $this->docs->rootHealthy()) {
-			$orgFolder = $this->docs->orgFolder($orgId, $org->getName(), $org->getFolderId(), $org->getFolderPath());
-			$eingang = $orgFolder !== null ? $this->docs->ensureSubFolder($orgFolder, DocumentService::DIR_INBOX) : null;
-			foreach ($dir->getDirectoryListing() as $node) {
-				$tmp = tempnam(sys_get_temp_dir(), 'kzc_hold_');
-				$out = fopen($tmp, 'wb');
-				$in = $node->read();
-				if ($in !== false && $out !== false) {
-					stream_copy_to_stream($in, $out);
-				}
-				if (is_resource($in)) {
-					fclose($in);
-				}
-				if (is_resource($out)) {
-					fclose($out);
-				}
-				try {
-					if ($eingang === null) {
-						throw new \RuntimeException('no eingang');
-					}
-					$this->uploads->validateFile($tmp, $node->getName(), $this->uploads->maxBytes());
-					$this->uploads->store($eingang, $orgId, 'intake:' . $hold->getSenderHash(), $tmp, $node->getName(), 'intake', 'per E-Mail (freigegeben)');
-					$stored++;
-				} catch (\Throwable $e) {
-					$failed++;
-					$errors[] = $node->getName();
-					$this->logger->warning('kanzleicheck hold accept file failed', ['file' => $node->getName(), 'e' => $e->getMessage()]);
-				}
-				@unlink($tmp);
-			}
+		return $hold;
+	}
+
+	private function rollbackQuietly(): void
+	{
+		try {
+			$this->db->rollBack();
+		} catch (\Throwable) {
+			// no active transaction or driver refused — decide already settled
 		}
-		$hold->setState('accepted');
-		$hold->setReviewedBy($actor);
-		$hold->setReviewedAt(new \DateTimeImmutable());
-		// unique-conflict:ok kzc_intake_hold carries no unique index and these
-		// updates only SET state/reviewer columns; this file never writes kzc_org.
-		$this->holds->update($hold);
-		$this->clearBuffer($holdId);
-		$this->audit->log($actor, 'intake_hold.accept', 'intake_hold', $holdId, ['stored' => $stored, 'failed' => $failed, 'errors' => $errors]);
-		return ['stored' => $stored, 'failed' => $failed, 'errors' => $errors];
+	}
+
+	/**
+	 * Staff accept: validate + file every buffered attachment into Eingang,
+	 * mark the hold accepted, then (post-commit, best-effort) post the held
+	 * body into the client conversation like a member intake body does.
+	 * @return array{stored:int,failed:int,errors:list<string>,bodyPosted:bool}
+	 */
+	public function accept(string $actor, int $holdId): array
+	{
+		$this->db->beginTransaction();
+		try {
+			$hold = $this->heldForUpdate($holdId);
+			$orgId = (int)$hold->getOrgId();
+			$org = $this->orgs->find($orgId);
+			$stored = 0;
+			$failed = 0;
+			$errors = [];
+			$dir = $this->bufferDir($holdId, false);
+			if ($org !== null && $dir !== null && $this->docs->rootHealthy()) {
+				$orgFolder = $this->docs->orgFolder($orgId, $org->getName(), $org->getFolderId(), $org->getFolderPath());
+				$eingang = $orgFolder !== null ? $this->docs->ensureSubFolder($orgFolder, DocumentService::DIR_INBOX) : null;
+				foreach ($dir->getDirectoryListing() as $node) {
+					$tmp = tempnam(sys_get_temp_dir(), 'kzc_hold_');
+					$out = fopen($tmp, 'wb');
+					$in = $node->read();
+					if ($in !== false && $out !== false) {
+						stream_copy_to_stream($in, $out);
+					}
+					if (is_resource($in)) {
+						fclose($in);
+					}
+					if (is_resource($out)) {
+						fclose($out);
+					}
+					try {
+						if ($eingang === null) {
+							throw new \RuntimeException('no eingang');
+						}
+						$this->uploads->validateFile($tmp, $node->getName(), $this->uploads->maxBytes());
+						$this->uploads->store($eingang, $orgId, 'intake:' . $hold->getSenderHash(), $tmp, $node->getName(), 'intake', 'per E-Mail (freigegeben)');
+						$stored++;
+					} catch (\Throwable $e) {
+						$failed++;
+						$errors[] = $node->getName();
+						$this->logger->warning('kanzleicheck hold accept file failed', ['file' => $node->getName(), 'e' => $e->getMessage()]);
+					}
+					@unlink($tmp);
+				}
+			}
+			$hold->setState('accepted');
+			$hold->setReviewedBy($actor);
+			$hold->setReviewedAt(new \DateTimeImmutable());
+			// unique-conflict:ok kzc_intake_hold carries no unique index and these
+			// updates only SET state/reviewer columns; this file never writes kzc_org.
+			$this->holds->update($hold);
+			$this->clearBuffer($holdId);
+			$this->db->commit();
+		} catch (\Throwable $e) {
+			$this->rollbackQuietly();
+			throw $e;
+		}
+
+		$bodyPosted = $this->postHeldBody($hold);
+		$this->audit->log($actor, 'intake_hold.accept', 'intake_hold', $holdId, ['stored' => $stored, 'failed' => $failed, 'errors' => $errors, 'bodyPosted' => $bodyPosted]);
+		return ['stored' => $stored, 'failed' => $failed, 'errors' => $errors, 'bodyPosted' => $bodyPosted];
+	}
+
+	/**
+	 * Post-commit, best-effort: an accepted held mail's body belongs in the
+	 * client conversation (same as a member intake body). Rate limits, an
+	 * archived conversation or a post failure must never un-accept the hold
+	 * — the files are already filed and the decide is settled.
+	 */
+	private function postHeldBody(IntakeHold $hold): bool
+	{
+		$body = trim((string)($hold->getBody() ?? ''));
+		if ($body === '') {
+			return false;
+		}
+		try {
+			$this->chat->post(
+				(int)$hold->getOrgId(),
+				'intake:' . $hold->getSenderHash(),
+				'client',
+				mb_substr($body, 0, ChatService::MAX_BODY),
+				IntakeService::chatDedupeKey($hold->getMsgHash()),
+				null,
+			);
+			return true;
+		} catch (\Throwable $e) {
+			$this->logger->warning('kanzleicheck hold body post failed', ['hold' => $hold->getId(), 'e' => $e->getMessage()]);
+			return false;
+		}
 	}
 
 	public function discard(string $actor, int $holdId): void
 	{
-		$hold = $this->holds->find($holdId);
-		if ($hold === null || $hold->getState() !== 'held') {
-			throw new NotFoundException();
+		$this->db->beginTransaction();
+		try {
+			$hold = $this->heldForUpdate($holdId);
+			$hold->setState('discarded');
+			$hold->setReviewedBy($actor);
+			$hold->setReviewedAt(new \DateTimeImmutable());
+			$this->holds->update($hold);
+			$this->clearBuffer($holdId);
+			$this->db->commit();
+		} catch (\Throwable $e) {
+			$this->rollbackQuietly();
+			throw $e;
 		}
-		$hold->setState('discarded');
-		$hold->setReviewedBy($actor);
-		$hold->setReviewedAt(new \DateTimeImmutable());
-		$this->holds->update($hold);
-		$this->clearBuffer($holdId);
 		$this->audit->log($actor, 'intake_hold.discard', 'intake_hold', $holdId);
 	}
 

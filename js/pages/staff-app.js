@@ -1215,23 +1215,48 @@ async function vSettings(section){
 
 /* ── Mail intake holds (US-P24) ── */
 async function vHolds(){
-  VIEW_SEQ++;
-  const body=chrome('holds',t('Mail review'));
+  const seq=++VIEW_SEQ;
+  const body=chrome('holds',t('Mail review'),t('Inbound mail waiting for a decision — attachments go to the upload queue or are discarded.'));
   const r=await get('/api/portal/intake-holds');
+  if(seq!==VIEW_SEQ)return; // superseded — a newer view owns the canvas
   const holds=(r.data&&r.data.holds)||[];
-  const c=card(t('Held e-mails'),t('Inbound mail waiting for a decision — attachments go to the upload queue or are discarded.'));
-  c.body.appendChild(listHead(t('On hold'),holds.length));
-  if(!holds.length){c.body.appendChild(empty('file-warning',t('No held e-mails.'),t('Suspicious or unassignable inbound mail is held here for review.')));}
+  body.appendChild(listHead(t('On hold'),holds.length));
+  if(!holds.length){
+    const es=empty('file-warning',t('No held e-mails.'),t('Suspicious or unassignable inbound mail is held here for review.'));
+    const ea=h('<div class="kzc-actions"></div>').firstElementChild;
+    ea.appendChild(btn(t('Open upload queue'),()=>{history.pushState({},'',INDEX_PATH+'?view=uploads');VIEWS.uploads();},{variant:'ghost'}));
+    es.appendChild(ea);
+    body.appendChild(es);
+    return;
+  }
+  const fmtBytes=n=>{n=+n||0;const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++;}return (i?n.toFixed(n<10?1:0):Math.round(n))+' '+u[i];};
   const list=h('<div class="kzc-list"></div>').firstElementChild;
   holds.forEach(hh=>{
-    const row=h('<div class="kzc-card2"><div class="kzc-card2__head"><b class="kzc-card2__title"></b>'+badge(hh.state==='held'?'warning':'neutral',hh.state)+'</div><div class="kzc-muted"></div><div class="kzc-actions"></div></div>').firstElementChild;
-    row.querySelector('.kzc-card2__title').textContent=t('Hold')+' #'+hh.id+' · '+t('org')+' '+hh.orgId;
-    row.querySelector('.kzc-muted').textContent=new Date(hh.receivedAt).toLocaleString();
+    // attacker-controlled fields (sender/subject/body/file names): textContent
+    // only, never innerHTML — review content is untrusted by definition.
+    const row=h('<div class="kzc-card2 kzc-hold"><div class="kzc-card2__head"><b class="kzc-hold__sender"></b><div class="kzc-actions"></div></div><div class="kzc-hold__subject"></div><div class="kzc-hold__meta kzc-muted"></div><div class="kzc-hold__body"><div class="kzc-hold__bodytext"></div></div><ul class="kzc-hold__files"></ul></div>').firstElementChild;
+    row.querySelector('.kzc-hold__sender').textContent=hh.sender||t('Unknown sender');
+    row.querySelector('.kzc-hold__subject').textContent=hh.subject||t('(no subject)');
+    row.querySelector('.kzc-hold__meta').textContent=(hh.orgName||('#'+hh.orgId))+' · '+new Date(hh.receivedAt).toLocaleString();
+    const fl=row.querySelector('.kzc-hold__files');
+    (hh.files||[]).forEach(f=>{
+      const li=h('<li><span class="kzc-hold__fname"></span> <span class="kzc-hold__fsize kzc-muted"></span></li>').firstElementChild;
+      li.querySelector('.kzc-hold__fname').textContent=f.name;
+      li.querySelector('.kzc-hold__fsize').textContent='('+fmtBytes(f.size)+')';
+      fl.appendChild(li);
+    });
+    if(!(hh.files||[]).length){fl.appendChild(h('<li class="kzc-muted"></li>').firstElementChild).textContent=t('No attachments.');}
+    const bd=row.querySelector('.kzc-hold__body'),bt=row.querySelector('.kzc-hold__bodytext');
+    if(hh.body){bt.textContent=hh.body;}else{bd.remove();}
     const act=row.querySelector('.kzc-actions');
     if(hh.state==='held'){
       act.appendChild(btn(t('Accept'),async()=>{
         const rr=await post('/api/portal/intake-holds/'+hh.id+'/decide',{action:'accept'});
-        rr.success?ok(t('Filed to Eingang.')+' '+(rr.data&&rr.data.stored||0)+' '+t('files')):err(rr.message||t('Error'));if(rr.success)vHolds();
+        if(rr.success){
+          const stored=(rr.data&&rr.data.stored)||0;
+          ok(stored>0?t('Accepted.')+' '+stored+' '+t('files moved to the upload queue.'):t('Accepted — filed to the upload queue.'));
+        }else err(rr.message||t('Error'));
+        if(rr.success)vHolds();
       },{variant:'primary',sm:true}));
       act.appendChild(btn(t('Discard'),async()=>{
         if(!(await confirmDlg(t('Discard'),t('Attachments are deleted permanently. Continue?'))))return;
@@ -1240,8 +1265,7 @@ async function vHolds(){
     }
     list.appendChild(row);
   });
-  c.body.appendChild(list);
-  body.appendChild(c.card);
+  body.appendChild(list);
 }
 
 /* ── Questionnaires (staff side, US-P28) ── */
