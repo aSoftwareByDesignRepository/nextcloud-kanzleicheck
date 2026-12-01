@@ -23,7 +23,7 @@ final class UpgradeBackupCatalog
 
 	/** @var list<string> App-data folder names (under appdata_<instance>/kanzleicheck/) to include in snapshots. */
 	public const APPDATA_FOLDERS = [
-
+		'holds',
 	];
 
 	public const CONFIG_MAX_SNAPSHOTS = 'upgrade_backup_max_snapshots';
