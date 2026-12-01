@@ -140,7 +140,7 @@ class IntakeHoldService
 	 * Staff accept: validate + file every buffered attachment into Eingang,
 	 * mark the hold accepted, then (post-commit, best-effort) post the held
 	 * body into the client conversation like a member intake body does.
-	 * @return array{stored:int,failed:int,errors:list<string>,bodyPosted:bool}
+	 * @return array{stored:int,failed:int,errors:list<string>,bodyPosted:bool,state:string}
 	 */
 	public function accept(string $actor, int $holdId): array
 	{
@@ -153,10 +153,14 @@ class IntakeHoldService
 			$failed = 0;
 			$errors = [];
 			$dir = $this->bufferDir($holdId, false);
-			if ($org !== null && $dir !== null && $this->docs->rootHealthy()) {
+			$canFile = $org !== null && $this->docs->rootHealthy();
+			if ($canFile && $dir !== null) {
 				$orgFolder = $this->docs->orgFolder($orgId, $org->getName(), $org->getFolderId(), $org->getFolderPath());
 				$eingang = $orgFolder !== null ? $this->docs->ensureSubFolder($orgFolder, DocumentService::DIR_INBOX) : null;
 				foreach ($dir->getDirectoryListing() as $node) {
+					if (!$node instanceof ISimpleFile) {
+						continue;
+					}
 					$tmp = tempnam(sys_get_temp_dir(), 'kzc_hold_');
 					$out = fopen($tmp, 'wb');
 					$in = $node->read();
@@ -176,6 +180,11 @@ class IntakeHoldService
 						$this->uploads->validateFile($tmp, $node->getName(), $this->uploads->maxBytes());
 						$this->uploads->store($eingang, $orgId, 'intake:' . $hold->getSenderHash(), $tmp, $node->getName(), 'intake', 'per E-Mail (freigegeben)');
 						$stored++;
+						try {
+							$node->delete();
+						} catch (\Throwable $e) {
+							$this->logger->warning('kanzleicheck hold accept buffer file delete failed', ['file' => $node->getName(), 'e' => $e->getMessage()]);
+						}
 					} catch (\Throwable $e) {
 						$failed++;
 						$errors[] = $node->getName();
@@ -183,23 +192,37 @@ class IntakeHoldService
 					}
 					@unlink($tmp);
 				}
+			} elseif ($dir !== null) {
+				// no place to file (deleted org or unhealthy doc root): every
+				// buffered file counts as unfiled — never silently dropped.
+				foreach ($dir->getDirectoryListing() as $node) {
+					if ($node instanceof ISimpleFile) {
+						$failed++;
+						$errors[] = $node->getName();
+					}
+				}
+				$this->logger->warning('kanzleicheck hold accept deferred — no file destination', ['hold' => $holdId, 'org' => $orgId, 'files' => $failed]);
 			}
-			$hold->setState('accepted');
-			$hold->setReviewedBy($actor);
-			$hold->setReviewedAt(new \DateTimeImmutable());
-			// unique-conflict:ok kzc_intake_hold carries no unique index and these
-			// updates only SET state/reviewer columns; this file never writes kzc_org.
-			$this->holds->update($hold);
-			$this->clearBuffer($holdId);
+			if ($failed === 0) {
+				$hold->setState('accepted');
+				$hold->setReviewedBy($actor);
+				$hold->setReviewedAt(new \DateTimeImmutable());
+				// unique-conflict:ok kzc_intake_hold carries no unique index and these
+				// updates only SET state/reviewer columns; this file never writes kzc_org.
+				$this->holds->update($hold);
+				$this->clearBuffer($holdId);
+			}
+			// else: the hold stays 'held' and only the unfiled attachments remain
+			// quarantined — staff can retry the accept or discard explicitly.
 			$this->db->commit();
 		} catch (\Throwable $e) {
 			$this->rollbackQuietly();
 			throw $e;
 		}
 
-		$bodyPosted = $this->postHeldBody($hold);
+		$bodyPosted = $hold->getState() === 'accepted' ? $this->postHeldBody($hold) : false;
 		$this->audit->log($actor, 'intake_hold.accept', 'intake_hold', $holdId, ['stored' => $stored, 'failed' => $failed, 'errors' => $errors, 'bodyPosted' => $bodyPosted]);
-		return ['stored' => $stored, 'failed' => $failed, 'errors' => $errors, 'bodyPosted' => $bodyPosted];
+		return ['stored' => $stored, 'failed' => $failed, 'errors' => $errors, 'bodyPosted' => $bodyPosted, 'state' => $hold->getState()];
 	}
 
 	/**

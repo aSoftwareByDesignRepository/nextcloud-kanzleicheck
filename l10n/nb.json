@@ -712,6 +712,7 @@
 		"Open Uploads": "Åpne Opplastinger",
 		"The client mails files to a generated address — they land in Uploads.": "Klienten e-poster filer til en generert adresse — de havner i Opplastinger.",
 		"Poll an IMAP mailbox — client attachments land in Uploads.": "Hent en IMAP-postkasse — klientvedlegg havner i Opplastinger.",
-		"to review": "til gjennomgang"
+		"to review": "til gjennomgang",
+		"attachments could not be filed — the mail stays held.": "vedlegg kunne ikke arkiveres — e-posten forblir tilbakeholdt."
 	}
 }

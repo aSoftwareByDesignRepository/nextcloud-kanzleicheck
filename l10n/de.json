@@ -712,6 +712,7 @@
 		"Open Uploads": "Einreichungen öffnen",
 		"The client mails files to a generated address — they land in Uploads.": "Der Mandant mailt Dateien an eine generierte Adresse — sie landen in Einreichungen.",
 		"Poll an IMAP mailbox — client attachments land in Uploads.": "IMAP-Postfach abrufen — Mandanten-Anhänge landen in Einreichungen.",
-		"to review": "zur Prüfung"
+		"to review": "zur Prüfung",
+		"attachments could not be filed — the mail stays held.": "Anhänge konnten nicht abgelegt werden — die Mail bleibt zurückgehalten."
 	}
 }

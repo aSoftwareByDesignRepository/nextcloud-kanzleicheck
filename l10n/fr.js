@@ -680,6 +680,7 @@ OC.L10N.register(
 	"Open Uploads" : "Ouvrir Dépôts",
 	"The client mails files to a generated address — they land in Uploads." : "Le client envoie des fichiers à une adresse générée — ils arrivent dans Dépôts.",
 	"Poll an IMAP mailbox — client attachments land in Uploads." : "Relever une boîte IMAP — les pièces jointes des clients arrivent dans Dépôts.",
-	"to review" : "à traiter"
+	"to review" : "à traiter",
+	"attachments could not be filed — the mail stays held." : "pièces jointes n'ont pas pu être classées — le courrier reste retenu."
 	}
 );

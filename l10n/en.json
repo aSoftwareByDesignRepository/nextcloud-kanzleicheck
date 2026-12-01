@@ -712,6 +712,7 @@
 		"Open Uploads": "Open Uploads",
 		"The client mails files to a generated address — they land in Uploads.": "The client mails files to a generated address — they land in Uploads.",
 		"Poll an IMAP mailbox — client attachments land in Uploads.": "Poll an IMAP mailbox — client attachments land in Uploads.",
-		"to review": "to review"
+		"to review": "to review",
+		"attachments could not be filed — the mail stays held.": "attachments could not be filed — the mail stays held."
 	}
 }

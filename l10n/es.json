@@ -712,6 +712,7 @@
 		"Open Uploads": "Abrir Subidas",
 		"The client mails files to a generated address — they land in Uploads.": "El cliente envía archivos a una dirección generada — llegan a Subidas.",
 		"Poll an IMAP mailbox — client attachments land in Uploads.": "Consultar un buzón IMAP — los adjuntos de clientes llegan a Subidas.",
-		"to review": "por revisar"
+		"to review": "por revisar",
+		"attachments could not be filed — the mail stays held.": "adjuntos no pudieron archivarse — el correo sigue retenido."
 	}
 }

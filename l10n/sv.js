@@ -680,6 +680,7 @@ OC.L10N.register(
 	"Open Uploads" : "Öppna Uppladdningar",
 	"The client mails files to a generated address — they land in Uploads." : "Klienten mejlar filer till en genererad adress — de landar i Uppladdningar.",
 	"Poll an IMAP mailbox — client attachments land in Uploads." : "Hämta en IMAP-brevlåda — klientbilagor landar i Uppladdningar.",
-	"to review" : "att granska"
+	"to review" : "att granska",
+	"attachments could not be filed — the mail stays held." : "bilagor kunde inte arkiveras — e-postmeddelandet förblir kvarhållet."
 	}
 );

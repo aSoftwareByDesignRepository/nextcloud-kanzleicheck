@@ -1252,9 +1252,12 @@ async function vHolds(){
     if(hh.state==='held'){
       act.appendChild(btn(t('Accept'),async()=>{
         const rr=await post('/api/portal/intake-holds/'+hh.id+'/decide',{action:'accept'});
-        if(rr.success){
-          const stored=(rr.data&&rr.data.stored)||0;
+        const d=(rr.data||{});
+        if(rr.success&&d.state==='accepted'){
+          const stored=d.stored||0;
           ok(stored>0?t('Accepted.')+' '+stored+' '+t('files moved to Uploads.'):t('Accepted — filed to Uploads.'));
+        }else if(rr.success){
+          err((d.failed||0)+' '+t('attachments could not be filed — the mail stays held.'));
         }else err(rr.message||t('Error'));
         if(rr.success)vHolds();
       },{variant:'primary',sm:true}));

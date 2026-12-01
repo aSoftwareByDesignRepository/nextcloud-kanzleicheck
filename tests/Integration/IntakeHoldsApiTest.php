@@ -214,4 +214,34 @@ final class IntakeHoldsApiTest extends TestCase
 		$this->assertSame('accepted', self::db("SELECT state FROM oc_kzc_intake_hold WHERE id={$id}"));
 		$this->assertNotSame('', self::db("SELECT reviewed_by FROM oc_kzc_intake_hold WHERE id={$id}"), 'reviewer must be recorded');
 	}
+
+	public function testAcceptWithoutOrgKeepsHeldAndQuarantine(): void
+	{
+		$this->need();
+		// org deleted between hold and decide: the quarantined file must
+		// survive — a failed accept can never silently drop attachments.
+		$id = self::seedHold('No-org fixture');
+		self::db("UPDATE oc_kzc_intake_hold SET org_id=99999999 WHERE id={$id}");
+		$dir = self::bufferDirFor($id);
+		$this->assertNotSame('', $dir, 'appdata holds dir must resolve');
+		@mkdir($dir, 0777, true);
+		file_put_contents($dir . '/stuck.pdf', 'payload');
+		$r = self::http('POST', "/apps/kanzleicheck/api/portal/intake-holds/{$id}/decide", ['action' => 'accept']);
+		$this->assertSame(200, $r['status']);
+		$data = $r['json']['data'] ?? [];
+		$this->assertSame('held', $data['state'] ?? null);
+		$this->assertSame(1, $data['failed'] ?? -1);
+		$this->assertSame(['stuck.pdf'], $data['errors'] ?? null);
+		$this->assertSame('held', self::db("SELECT state FROM oc_kzc_intake_hold WHERE id={$id}"), 'unfilable accept must not settle the hold');
+		$this->assertSame('', self::db("SELECT COALESCE(reviewed_by,'') FROM oc_kzc_intake_hold WHERE id={$id}"), 'unfilable accept must not record a reviewer');
+		$this->assertFileExists($dir . '/stuck.pdf', 'quarantined file must survive a failed accept');
+		@unlink($dir . '/stuck.pdf');
+		@rmdir($dir);
+	}
+
+	private static function bufferDirFor(int $holdId): string
+	{
+		$roots = glob('/var/www/html/data/appdata_*/kanzleicheck/holds') ?: [];
+		return $roots === [] ? '' : $roots[0] . '/' . $holdId;
+	}
 }

@@ -863,7 +863,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		$action = $this->strParam('action', '');
 		if ($action === 'accept') {
 			$res = $this->intakeHoldService->accept($this->staffUid, $id);
-			return $this->ok(['state' => 'accepted', 'stored' => $res['stored'], 'failed' => $res['failed'], 'errors' => $res['errors'] ?? [], 'bodyPosted' => $res['bodyPosted'] ?? false]);
+			return $this->ok(['state' => $res['state'] ?? 'accepted', 'stored' => $res['stored'], 'failed' => $res['failed'], 'errors' => $res['errors'] ?? [], 'bodyPosted' => $res['bodyPosted'] ?? false]);
 		}
 		if ($action === 'discard' || $action === 'reject') {
 			$this->intakeHoldService->discard($this->staffUid, $id);

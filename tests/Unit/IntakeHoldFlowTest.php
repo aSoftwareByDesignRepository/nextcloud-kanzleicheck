@@ -203,7 +203,7 @@ class IntakeHoldFlowTest extends TestCase
 		$db->expects($this->once())->method('commit');
 		$db->expects($this->never())->method('rollBack');
 		$audit = $this->createMock(AuditService::class);
-		$audit->expects($this->once())->method('log')->with('admin', 'intake_hold.accept', 'intake_hold', 5);
+		$audit->expects($this->once())->method('log')->with('admin', 'intake_hold.accept', 'intake_hold', 5, $this->callback(static fn(array $ctx) => array_key_exists('stored', $ctx) && array_key_exists('failed', $ctx)));
 		[$svc] = $this->holdSvc(['holds' => $holds, 'docs' => $docs, 'appData' => $appData, 'chat' => $chat, 'db' => $db, 'audit' => $audit]);
 		$res = $svc->accept('admin', 5);
 		$this->assertTrue($res['bodyPosted']);
@@ -246,7 +246,8 @@ class IntakeHoldFlowTest extends TestCase
 			});
 			return $m;
 		};
-		$dir->method('getDirectoryListing')->willReturn([$file('b.pdf'), $file('a.pdf')]);
+		// a folder node in the listing must be skipped, not treated as a file
+		$dir->method('getDirectoryListing')->willReturn([$this->createMock(ISimpleFolder::class), $file('b.pdf'), $file('a.pdf')]);
 		$dir->expects($this->once())->method('delete'); // quarantine wiped after accept
 		$uploads = $this->createMock(UploadService::class);
 		$uploads->method('maxBytes')->willReturn(25 * 1024 * 1024);
@@ -268,6 +269,70 @@ class IntakeHoldFlowTest extends TestCase
 		$this->assertSame('accepted', $hold->getState());
 	}
 
+	public function testAcceptKeepsHeldOnPartialFileFailure(): void
+	{
+		$hold = $this->heldRow(['body' => 'please see attached']);
+		$holds = $this->createMock(IntakeHoldMapper::class);
+		$holds->method('findForUpdate')->willReturn($hold);
+		$holds->expects($this->never())->method('update'); // hold must NOT settle
+		$org = new Org();
+		$org->setName('Fixture Org');
+		$orgs = $this->createMock(OrgMapper::class);
+		$orgs->method('find')->willReturn($org);
+		$docs = $this->createMock(DocumentService::class);
+		$docs->method('rootHealthy')->willReturn(true);
+		$orgFolder = $this->createMock(\OCP\Files\Folder::class);
+		$eingang = $this->createMock(\OCP\Files\Folder::class);
+		$docs->method('orgFolder')->willReturn($orgFolder);
+		$docs->method('ensureSubFolder')->willReturn($eingang);
+		$appData = $this->createMock(IAppData::class);
+		$root = $this->createMock(ISimpleFolder::class);
+		$dir = $this->createMock(ISimpleFolder::class);
+		$dir->expects($this->never())->method('delete'); // buffer stays — retry or explicit discard
+		$appData->method('getFolder')->willReturn($root);
+		$root->method('getFolder')->willReturn($dir);
+		$ok = $this->createMock(ISimpleFile::class);
+		$ok->method('getName')->willReturn('a.pdf');
+		$ok->method('read')->willReturnCallback(static function () {
+			$mem = fopen('php://memory', 'rb+');
+			fwrite($mem, 'payload');
+			rewind($mem);
+			return $mem;
+		});
+		$ok->expects($this->once())->method('delete'); // stored file leaves quarantine
+		$bad = $this->createMock(ISimpleFile::class);
+		$bad->method('getName')->willReturn('b.pdf');
+		$bad->method('read')->willReturnCallback(static function () {
+			$mem = fopen('php://memory', 'rb+');
+			fwrite($mem, 'payload');
+			rewind($mem);
+			return $mem;
+		});
+		$bad->expects($this->never())->method('delete'); // failed file stays quarantined
+		$dir->method('getDirectoryListing')->willReturn([$ok, $bad]);
+		$uploads = $this->createMock(UploadService::class);
+		$uploads->method('maxBytes')->willReturn(25 * 1024 * 1024);
+		$uploads->method('store')->willReturnCallback(static function ($e, $orgId, $actor, $tmp, $name) {
+			if ($name === 'b.pdf') {
+				throw new \RuntimeException('rejected');
+			}
+			\PHPUnit\Framework\Assert::assertGreaterThan(0, filesize($tmp), 'stored tmp must carry the buffered bytes');
+			return [];
+		});
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('kanzleicheck hold accept file failed', ['file' => 'b.pdf', 'e' => 'rejected']);
+		$chat = $this->createMock(ChatService::class);
+		$chat->expects($this->never())->method('post'); // body only posts on full accept
+		[$svc] = $this->holdSvc(['holds' => $holds, 'orgs' => $orgs, 'docs' => $docs, 'appData' => $appData, 'uploads' => $uploads, 'chat' => $chat, 'logger' => $logger]);
+		$res = $svc->accept('admin', 5);
+		$this->assertSame(1, $res['stored']);
+		$this->assertSame(1, $res['failed']);
+		$this->assertSame(['b.pdf'], $res['errors']);
+		$this->assertSame('held', $hold->getState());
+		$this->assertSame('held', $res['state']);
+		$this->assertFalse($res['bodyPosted']);
+	}
+
 	public function testAcceptSurvivesChatFailure(): void
 	{
 		$hold = $this->heldRow();
@@ -280,7 +345,7 @@ class IntakeHoldFlowTest extends TestCase
 		$chat = $this->createMock(ChatService::class);
 		$chat->method('post')->willThrowException(new \RuntimeException('rate limited'));
 		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects($this->once())->method('warning')->with('kanzleicheck hold body post failed');
+		$logger->expects($this->once())->method('warning')->with('kanzleicheck hold body post failed', $this->callback(static fn(array $c) => array_key_exists('hold', $c) && ($c['e'] ?? null) === 'rate limited'));
 		$db = $this->createMock(IDBConnection::class);
 		$db->expects($this->once())->method('commit');
 		[$svc] = $this->holdSvc(['holds' => $holds, 'docs' => $docs, 'appData' => $appData, 'chat' => $chat, 'db' => $db, 'logger' => $logger]);
@@ -305,13 +370,21 @@ class IntakeHoldFlowTest extends TestCase
 		$appData->method('getFolder')->willReturn($root);
 		$root->method('getFolder')->willReturn($dir);
 		$file = $this->createMock(ISimpleFile::class);
-		$dir->method('getDirectoryListing')->willReturn([$file]);
+		// folder nodes are skipped, files count as unfiled
+		$dir->method('getDirectoryListing')->willReturn([$this->createMock(ISimpleFolder::class), $file]);
 		$uploads = $this->createMock(UploadService::class);
 		$uploads->expects($this->never())->method('store'); // no org → nothing is filed
-		[$svc] = $this->holdSvc(['holds' => $holds, 'orgs' => $orgs, 'docs' => $docs, 'appData' => $appData, 'uploads' => $uploads]);
+		$holds->expects($this->never())->method('update'); // hold must NOT settle — its files would be lost
+		$dir->expects($this->never())->method('delete');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('kanzleicheck hold accept deferred — no file destination', $this->callback(static fn(array $c) => ($c['hold'] ?? null) === 5 && ($c['files'] ?? null) === 1));
+		[$svc] = $this->holdSvc(['holds' => $holds, 'orgs' => $orgs, 'docs' => $docs, 'appData' => $appData, 'uploads' => $uploads, 'logger' => $logger]);
 		$res = $svc->accept('admin', 5);
 		$this->assertSame(0, $res['stored']);
-		$this->assertSame('accepted', $hold->getState());
+		$this->assertSame(1, $res['failed']);
+		$this->assertSame('held', $hold->getState());
+		$this->assertSame('held', $res['state']);
+		$this->assertFalse($res['bodyPosted']);
 	}
 
 	public function testAcceptSkipsStoreWhenDocsRootUnhealthy(): void
@@ -332,10 +405,14 @@ class IntakeHoldFlowTest extends TestCase
 		$dir->method('getDirectoryListing')->willReturn([$this->createMock(ISimpleFile::class)]);
 		$uploads = $this->createMock(UploadService::class);
 		$uploads->expects($this->never())->method('store'); // broken root → nothing is filed
+		$holds->expects($this->never())->method('update');
+		$dir->expects($this->never())->method('delete');
 		[$svc] = $this->holdSvc(['holds' => $holds, 'orgs' => $orgs, 'docs' => $docs, 'appData' => $appData, 'uploads' => $uploads]);
 		$res = $svc->accept('admin', 5);
 		$this->assertSame(0, $res['stored']);
-		$this->assertSame('accepted', $hold->getState());
+		$this->assertSame(1, $res['failed']);
+		$this->assertSame('held', $hold->getState());
+		$this->assertSame('held', $res['state']);
 	}
 
 	public function testAcceptSkipsChatForWhitespaceOnlyBody(): void
@@ -396,11 +473,13 @@ class IntakeHoldFlowTest extends TestCase
 		$root->method('getFolder')->willReturn($dir);
 		$dir->expects($this->once())->method('delete');
 		$db = $this->createMock(IDBConnection::class);
+		$db->expects($this->once())->method('beginTransaction');
 		$db->expects($this->once())->method('commit');
 		[$svc, , , , , , , $audit] = $this->holdSvc(['holds' => $holds, 'appData' => $appData, 'db' => $db]);
 		$audit->expects($this->once())->method('log')->with('admin', 'intake_hold.discard', 'intake_hold', 5);
 		$svc->discard('admin', 5);
 		$this->assertSame('discarded', $hold->getState());
 		$this->assertSame('admin', $hold->getReviewedBy());
+		$this->assertInstanceOf(\DateTimeImmutable::class, $hold->getReviewedAt());
 	}
 }

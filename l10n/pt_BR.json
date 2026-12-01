@@ -712,6 +712,7 @@
 		"Open Uploads": "Abrir Envios",
 		"The client mails files to a generated address — they land in Uploads.": "O cliente envia arquivos para um endereço gerado — eles chegam a Envios.",
 		"Poll an IMAP mailbox — client attachments land in Uploads.": "Consultar uma caixa IMAP — os anexos dos clientes chegam a Envios.",
-		"to review": "para revisão"
+		"to review": "para revisão",
+		"attachments could not be filed — the mail stays held.": "anexos não puderam ser arquivados — o e-mail permanece retido."
 	}
 }

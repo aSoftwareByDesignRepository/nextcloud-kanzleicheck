@@ -712,6 +712,7 @@
 		"Open Uploads": "Uploads openen",
 		"The client mails files to a generated address — they land in Uploads.": "De cliënt mailt bestanden naar een gegenereerd adres — ze landen in Uploads.",
 		"Poll an IMAP mailbox — client attachments land in Uploads.": "Poll een IMAP-postvak — cliëntbijlagen landen in Uploads.",
-		"to review": "ter beoordeling"
+		"to review": "ter beoordeling",
+		"attachments could not be filed — the mail stays held.": "bijlagen konden niet worden geplaatst — de e-mail blijft aangehouden."
 	}
 }

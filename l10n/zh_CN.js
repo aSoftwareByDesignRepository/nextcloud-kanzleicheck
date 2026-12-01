@@ -680,6 +680,7 @@ OC.L10N.register(
 	"Open Uploads" : "打开上传",
 	"The client mails files to a generated address — they land in Uploads." : "客户将文件发送到生成的地址 — 文件进入“上传”。",
 	"Poll an IMAP mailbox — client attachments land in Uploads." : "轮询 IMAP 邮箱 — 客户附件进入“上传”。",
-	"to review" : "待审核"
+	"to review" : "待审核",
+	"attachments could not be filed — the mail stays held." : "个附件无法归档 — 该邮件仍处于保留状态。"
 	}
 );

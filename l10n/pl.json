@@ -723,6 +723,7 @@
 		"Open Uploads": "Otwórz Przesłania",
 		"The client mails files to a generated address — they land in Uploads.": "Klient wysyła pliki na wygenerowany adres — trafiają do Przesłania.",
 		"Poll an IMAP mailbox — client attachments land in Uploads.": "Odpytaj skrzynkę IMAP — załączniki klientów trafiają do Przesłania.",
-		"to review": "do sprawdzenia"
+		"to review": "do sprawdzenia",
+		"attachments could not be filed — the mail stays held.": "załączników nie można było złożyć — wiadomość pozostaje wstrzymana."
 	}
 }

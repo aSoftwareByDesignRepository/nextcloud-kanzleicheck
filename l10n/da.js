@@ -680,6 +680,7 @@ OC.L10N.register(
 	"Open Uploads" : "Åbn Uploads",
 	"The client mails files to a generated address — they land in Uploads." : "Klienten mailer filer til en genereret adresse — de lander i Uploads.",
 	"Poll an IMAP mailbox — client attachments land in Uploads." : "Poll en IMAP-postkasse — klientvedhæftninger lander i Uploads.",
-	"to review" : "til gennemgang"
+	"to review" : "til gennemgang",
+	"attachments could not be filed — the mail stays held." : "vedhæftelser kunne ikke arkiveres — e-mailen forbliver tilbageholdt."
 	}
 );

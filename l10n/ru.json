@@ -723,6 +723,7 @@
 		"Open Uploads": "Открыть Загрузки",
 		"The client mails files to a generated address — they land in Uploads.": "Клиент отправляет файлы на сгенерированный адрес — они попадают в Загрузки.",
 		"Poll an IMAP mailbox — client attachments land in Uploads.": "Опрашивать почтовый ящик IMAP — вложения клиентов попадают в Загрузки.",
-		"to review": "на проверку"
+		"to review": "на проверку",
+		"attachments could not be filed — the mail stays held.": "вложений не удалось разместить — письмо остаётся отложенным."
 	}
 }

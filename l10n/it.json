@@ -712,6 +712,7 @@
 		"Open Uploads": "Apri Caricamenti",
 		"The client mails files to a generated address — they land in Uploads.": "Il cliente invia file a un indirizzo generato — arrivano in Caricamenti.",
 		"Poll an IMAP mailbox — client attachments land in Uploads.": "Interroga una casella IMAP — gli allegati dei clienti arrivano in Caricamenti.",
-		"to review": "da esaminare"
+		"to review": "da esaminare",
+		"attachments could not be filed — the mail stays held.": "allegati non archiviabili — l'e-mail resta sospesa."
 	}
 }
