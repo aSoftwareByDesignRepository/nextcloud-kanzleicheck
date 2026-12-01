@@ -213,7 +213,6 @@ OC.L10N.register(
 	"Filter" : "Filtrer",
 	"Form" : "Formulaire",
 	"Form not found." : "Formulaire introuvable.",
-	"Forms sent" : "Formulaires envoyés",
 	"Free software — inspect, adapt, contribute." : "Logiciel libre — inspecter, adapter, contribuer.",
 	"From" : "De",
 	"General" : "Général",

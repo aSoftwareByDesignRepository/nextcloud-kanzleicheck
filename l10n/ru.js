@@ -213,7 +213,6 @@ OC.L10N.register(
 	"Filter" : "Фильтр",
 	"Form" : "Анкета",
 	"Form not found." : "Анкета не найдена.",
-	"Forms sent" : "Отправленные анкеты",
 	"Free software — inspect, adapt, contribute." : "Свободное ПО — изучайте, адаптируйте, участвуйте.",
 	"From" : "От",
 	"General" : "Общие",

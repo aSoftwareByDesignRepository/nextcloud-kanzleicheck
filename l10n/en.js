@@ -213,7 +213,6 @@ OC.L10N.register(
 	"Filter" : "Filter",
 	"Form" : "Form",
 	"Form not found." : "Form not found.",
-	"Forms sent" : "Forms sent",
 	"Free software — inspect, adapt, contribute." : "Free software — inspect, adapt, contribute.",
 	"From" : "From",
 	"General" : "General",

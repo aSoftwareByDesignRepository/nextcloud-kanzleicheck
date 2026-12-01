@@ -1279,7 +1279,7 @@ async function vHolds(){
 /* ── Questionnaires (staff side, US-P28) ── */
 async function vForms(){
   VIEW_SEQ++;
-  const body=chrome('forms',t('Questionnaires'));
+  const body=chrome('forms',t('Questionnaires'),t('Reusable question sets.'));
   if(ME_ADMIN)pa([{label:t('New template'),icon:'plus',primary:true,onClick:async()=>{
     const f=await ask(t('New form template'),null,t('Create'),[
       {name:'name',label:t('Name'),required:true},
@@ -1295,26 +1295,24 @@ async function vForms(){
   }}]);
   const tr=await get('/api/portal/form-templates');
   const tpls=(tr.data&&tr.data.templates)||[];
-  const tc=card(t('Templates'),t('Reusable question sets.'));
-  tc.body.appendChild(listHead(t('Templates'),tpls.length));
-  if(!tpls.length)tc.body.appendChild(h('<p class="kzc-muted">'+esc(t('No templates.'))+'</p>'));
+  body.appendChild(listHead(t('Templates'),tpls.length));
+  if(!tpls.length)body.appendChild(h('<p class="kzc-muted">'+esc(t('No templates.'))+'</p>'));
   tpls.forEach(tp=>{
     const trow=devRow(tp.name);
     devAct(trow,h('<span class="kzc-muted">'+esc((tp.fields||[]).length)+' '+esc(t('fields'))+'</span>'));
-    tc.body.appendChild(trow);
+    body.appendChild(trow);
   });
-  body.appendChild(tc.card);
   const fr=await get('/api/portal/forms');
   const forms=(fr.data&&fr.data.forms)||[];
   const orgs=await get('/api/portal/orgs');
   const orgNames={};(orgs.data&&orgs.data.orgs||[]).forEach(o=>orgNames[o.id]=o.name);
-  const fc=card(t('Forms sent'),t('Questionnaires sent to clients and their answers.'));
-  fc.body.appendChild(listHead(t('Sent'),forms.length));
-  if(!forms.length){fc.body.appendChild(empty('clipboard-check',t('No forms sent yet.'),t('Send a template to a client from their detail page.')));}
+  const tplNames={};tpls.forEach(tp=>tplNames[tp.id]=tp.name);
+  body.appendChild(listHead(t('Sent'),forms.length));
+  if(!forms.length){body.appendChild(empty('clipboard-check',t('No forms sent yet.'),t('Send a template to a client from their detail page.')));}
   else{
-    const rowsHtml=forms.map((f,i)=>'<tr data-i="'+i+'"><td data-cell="'+esc(t('Client'))+'"><b>'+esc(orgNames[f.orgId]||'#'+f.orgId)+'</b></td><td data-cell="'+esc(t('Form'))+'">'+esc('#'+f.id)+'</td><td data-cell="'+esc(t('State'))+'">'+badge(f.state==='submitted'?'success':'info',f.state)+'</td><td data-cell="'+esc(t('Submitted'))+'">'+esc(f.submittedAt?new Date(f.submittedAt).toLocaleString():'—')+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions" data-i="'+i+'"></div></td></tr>').join('');
+    const rowsHtml=forms.map((f,i)=>'<tr data-i="'+i+'"><td data-cell="'+esc(t('Client'))+'"><b>'+esc(orgNames[f.orgId]||'#'+f.orgId)+'</b></td><td data-cell="'+esc(t('Form'))+'">'+esc(tplNames[f.tplId]||'#'+f.id)+'</td><td data-cell="'+esc(t('State'))+'">'+badge(f.state==='submitted'?'success':'info',f.state)+'</td><td data-cell="'+esc(t('Submitted'))+'">'+esc(f.submittedAt?new Date(f.submittedAt).toLocaleString():'—')+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions" data-i="'+i+'"></div></td></tr>').join('');
     const tw=tbl([t('Client'),t('Form'),t('State'),t('Submitted'),t('Actions')],rowsHtml);
-    fc.body.appendChild(tw);
+    body.appendChild(tw);
     tw.querySelectorAll('.kzc-table-actions').forEach(act=>{
       const f=forms[+act.dataset.i];
       act.appendChild(btn(t('Answers'),()=>openForm(f.id),{variant:'primary',sm:true}));
@@ -1322,7 +1320,6 @@ async function vForms(){
       const csv=h('<a class="kzc-btn kzc-btn--sm"></a>').firstElementChild;csv.textContent='CSV';csv.href=base+'/api/portal/forms/'+f.id+'/export.csv';act.appendChild(csv);
     });
   }
-  body.appendChild(fc.card);
 }
 async function openForm(id){
   const seq=++VIEW_SEQ;

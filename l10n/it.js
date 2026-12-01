@@ -213,7 +213,6 @@ OC.L10N.register(
 	"Filter" : "Filtra",
 	"Form" : "Modulo",
 	"Form not found." : "Modulo non trovato.",
-	"Forms sent" : "Moduli inviati",
 	"Free software — inspect, adapt, contribute." : "Software libero — ispezionare, adattare, contribuire.",
 	"From" : "Da",
 	"General" : "Generale",

@@ -213,7 +213,6 @@ OC.L10N.register(
 	"Filter" : "Filteren",
 	"Form" : "Formulier",
 	"Form not found." : "Formulier niet gevonden.",
-	"Forms sent" : "Formulieren verstuurd",
 	"Free software — inspect, adapt, contribute." : "Vrije software — inspecteren, aanpassen, bijdragen.",
 	"From" : "Van",
 	"General" : "Algemeen",

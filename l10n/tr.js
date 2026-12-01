@@ -213,7 +213,6 @@ OC.L10N.register(
 	"Filter" : "Filtrele",
 	"Form" : "Form",
 	"Form not found." : "Form bulunamadı.",
-	"Forms sent" : "Gönderilen formlar",
 	"Free software — inspect, adapt, contribute." : "Özgür yazılım — inceleme, uyarlama, katkıda bulunma.",
 	"From" : "Başlangıç",
 	"General" : "Genel",

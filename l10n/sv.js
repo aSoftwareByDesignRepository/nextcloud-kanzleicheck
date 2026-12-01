@@ -213,7 +213,6 @@ OC.L10N.register(
 	"Filter" : "Filtrera",
 	"Form" : "Formulär",
 	"Form not found." : "Formulär hittades inte.",
-	"Forms sent" : "Formulär skickade",
 	"Free software — inspect, adapt, contribute." : "Fri programvara — inspektera, anpassa, bidra.",
 	"From" : "Från",
 	"General" : "Allmänt",

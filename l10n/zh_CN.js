@@ -213,7 +213,6 @@ OC.L10N.register(
 	"Filter" : "筛选",
 	"Form" : "表单",
 	"Form not found." : "未找到表单。",
-	"Forms sent" : "已发送表单",
 	"Free software — inspect, adapt, contribute." : "自由软件——检查、改编、贡献。",
 	"From" : "从",
 	"General" : "常规",

@@ -213,7 +213,6 @@ OC.L10N.register(
 	"Filter" : "Filtrer",
 	"Form" : "Skjema",
 	"Form not found." : "Skjema ikke funnet.",
-	"Forms sent" : "Skjemaer sendt",
 	"Free software — inspect, adapt, contribute." : "Fri programvare — undersøk, tilpass, bidra.",
 	"From" : "Fra",
 	"General" : "Generelt",
