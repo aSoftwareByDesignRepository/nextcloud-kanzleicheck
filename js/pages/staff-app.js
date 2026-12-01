@@ -41,11 +41,16 @@ const ICONS={
  'activity':'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
  'lock':'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
  'layout-grid':'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+ 'home':'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
  'grip-vertical':'<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>',
  'eye':'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
  'eye-off':'<path d="M10.733 5.076h.01M14.548 5.076h.01"/><path d="M2 2l20 20"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.076A10.73 10.73 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.527 13.527 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>',
 };
-const icon=n=>'<svg class="kzc-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[n]||ICONS['layout-grid'])+'</svg>';
+const icon=(n,cls)=>'<svg class="'+(cls||'kzc-icon')+'" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[n]||ICONS['layout-grid'])+'</svg>';
+/* view→header-icon map — mirrors PageController::VIEWS / SETTINGS_SECTIONS
+   so the page-header icon follows SPA view switches without a reload. */
+const PAGE_ICONS={overview:'home',inbox:'inbox',board:'clipboard-list',requests:'file-check',orgs:'users',uploads:'upload',holds:'file-warning',forms:'clipboard-check',people:'users',settings:'settings'};
+const SETTINGS_ICONS={general:'settings',access:'lock',documents:'file-text',mail:'inbox',license:'file-check',diagnostics:'activity'};
 const well=(v,n)=>'<span class="kzc-notif-icon-well kzc-notif-icon-well--'+(v||'neutral')+'" aria-hidden="true">'+icon(n)+'</span>';
 const badge=(v,text)=>'<span class="kzc-badge kzc-badge--'+v+'"><span class="kzc-badge__dot" aria-hidden="true"></span><span class="kzc-badge__label">'+esc(text)+'</span></span>';
 /* Structured card → {card, actions, body}. actions is the header-actions
@@ -206,8 +211,10 @@ function markNav(active){
     if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   });
 }
-function chrome(active,title,lead){
+function chrome(active,title,lead,iconName){
   const pt=document.getElementById('kzc-page-title');if(pt)pt.textContent=title;
+  const pi=document.querySelector('.kzc-page-header__icon');
+  if(pi)pi.innerHTML=icon(iconName||PAGE_ICONS[active]||'layout-grid','kzc-page-header__icon-svg');
   const bc=document.querySelector('.kzc-breadcrumb__current');if(bc)bc.textContent=title;
   document.title=title+' — KanzleiCheck';
   let lp=document.querySelector('.kzc-page-header__lead');
@@ -271,15 +278,13 @@ async function vOverview(){
 /* ── Messages (inbox + thread) ── */
 async function vInbox(mine){
   VIEW_SEQ++;
-  const body=chrome('inbox',t('Messages'));
-  const c=card(t('Conversations'),t('Client chats — replies go out as portal messages.'));
+  const body=chrome('inbox',t('Messages'),t('Client chats — replies go out as portal messages.'));
   const flt=h('<div class="kzc-quick-filters"><span class="kzc-quick-filters__label">'+esc(t('Filter'))+'</span><label class="kzc-checkbox-row"><input type="checkbox" id="kzc-mine"> '+esc(t('Only my clients'))+'</label></div>').firstElementChild;
   flt.querySelector('#kzc-mine').checked=!!mine;
   flt.querySelector('#kzc-mine').onchange=e=>vInbox(e.target.checked);
-  c.body.appendChild(flt);
+  body.appendChild(flt);
   const list=h('<div class="kzc-list"></div>').firstElementChild;
-  c.body.appendChild(list);
-  body.appendChild(c.card);
+  body.appendChild(list);
   const r=await get('/api/portal/inbox'+(mine?'?mine=1':''));
   if(!r.success){list.appendChild(emptyErr(t('Could not load conversations.'),r.message||t('Please try again.')));return;}
   const convs=r.data.conversations||[];
@@ -1087,7 +1092,7 @@ async function vSettings(section){
   const r=await get('/api/portal/settings');
   if(seq!==VIEW_SEQ)return; // superseded — never chrome() over a newer view
   const sec=SETTINGS_SECTIONS[section]?section:'general';
-  const body=chrome('settings',t('Settings')+' — '+SETTINGS_SECTIONS[sec]());
+  const body=chrome('settings',t('Settings')+' — '+SETTINGS_SECTIONS[sec](),null,SETTINGS_ICONS[sec]);
   if(!r.success){
     body.appendChild(emptyErr(t('No access'),t('Settings are only visible to KanzleiCheck app admins. Your account is not on the app-admin list.')));
     const a=card(t('About this project'),t('Sponsor, open-source license and project links.'));

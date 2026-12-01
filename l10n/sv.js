@@ -129,7 +129,6 @@ OC.L10N.register(
 	"Confirm sign-in" : "Bekräfta inloggning",
 	"Contacts" : "Kontakter",
 	"Conversation archived (read only)." : "Konversation arkiverad (skrivskyddad).",
-	"Conversations" : "Konversationer",
 	"Copy all settings, catalogues and business data between a test and a production instance — one encrypted file, dry-run before anything is written." : "Kopiera alla inställningar, kataloger och affärsdata mellan en test- och en produktionsinstans — en krypterad fil, med torrkörning innan något skrivs.",
 	"Could not load conversations." : "Konversationer kunde inte laddas.",
 	"Could not load the board." : "Tavlan kunde inte laddas.",

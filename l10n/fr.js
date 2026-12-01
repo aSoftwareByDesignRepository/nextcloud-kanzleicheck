@@ -129,7 +129,6 @@ OC.L10N.register(
 	"Confirm sign-in" : "Confirmer la connexion",
 	"Contacts" : "Contacts",
 	"Conversation archived (read only)." : "Discussion archivée (lecture seule).",
-	"Conversations" : "Conversations",
 	"Copy all settings, catalogues and business data between a test and a production instance — one encrypted file, dry-run before anything is written." : "Copiez tous les réglages, catalogues et données métier entre une instance de test et une instance de production — un seul fichier chiffré, avec simulation avant toute écriture.",
 	"Could not load conversations." : "Impossible de charger les conversations.",
 	"Could not load the board." : "Impossible de charger le tableau.",

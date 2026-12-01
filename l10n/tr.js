@@ -129,7 +129,6 @@ OC.L10N.register(
 	"Confirm sign-in" : "Oturum açmayı doğrula",
 	"Contacts" : "Kişiler",
 	"Conversation archived (read only)." : "Görüşme arşivlendi (salt okunur).",
-	"Conversations" : "Görüşmeler",
 	"Copy all settings, catalogues and business data between a test and a production instance — one encrypted file, dry-run before anything is written." : "Tüm ayarları, katalogları ve iş verilerini bir test ile bir üretim örneği arasında kopyalayın — tek bir şifreli dosya, herhangi bir yazma işleminden önce deneme çalışması ile.",
 	"Could not load conversations." : "Görüşmeler yüklenemedi.",
 	"Could not load the board." : "Pano yüklenemedi.",
