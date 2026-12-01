@@ -1,0 +1,209 @@
+// @ts-check
+/**
+ * Questionnaire workflow end-to-end — covers the full A–D round:
+ * staff-side template preview expander (D), the on-page Send questionnaire
+ * dialog (C), send idempotency (resend dedupes to one open form), and the
+ * client portal To-do card showing the real template name instead of the
+ * hardcoded literal (B). Notification on send (A) is proven at the
+ * integration layer (FormSendFlowTest) — the e2e side asserts the visible
+ * workflow surface.
+ *
+ * Self-provisioning with an owned fixture chain (unique ref/email/tag per
+ * run) — no shared rows, no collisions on the farm. Teardown deletes the
+ * whole chain.
+ */
+const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const { createHash } = require('crypto');
+const { login, hasCreds, creds } = require('../tests/e2e/helpers/auth.js');
+
+const APP = '/index.php/apps/kanzleicheck';
+const OUT = path.resolve(__dirname, '../../../../.cursor/atlas-farm-v3/artifacts/kanzleicheck/craft/web');
+const COMPOSE_ROOT = path.resolve(__dirname, '../../..');
+const authed = hasCreds();
+fs.mkdirSync(OUT, { recursive: true });
+
+const TAG = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const REF = 'FORMS-E2E-' + TAG;
+const ORG_NAME = 'Forms E2E ' + TAG;
+const CLIENT_EMAIL = `forms-e2e-${TAG}@t.invalid`;
+const TPL_NAME = 'FormsE2E Tpl ' + TAG;
+const FIELD_LABEL = 'Umsatz ' + TAG;
+let orgId = 0;
+let identityId = 0;
+let tplId = 0;
+let formId = 0;
+
+function db(sql) {
+	const r = spawnSync('docker', ['compose', 'exec', '-T', 'mariadb', 'mariadb',
+		'-unextcloud', '-pnextcloud_password', 'nextcloud', '-N', '-e', sql],
+	{ cwd: COMPOSE_ROOT, encoding: 'utf8', timeout: 60_000 });
+	if (r.status !== 0) {
+		throw new Error(`db() failed rc=${r.status}: ${(r.stderr || '').trim()}`);
+	}
+	return (r.stdout || '').trim();
+}
+
+async function readOtp(email, tries = 30) {
+	const sha = createHash('sha256').update(email).digest('hex');
+	for (let i = 0; i < tries; i++) {
+		const code = db("SELECT JSON_UNQUOTE(JSON_EXTRACT(params_json,'$.code')) " +
+			`FROM oc_kzc_mail_outbox WHERE kind='otp' AND to_hash='${sha}' ` +
+			'AND discard=0 ORDER BY id DESC LIMIT 1;').split('\n').pop().trim();
+		if (/^\d{6}$/.test(code)) return code;
+		await new Promise((r) => setTimeout(r, 500));
+	}
+	throw new Error(`no OTP in mail outbox for ${email}`);
+}
+
+function staffAuthHeader() {
+	const { username, password } = creds();
+	return 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
+}
+
+test.describe('questionnaires — staff send, preview, client todo', () => {
+	test.beforeAll(() => {
+		db(`DELETE FROM oc_kzc_member WHERE org_id IN (SELECT id FROM oc_kzc_org WHERE ref='${REF}');
+DELETE FROM oc_kzc_notify WHERE org_id IN (SELECT id FROM oc_kzc_org WHERE ref='${REF}');
+DELETE FROM oc_kzc_form WHERE org_id IN (SELECT id FROM oc_kzc_org WHERE ref='${REF}');
+DELETE FROM oc_kzc_org WHERE ref='${REF}';
+DELETE FROM oc_kzc_identity WHERE email='${CLIENT_EMAIL}';
+DELETE FROM oc_kzc_otp WHERE email='${CLIENT_EMAIL}';
+DELETE FROM oc_kzc_form_tpl WHERE name='${TPL_NAME}';
+INSERT INTO oc_kzc_org (name,ref,kind,state,app_on,created_by,created_at,updated_at) VALUES ('${ORG_NAME}','${REF}','company','active',1,'system:test',NOW(),NOW());
+INSERT INTO oc_kzc_identity (email,display_name,status,locale,created_at) VALUES ('${CLIENT_EMAIL}','Forms E2E ${TAG}','active','de',NOW());
+INSERT INTO oc_kzc_member (identity_id,org_id,role,created_at,created_by) SELECT i.id,o.id,'member',NOW(),'system:test' FROM oc_kzc_identity i, oc_kzc_org o WHERE i.email='${CLIENT_EMAIL}' AND o.ref='${REF}';
+INSERT INTO oc_kzc_form_tpl (name,fields_json,created_by,created_at) VALUES ('${TPL_NAME}','[{"key":"umsatz","type":"number","label":"${FIELD_LABEL}","required":true},{"key":"notiz","type":"long_text","label":"Notiz","required":false}]','system:test',NOW());`);
+		orgId = parseInt(db(`SELECT id FROM oc_kzc_org WHERE ref='${REF}'`), 10);
+		identityId = parseInt(db(`SELECT id FROM oc_kzc_identity WHERE email='${CLIENT_EMAIL}'`), 10);
+		tplId = parseInt(db(`SELECT id FROM oc_kzc_form_tpl WHERE name='${TPL_NAME}'`), 10);
+		test.skip(!(orgId > 0 && identityId > 0 && tplId > 0), 'seed failed');
+	});
+
+	test.afterAll(() => {
+		if (formId > 0) db(`DELETE FROM oc_kzc_form_ans WHERE form_id=${formId}; DELETE FROM oc_kzc_form WHERE id=${formId}`);
+		if (orgId > 0) {
+			db(`DELETE FROM oc_kzc_notify WHERE org_id=${orgId};
+DELETE FROM oc_kzc_member WHERE org_id=${orgId};
+DELETE FROM oc_kzc_mail_outbox WHERE idem_key LIKE 'notice:%:${orgId}:%';
+DELETE FROM oc_kzc_org WHERE id=${orgId};`);
+		}
+		if (tplId > 0) db(`DELETE FROM oc_kzc_form_tpl WHERE id=${tplId}`);
+		if (identityId > 0) {
+			db(`DELETE FROM oc_kzc_otp WHERE email='${CLIENT_EMAIL}';
+DELETE FROM oc_kzc_mail_outbox WHERE idem_key LIKE '%:${identityId}:%' AND kind='notice';
+DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
+		}
+	});
+
+	test('staff: preview expands, dialog send creates the form, resend dedupes', async ({ page }) => {
+		test.skip(!authed, 'no creds');
+		const errors = [];
+		page.on('pageerror', (e) => errors.push(String(e)));
+		await login(page, creds());
+		await page.goto(`${APP}/?view=forms`, { waitUntil: 'domcontentloaded' });
+		await page.locator('#kzc-body .kzc-list-head').first().waitFor({ state: 'visible', timeout: 20000 });
+
+		// D — preview expander: the fixture template row carries a Preview
+		// button; expanding reveals the seeded field labels (fixture data,
+		// locale-safe).
+		const tplRow = page.locator('.kzc-dev', { hasText: TPL_NAME });
+		await expect(tplRow).toBeVisible();
+		const pvBtn = tplRow.locator('button', { hasText: /Preview|Vorschau/ });
+		await expect(pvBtn).toHaveAttribute('aria-expanded', 'false');
+		await pvBtn.click();
+		const pv = page.locator(`#kzc-tplpv-${tplId}`);
+		await expect(pv).toBeVisible();
+		await expect(pv).toContainText(FIELD_LABEL);
+		await expect(pv).toContainText('Notiz');
+		await expect(pvBtn).toHaveAttribute('aria-expanded', 'true');
+		// collapse again — toggles cleanly
+		await pvBtn.click();
+		await expect(pv).toBeHidden();
+
+		// C — send from this page: primary page action opens the dialog with
+		// both pickers.
+		await page.locator('#kzc-page-actions .kzc-btn--primary').click();
+		const dlg = page.locator('dialog.kzc-dialog');
+		await expect(dlg).toBeVisible();
+		await expect(dlg.locator('#fd-tplId')).toBeVisible();
+		await expect(dlg.locator('#fd-orgId')).toBeVisible();
+		await dlg.locator('#fd-tplId').selectOption(String(tplId));
+		await dlg.locator('#fd-orgId').selectOption(String(orgId));
+		const postResp = page.waitForResponse((r) => r.url().includes('/api/portal/forms') && r.request().method() === 'POST');
+		await dlg.locator('button[value="ok"]').click();
+		const resp = await postResp;
+		expect(resp.status(), `send rc=${resp.status()}`).toBe(201);
+		const body = await resp.json();
+		formId = body?.data?.form?.id ?? 0;
+		expect(formId).toBeGreaterThan(0);
+		expect(body?.data?.existing).toBe(false);
+
+		// Sent table now shows the org + template name (readability fix).
+		const sentRow = page.locator('#kzc-body table tbody tr', { hasText: ORG_NAME });
+		await expect(sentRow).toBeVisible({ timeout: 15000 });
+		await expect(sentRow).toContainText(TPL_NAME);
+		// open state → Remind action exists on the row
+		await expect(sentRow.locator('button', { hasText: /Remind|Erinnern/ })).toBeVisible();
+
+		// resend through the same dialog → dedupe: same form id, existing flag,
+		// still exactly one open row in the DB.
+		await page.locator('#kzc-page-actions .kzc-btn--primary').click();
+		const dlg2 = page.locator('dialog.kzc-dialog');
+		await dlg2.locator('#fd-tplId').selectOption(String(tplId));
+		await dlg2.locator('#fd-orgId').selectOption(String(orgId));
+		const postResp2 = page.waitForResponse((r) => r.url().includes('/api/portal/forms') && r.request().method() === 'POST');
+		await dlg2.locator('button[value="ok"]').click();
+		const resp2 = await postResp2;
+		expect(resp2.status()).toBe(200);
+		const body2 = await resp2.json();
+		expect(body2?.data?.form?.id).toBe(formId);
+		expect(body2?.data?.existing).toBe(true);
+		expect(parseInt(db(`SELECT COUNT(*) FROM oc_kzc_form WHERE org_id=${orgId} AND tpl_id=${tplId} AND state='open'`), 10)).toBe(1);
+
+		await page.screenshot({ path: path.join(OUT, 'forms-workflow.png'), fullPage: false });
+		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
+	});
+
+	test('portal: todo card carries the template name', async ({ page, request }) => {
+		test.skip(!authed, 'no creds');
+		// self-sufficient regardless of test order: guarantee an open form
+		if (formId === 0) {
+			const r = await request.post(`${APP}/api/portal/forms`, {
+				data: { orgId, tplId },
+				headers: { Authorization: staffAuthHeader() },
+			});
+			expect(r.status(), `send rc=${r.status()}`).toBe(201);
+			formId = (await r.json())?.data?.form?.id ?? 0;
+		}
+		expect(formId).toBeGreaterThan(0);
+
+		const errors = [];
+		page.on('pageerror', (e) => errors.push(String(e)));
+
+		// OTP-cap hygiene (per-email 5/h) before the fixed-identity login.
+		db(`DELETE FROM oc_kzc_otp WHERE email='${CLIENT_EMAIL}';`);
+
+		await page.goto(`${APP}/portal/login`, { waitUntil: 'domcontentloaded' });
+		await page.locator('#kzc-send-form').waitFor({ state: 'visible', timeout: 15000 });
+		await page.locator('#kzc-email').fill(CLIENT_EMAIL);
+		await page.locator('#kzc-send-btn').click();
+		await page.locator('#kzc-verify-form').waitFor({ state: 'visible', timeout: 15000 });
+		await page.locator('#kzc-code').fill(await readOtp(CLIENT_EMAIL));
+		await page.waitForURL('**/apps/kanzleicheck/portal**', { timeout: 20000 });
+
+		const pick = page.locator('.kzc-orgpick__btn', { hasText: ORG_NAME });
+		await page.locator('.kzc-orgpick, .kzc-stack').first().waitFor({ state: 'visible', timeout: 15000 });
+		if (await pick.count()) {
+			await pick.first().click();
+		}
+
+		// B — the todo card must show the real template name, not the
+		// hardcoded 'Formular' literal.
+		const card = page.locator('.kzc-stack .kzc-card', { hasText: TPL_NAME });
+		await expect(card.first()).toBeVisible({ timeout: 15000 });
+		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
+	});
+});

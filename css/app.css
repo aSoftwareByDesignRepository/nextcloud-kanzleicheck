@@ -971,3 +971,11 @@ dialog .kzc-row:active,
  * body are section headers — subsequent sections need a clear top gap, the
  * head itself only carries bottom margin. */
 #kzc-body > .kzc-list-head:not(:first-child){margin-top:var(--kzc-space-6,32px);}
+
+/* Template preview (questionnaires): collapsible field list under each
+ * template row — indented, bordered-left to read as belonging to its row. */
+.kzc-tpl-preview{margin:0 0 var(--kzc-space-3,12px) var(--kzc-space-4,16px);padding:var(--kzc-space-2,8px) 0 var(--kzc-space-2,8px) var(--kzc-space-3,12px);border-inline-start:2px solid var(--kzc-border,var(--color-border));display:flex;flex-direction:column;gap:var(--kzc-space-2,8px);}
+.kzc-tpl-preview__field{display:flex;flex-direction:column;gap:2px;}
+.kzc-tpl-preview__label{font-weight:600;}
+.kzc-tpl-preview__meta{font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-tpl-preview[hidden]{display:none;}

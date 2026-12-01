@@ -67,6 +67,7 @@ return [
 		['name' => 'staffApi#sendForm', 'url' => '/api/portal/forms', 'verb' => 'POST'],
 		['name' => 'staffApi#formDetail', 'url' => '/api/portal/forms/{id}', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
 		['name' => 'staffApi#reopenForm', 'url' => '/api/portal/forms/{id}/reopen', 'verb' => 'POST', 'requirements' => ['id' => '\d+']],
+		['name' => 'staffApi#remindForm', 'url' => '/api/portal/forms/{id}/remind', 'verb' => 'POST', 'requirements' => ['id' => '\d+']],
 		['name' => 'staffApi#exportFormCsv', 'url' => '/api/portal/forms/{id}/export.csv', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
 		['name' => 'staffApi#setIdentityStatus', 'url' => '/api/portal/identities/{id}/status', 'verb' => 'PUT', 'requirements' => ['id' => '\d+']],
 		['name' => 'staffApi#uploadFile', 'url' => '/api/portal/uploads/{id}/file', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],

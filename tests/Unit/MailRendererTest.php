@@ -149,9 +149,11 @@ class MailRendererTest extends TestCase
 	{
 		$this->assertStringContainsString('eine neue Nachricht', MailRenderer::render('notice', ['what' => 'message'], 'de')['text']);
 		$this->assertStringContainsString('ein neues Dokument', MailRenderer::render('notice', ['what' => 'document'], 'de')['text']);
+		$this->assertStringContainsString('einen neuen Fragebogen', MailRenderer::render('notice', ['what' => 'form'], 'de')['text']);
 		$this->assertStringContainsString('eine Aktualisierung', MailRenderer::render('notice', ['what' => 'update'], 'de')['text']);
 		$this->assertStringContainsString('a new message', MailRenderer::render('notice', ['what' => 'message'], 'en')['text']);
 		$this->assertStringContainsString('a new document', MailRenderer::render('notice', ['what' => 'document'], 'en')['text']);
+		$this->assertStringContainsString('a new questionnaire', MailRenderer::render('notice', ['what' => 'form'], 'en')['text']);
 		$this->assertStringContainsString('an update', MailRenderer::render('notice', ['what' => 'update'], 'en')['text']);
 	}
 

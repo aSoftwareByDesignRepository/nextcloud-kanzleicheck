@@ -75,6 +75,19 @@
         { "file": "js/pages/staff-app.js", "needles": ["post('/api/portal/seats',{uid})"] }
       ],
       "mobile": null
+    },
+    {
+      "id": "staff-send-form",
+      "param": "orgId+tplId",
+      "description": "Sending a questionnaire requires orgId + tplId; both pickers exist on the questionnaires page dialog and the client-detail send action.",
+      "errorCodes": ["NOT_FOUND", "VALIDATION_FAILED"],
+      "server": [
+        { "file": "lib/Controller/StaffApiController.php", "needles": ["getParam('orgId'", "getParam('tplId'"] }
+      ],
+      "web": [
+        { "file": "js/pages/staff-app.js", "needles": ["orgId:+f.orgId,tplId:+f.tplId", "orgId:id,tplId:+f.tplId"] }
+      ],
+      "mobile": null
     }
   ]
 }

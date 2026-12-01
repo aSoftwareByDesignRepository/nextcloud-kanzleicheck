@@ -147,7 +147,7 @@ const TODO_META={
 function todoCard(it){
   const m=TODO_META[it.kind]||TODO_META.form;
   const c=h('<div class="kzc-card"><div class="kzc-todo">'+well(it.overdue?'warn':'info',m.icon)+'<div class="kzc-todo__body"><h2 class="kzc-todo__title"></h2><div class="kzc-todo__meta kzc-muted"></div></div></div><div class="kzc-actions"></div></div>').firstElementChild;
-  c.querySelector('.kzc-todo__title').textContent=it.title;
+  c.querySelector('.kzc-todo__title').textContent=it.title||t('Form');
   const meta=c.querySelector('.kzc-todo__meta');
   meta.appendChild(h(badge('',m.label())));
   if(it.deadline)meta.appendChild(h(badge(it.overdue?'danger':'neutral',t('Due')+' '+it.deadline+(it.overdue?' — '+t('Overdue'):''))));

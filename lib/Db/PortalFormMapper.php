@@ -58,6 +58,24 @@ class PortalFormMapper extends QBMapper
 		return $this->findEntities($qb);
 	}
 
+	/** The one open questionnaire for this org+template — the dedupe key for
+	 *  sendForm idempotency. Call under the org row lock so the check cannot
+	 *  race a concurrent send. */
+	public function findOpen(int $orgId, int $tplId): ?PortalForm
+	{
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('org_id', $qb->createNamedParameter($orgId)))
+			->andWhere($qb->expr()->eq('tpl_id', $qb->createNamedParameter($tplId)))
+			->andWhere($qb->expr()->eq('state', $qb->createNamedParameter('open')))
+			->setMaxResults(1);
+		try {
+			return $this->findEntity($qb);
+		} catch (DoesNotExistException) {
+			return null;
+		}
+	}
+
 	/** @return list<PortalForm> */
 	public function findByOrg(int $orgId, string $state = '', int $limit = 200): array
 	{

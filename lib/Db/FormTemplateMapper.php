@@ -46,6 +46,24 @@ class FormTemplateMapper extends QBMapper
 		}
 	}
 
+	/** @param list<int> $ids @return array<int,FormTemplate> keyed by id — batch
+	 *  lookup for todo/list rendering (avoids one query per form). */
+	public function findByIds(array $ids): array
+	{
+		$ids = array_values(array_unique(array_map('intval', $ids)));
+		if ($ids === []) {
+			return [];
+		}
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->in('id', $qb->createNamedParameter($ids, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT_ARRAY)));
+		$out = [];
+		foreach ($this->findEntities($qb) as $t) {
+			$out[(int)$t->getId()] = $t;
+		}
+		return $out;
+	}
+
 	/** @return list<FormTemplate> */
 	/**
 	 * @param 'ASC'|'DESC' $dir

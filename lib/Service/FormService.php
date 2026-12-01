@@ -25,6 +25,7 @@ class FormService
 		private readonly FormTemplateMapper $tpls,
 		private readonly PortalFormMapper $forms,
 		private readonly FormAnswerMapper $answers,
+		private readonly \OCA\KanzleiCheck\Db\OrgMapper $orgs,
 		private readonly IDBConnection $db,
 	) {
 	}
@@ -84,18 +85,60 @@ class FormService
 		return $this->tpls->insert($t);
 	}
 
-	public function instantiate(int $orgId, int $tplId, ?int $reqItemId): PortalForm
+	/** Template names keyed by id for the given ids — batch lookup for
+	 *  list/todo rendering (one query instead of one per form). Missing
+	 *  templates simply have no entry.
+	 *  @param list<int> $ids @return array<int,string> */
+	public function templateNames(array $ids): array
+	{
+		$out = [];
+		foreach ($this->tpls->findByIds($ids) as $id => $tpl) {
+			$out[$id] = $tpl->getName();
+		}
+		return $out;
+	}
+
+	/** Send a questionnaire to an org — idempotent: while a form for the same
+	 *  org+template is still open, resending returns that form instead of
+	 *  creating a duplicate (a request-bound send re-links the open form when
+	 *  it is currently unbound). The org row lock serializes sends per org so
+	 *  two concurrent sends can never double-create.
+	 *
+	 *  @return array{form:PortalForm, created:bool} created=false when the
+	 *          already-open form was returned.
+	 */
+	public function instantiate(int $orgId, int $tplId, ?int $reqItemId): array
 	{
 		if ($this->tpls->find($tplId) === null) {
 			throw new NotFoundException();
 		}
-		$f = new PortalForm();
-		$f->setOrgId($orgId);
-		$f->setTplId($tplId);
-		$f->setReqItemId($reqItemId);
-		$f->setState('open');
-		$f->setCreatedAt(new \DateTimeImmutable());
-		return $this->forms->insert($f);
+		$this->db->beginTransaction();
+		try {
+			if ($this->orgs->findForUpdate($orgId) === null) {
+				throw new NotFoundException();
+			}
+			$existing = $this->forms->findOpen($orgId, $tplId);
+			if ($existing !== null) {
+				if ($existing->getReqItemId() === null && $reqItemId !== null) {
+					$existing->setReqItemId($reqItemId);
+					$this->forms->update($existing);
+				}
+				$this->db->commit();
+				return ['form' => $existing, 'created' => false];
+			}
+			$f = new PortalForm();
+			$f->setOrgId($orgId);
+			$f->setTplId($tplId);
+			$f->setReqItemId($reqItemId);
+			$f->setState('open');
+			$f->setCreatedAt(new \DateTimeImmutable());
+			$f = $this->forms->insert($f);
+			$this->db->commit();
+			return ['form' => $f, 'created' => true];
+		} catch (\Throwable $e) {
+			$this->db->rollBack();
+			throw $e;
+		}
 	}
 
 	public function mustGetInOrg(int $formId, int $orgId): PortalForm

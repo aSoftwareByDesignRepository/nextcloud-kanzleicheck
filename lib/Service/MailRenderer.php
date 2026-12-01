@@ -130,6 +130,7 @@ class MailRenderer
 				$labels = [
 					'message' => $de ? 'eine neue Nachricht' : 'a new message',
 					'document' => $de ? 'ein neues Dokument' : 'a new document',
+					'form' => $de ? 'einen neuen Fragebogen' : 'a new questionnaire',
 					'update' => $de ? 'eine Aktualisierung' : 'an update',
 				];
 				return [

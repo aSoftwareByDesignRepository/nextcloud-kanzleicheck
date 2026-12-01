@@ -898,7 +898,8 @@ async function openOrg(id){
     const f=await ask(t('Send questionnaire'),null,t('Send'),[{name:'tplId',label:t('Template'),type:'select',options:tt.map(tp=>[tp.id,tp.name])}]);
     if(!f)return;
     const rr=await post('/api/portal/forms',{orgId:id,tplId:+f.tplId});
-    rr.success?ok(t('Sent.')):err(rr.message||t('Error'));
+    if(!rr.success){err(rr.message||t('Error'));return;}
+    ok(rr.data&&rr.data.existing?t('Already open for this client.'):t('Sent.'));
   },{sm:true,icon:'plus'}));
   body.appendChild(qc.card);
   // invoices (the invoicing app facade)
@@ -1293,10 +1294,44 @@ async function vHolds(){
 }
 
 /* ── Questionnaires (staff side, US-P28) ── */
+/* Human-readable field type names for template preview (matches
+   FormService::TYPES). */
+const FTYPE_LABELS={short_text:()=>t('Short text'),long_text:()=>t('Long text'),number:()=>t('Number'),date:()=>t('Date'),yes_no:()=>t('Yes/No'),single_choice:()=>t('Single choice'),multi_choice:()=>t('Multiple choice'),upload:()=>t('Upload')};
+function tplPreview(fd){
+  const det=h('<div class="kzc-tpl-preview"></div>').firstElementChild;
+  (fd.fields||[]).forEach(f=>{
+    const row=h('<div class="kzc-tpl-preview__field"><span class="kzc-tpl-preview__label"></span><span class="kzc-tpl-preview__meta kzc-muted"></span></div>').firstElementChild;
+    row.querySelector('.kzc-tpl-preview__label').textContent=f.label||f.key||'';
+    const meta=[(FTYPE_LABELS[f.type]||(()=>f.type||''))(),f.required?t('required'):t('optional')];
+    if((f.options||[]).length)meta.push(f.options.join(' · '));
+    row.querySelector('.kzc-tpl-preview__meta').textContent=meta.join(' — ');
+    det.appendChild(row);
+  });
+  return det;
+}
 async function vForms(){
-  VIEW_SEQ++;
+  const seq=++VIEW_SEQ;
   const body=chrome('forms',t('Questionnaires'),t('Reusable question sets.'));
-  if(ME_ADMIN)pa([{label:t('New template'),icon:'plus',primary:true,onClick:async()=>{
+  const [tr,fr,orr]=await Promise.all([get('/api/portal/form-templates'),get('/api/portal/forms'),get('/api/portal/orgs')]);
+  if(seq!==VIEW_SEQ)return; // superseded — a newer view owns the canvas
+  const tpls=(tr.data&&tr.data.templates)||[];
+  const forms=(fr.data&&fr.data.forms)||[];
+  const orgList=(orr.data&&orr.data.orgs)||[];
+  const orgNames={};orgList.forEach(o=>orgNames[o.id]=o.name);
+  const tplNames={};tpls.forEach(tp=>tplNames[tp.id]=tp.name);
+  const acts=[];
+  if(tpls.length&&orgList.length)acts.push({label:t('Send questionnaire'),icon:'inbox',primary:true,onClick:async()=>{
+    const f=await ask(t('Send questionnaire'),null,t('Send'),[
+      {name:'tplId',label:t('Template'),type:'select',options:tpls.map(tp=>[tp.id,tp.name])},
+      {name:'orgId',label:t('Client'),type:'select',options:orgList.map(o=>[o.id,o.name])},
+    ]);
+    if(!f)return;
+    const rr=await post('/api/portal/forms',{orgId:+f.orgId,tplId:+f.tplId});
+    if(!rr.success){err(rr.message||t('Error'));return;}
+    ok(rr.data&&rr.data.existing?t('Already open for this client.'):t('Sent.'));
+    vForms();
+  }});
+  if(ME_ADMIN)acts.push({label:t('New template'),icon:'plus',primary:acts.length===0,onClick:async()=>{
     const f=await ask(t('New form template'),null,t('Create'),[
       {name:'name',label:t('Name'),required:true},
       {name:'fields',label:t('Fields (one per line: key|label|type|required)',),type:'textarea',required:true},
@@ -1308,21 +1343,24 @@ async function vForms(){
     });
     const rr=await post('/api/portal/form-templates',{name:f.name,fields});
     rr.success?ok(t('Created.')):err(rr.message||t('Error'));if(rr.success)vForms();
-  }}]);
-  const tr=await get('/api/portal/form-templates');
-  const tpls=(tr.data&&tr.data.templates)||[];
+  }});
+  pa(acts);
   body.appendChild(listHead(t('Templates'),tpls.length));
   if(!tpls.length)body.appendChild(h('<p class="kzc-muted">'+esc(t('No templates.'))+'</p>'));
   tpls.forEach(tp=>{
     const trow=devRow(tp.name);
     devAct(trow,h('<span class="kzc-muted">'+esc((tp.fields||[]).length)+' '+esc(t('fields'))+'</span>'));
+    const det=tplPreview(tp);det.id='kzc-tplpv-'+(+tp.id);det.hidden=true;
+    const pv=btn(t('Preview'),null,{sm:true});
+    pv.setAttribute('aria-expanded','false');pv.setAttribute('aria-controls',det.id);
+    pv.addEventListener('click',()=>{
+      det.hidden=!det.hidden;
+      pv.setAttribute('aria-expanded',String(!det.hidden));
+    });
+    devAct(trow,pv);
     body.appendChild(trow);
+    body.appendChild(det);
   });
-  const fr=await get('/api/portal/forms');
-  const forms=(fr.data&&fr.data.forms)||[];
-  const orgs=await get('/api/portal/orgs');
-  const orgNames={};(orgs.data&&orgs.data.orgs||[]).forEach(o=>orgNames[o.id]=o.name);
-  const tplNames={};tpls.forEach(tp=>tplNames[tp.id]=tp.name);
   body.appendChild(listHead(t('Sent'),forms.length));
   if(!forms.length){body.appendChild(empty('clipboard-check',t('No forms sent yet.'),t('Send a template to a client from their detail page.')));}
   else{
@@ -1332,6 +1370,7 @@ async function vForms(){
     tw.querySelectorAll('.kzc-table-actions').forEach(act=>{
       const f=forms[+act.dataset.i];
       act.appendChild(btn(t('Answers'),()=>openForm(f.id),{variant:'primary',sm:true}));
+      if(f.state==='open')act.appendChild(btn(t('Remind'),async()=>{const rr=await post('/api/portal/forms/'+f.id+'/remind');rr.success?ok(t('Reminder sent.')):err(rr.message||t('Error'));},{sm:true}));
       if(f.state==='submitted')act.appendChild(btn(t('Reopen'),async()=>{await post('/api/portal/forms/'+f.id+'/reopen');vForms();},{sm:true}));
       const csv=h('<a class="kzc-btn kzc-btn--sm"></a>').firstElementChild;csv.textContent='CSV';csv.href=base+'/api/portal/forms/'+f.id+'/export.csv';act.appendChild(csv);
     });

@@ -1188,10 +1188,30 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	{
 		$orgId = $this->strictId($this->request->getParam('orgId')) ?? 0;
 		$this->org($orgId);
-		$f = $this->formService->instantiate($orgId,
+		$res = $this->formService->instantiate($orgId,
 			$this->strictId($this->request->getParam('tplId')) ?? 0,
 			$this->strictId($this->request->getParam('reqItemId')));
-		return $this->ok(['form' => ['id' => (int)$f->getId()]], 201);
+		// notify only a genuinely new send — a deduped resend must not re-mail
+		if ($res['created']) {
+			$this->notify->clientMail($orgId, 'form');
+		}
+		return $this->ok(['form' => ['id' => (int)$res['form']->getId()], 'existing' => !$res['created']],
+			$res['created'] ? 201 : 200);
+	}
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function remindForm(int $id): JSONResponse
+	{
+		$f = $this->forms->find($id);
+		if ($f === null) {
+			throw new NotFoundException();
+		}
+		$this->org((int)$f->getOrgId());
+		if ($f->getState() !== 'open') {
+			throw new ApiException(409, 'FORM_NOT_OPEN', 'form is not open');
+		}
+		$this->notify->clientMail((int)$f->getOrgId(), 'form');
+		return $this->ok(['reminded' => true]);
 	}
 
 	#[NoAdminRequired] #[NoCSRFRequired]
