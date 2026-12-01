@@ -966,3 +966,8 @@ dialog .kzc-row:active,
 .kzc-app .kzc-settings-nav__link:focus-visible{outline:3px solid color-mix(in srgb,var(--color-primary-element,#0082c9) 60%,transparent);outline-offset:2px;}
 .kzc-app .kzc-settings-nav__link.is-active,
 .kzc-app .kzc-settings-nav__link[aria-current="page"]{border-color:var(--color-primary-element,#0082c9);background:var(--kzc-tint-info,color-mix(in srgb,var(--color-primary-element,#0082c9) 10%,var(--color-main-background,#fff)));font-weight:700;}
+
+/* Multi-section views (e.g. questionnaires): direct listHead children of the
+ * body are section headers — subsequent sections need a clear top gap, the
+ * head itself only carries bottom margin. */
+#kzc-body > .kzc-list-head:not(:first-child){margin-top:var(--kzc-space-6,32px);}
