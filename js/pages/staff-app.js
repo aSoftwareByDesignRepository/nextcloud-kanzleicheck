@@ -222,6 +222,22 @@ function chrome(active,title,lead,iconName){
     if(!lp&&pt){lp=h('<p class="kzc-page-header__lead"></p>').firstElementChild;pt.closest('.kzc-page-header__text').appendChild(lp);}
     if(lp)lp.textContent=lead;
   }else if(lp)lp.remove();
+  /* scope strip (Role · Timezone) belongs to the overview dashboard only —
+   * server renders it just for that view; mirror the same rule on SPA nav. */
+  const ss=document.querySelector('.kzc-scope-strip');
+  if(active!=='overview'){if(ss)ss.style.display='none';}
+  else if(ss)ss.style.display='';
+  else{
+    const head=document.querySelector('.kzc-page-header');
+    const tz=document.getElementById('app-content')?.dataset.kzcTimezone||'';
+    if(head){
+      const strip=h('<div class="kzc-scope-strip"><span class="kzc-scope-strip__label">'+esc(t('Role'))+'</span><span class="kzc-badge kzc-badge--neutral kzc-scope-strip__badge"></span><span class="kzc-scope-strip__sep" aria-hidden="true">·</span><span class="kzc-scope-strip__label">'+esc(t('Timezone'))+'</span><span class="kzc-scope-strip__value"></span></div>').firstElementChild;
+      strip.setAttribute('aria-label',t('Active session context'));
+      strip.querySelector('.kzc-scope-strip__badge').textContent=ME_ADMIN?t('App admin'):t('Staff');
+      strip.querySelector('.kzc-scope-strip__value').textContent=tz;
+      head.appendChild(strip);
+    }
+  }
   markNav(active);
   pa([]); // clear page-header actions — each view mounts its own
   el.innerHTML='<div id="kzc-live" role="status" aria-live="polite" class="kzc-status"></div><div id="kzc-body"><p class="kzc-muted" id="kzc-loading" role="status"></p></div>';
