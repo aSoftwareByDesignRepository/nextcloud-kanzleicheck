@@ -78,7 +78,10 @@ class UploadMapper extends QBMapper
 		return $this->findByStates([$state], $limit, $orgId);
 	}
 
-	/** @param string[] $states */
+	/**
+	 * @param string[] $states
+	 * @return list<Upload>
+	 */
 	public function findByStates(array $states, int $limit = 200, ?int $orgId = null): array
 	{
 		$qb = $this->db->getQueryBuilder();
@@ -89,7 +92,7 @@ class UploadMapper extends QBMapper
 		if ($orgId !== null) {
 			$qb->andWhere($qb->expr()->eq('org_id', $qb->createNamedParameter($orgId)));
 		}
-		return $this->findEntities($qb);
+		return array_values($this->findEntities($qb));
 	}
 
 	/** Duplicate detection: same org + hash within the trailing window. */

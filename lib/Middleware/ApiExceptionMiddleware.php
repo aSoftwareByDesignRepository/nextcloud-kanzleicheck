@@ -82,7 +82,11 @@ class ApiExceptionMiddleware extends Middleware
 		}
 		if ($exception instanceof ApiException) {
 			// Throws carry catalog msgids — re-translate against the request locale.
-			$r = self::fail($exception->getStatus(), $exception->getErrorCode(), $l->t($exception->getMessage()), $exception->getFields());
+			$msgid = $exception->getMessage();
+			if ($msgid === '') {
+				$msgid = 'Something went wrong.';
+			}
+			$r = self::fail($exception->getStatus(), $exception->getErrorCode(), $l->t($msgid), $exception->getFields());
 			if ($exception->getRetryAfter() !== null) {
 				$r->addHeader('Retry-After', (string)$exception->getRetryAfter());
 			}
