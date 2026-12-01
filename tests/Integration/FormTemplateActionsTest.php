@@ -7,11 +7,11 @@ namespace OCA\KanzleiCheck\Tests\Integration;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Template row actions on the live instance: PUT/DELETE
+ * Template editing on the live instance: PUT
  * /api/portal/form-templates/{id} — name always editable, field schema
  * frozen once a sent form references the template (409 TEMPLATE_IN_USE,
- * identical re-send stays a no-op), delete refused while in use, uniform
- * 404s for unknown ids, sentCount in the list payload.
+ * identical re-send stays a no-op), uniform 404s for unknown ids,
+ * sentCount in the list payload.
  * Requires the dev stack + NC_ADMIN_* creds in tests/e2e/.env.
  */
 final class FormTemplateActionsTest extends TestCase
@@ -22,7 +22,6 @@ final class FormTemplateActionsTest extends TestCase
 	private static int $orgId = 0;
 	private static int $identityId = 0;
 	private static int $tplId = 0;
-	private static int $tplId2 = 0;
 	private static int $formId = 0;
 
 	public static function setUpBeforeClass(): void
@@ -100,10 +99,8 @@ final class FormTemplateActionsTest extends TestCase
 			self::db("DELETE FROM oc_kzc_form_ans WHERE form_id=" . self::$formId . ";");
 			self::db("DELETE FROM oc_kzc_form WHERE id=" . self::$formId . ";");
 		}
-		foreach ([self::$tplId, self::$tplId2] as $id) {
-			if ($id > 0) {
-				self::db("DELETE FROM oc_kzc_form_tpl WHERE id={$id};");
-			}
+		if (self::$tplId > 0) {
+			self::db("DELETE FROM oc_kzc_form_tpl WHERE id=" . self::$tplId . ";");
 		}
 		if (self::$orgId > 0) {
 			self::db("DELETE FROM oc_kzc_member WHERE org_id=" . self::$orgId . ";");
@@ -218,36 +215,9 @@ INSERT INTO oc_kzc_form_tpl (name,fields_json,created_by,created_at) VALUES ('FT
 	}
 
 	/** @depends testUpdateIdenticalFieldsWhileUsedIsNoOp */
-	public function testDeleteUsedTemplateConflicts(): void
-	{
-		$this->need();
-		$r = self::http('DELETE', '/apps/kanzleicheck/api/portal/form-templates/' . self::$tplId);
-		$this->assertSame(409, $r['status'], $r['raw']);
-		$this->assertSame('TEMPLATE_IN_USE', $r['json']['error'] ?? '');
-		$this->assertNotNull(self::templateRow(self::$tplId), 'template must survive a refused delete');
-	}
-
-	/** @depends testDeleteUsedTemplateConflicts */
 	public function testUnknownIdsAreUniform404(): void
 	{
 		$this->need();
 		$this->assertSame(404, self::http('PUT', '/apps/kanzleicheck/api/portal/form-templates/99999999', ['name' => 'x'])['status']);
-		$this->assertSame(404, self::http('DELETE', '/apps/kanzleicheck/api/portal/form-templates/99999999')['status']);
-	}
-
-	/** @depends testUnknownIdsAreUniform404 */
-	public function testDeleteUnusedTemplateSucceeds(): void
-	{
-		$this->need();
-		$c = self::http('POST', '/apps/kanzleicheck/api/portal/form-templates', [
-			'name' => 'FTPL Ephemeral',
-			'fields' => [['key' => 'k', 'type' => 'short_text', 'label' => 'K']],
-		]);
-		$this->assertSame(201, $c['status'], $c['raw']);
-		self::$tplId2 = (int)($c['json']['data']['template']['id'] ?? 0);
-		$this->assertGreaterThan(0, self::$tplId2);
-		$r = self::http('DELETE', '/apps/kanzleicheck/api/portal/form-templates/' . self::$tplId2);
-		$this->assertSame(204, $r['status'], $r['raw']);
-		$this->assertNull(self::templateRow(self::$tplId2), 'deleted template must leave the list');
 	}
 }

@@ -119,23 +119,9 @@ class FormService
 		return $tpl;
 	}
 
-	/** Delete a template — refused while any sent form references it: the
-	 *  Sent list and portal todo render the template name forever.
-	 *  @throws NotFoundException unknown template
-	 *  @throws ApiException 409 TEMPLATE_IN_USE when forms exist */
-	public function deleteTemplate(int $tplId): void
-	{
-		$tpl = $this->tpls->find($tplId);
-		if ($tpl === null) {
-			throw new NotFoundException();
-		}
-		if ($this->forms->countByTplId($tplId) > 0) {
-			throw new ApiException(409, 'TEMPLATE_IN_USE', 'A template that was sent cannot be deleted.');
-		}
-		$this->tpls->delete($tpl);
-	}
-
-	/** Template names keyed by id for the given ids — batch lookup for
+	/* Templates are never deletable through the product (decision 20261202):
+	 * the schema is the rendering contract for every historic submission —
+	 * answers review and CSV export read it live. */	/** Template names keyed by id for the given ids — batch lookup for
 	 *  list/todo rendering (one query instead of one per form). Missing
 	 *  templates simply have no entry.
 	 *  @param list<int> $ids @return array<int,string> */

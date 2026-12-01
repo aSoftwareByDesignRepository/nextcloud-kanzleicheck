@@ -1177,13 +1177,6 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		return $this->ok(['template' => ['id' => (int)$t->getId()]]);
 	}
 
-	#[NoAdminRequired] #[NoCSRFRequired]
-	public function deleteFormTemplate(int $id): JSONResponse
-	{
-		$this->requireAdmin();
-		$this->formService->deleteTemplate($id);
-		return new JSONResponse(null, 204);
-	}
 
 	#[NoAdminRequired] #[NoCSRFRequired]
 	public function forms(): JSONResponse

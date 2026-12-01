@@ -64,7 +64,6 @@ return [
 		['name' => 'staffApi#formTemplates', 'url' => '/api/portal/form-templates', 'verb' => 'GET'],
 		['name' => 'staffApi#createFormTemplate', 'url' => '/api/portal/form-templates', 'verb' => 'POST'],
 		['name' => 'staffApi#updateFormTemplate', 'url' => '/api/portal/form-templates/{id}', 'verb' => 'PUT', 'requirements' => ['id' => '\d+']],
-		['name' => 'staffApi#deleteFormTemplate', 'url' => '/api/portal/form-templates/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+']],
 		['name' => 'staffApi#forms', 'url' => '/api/portal/forms', 'verb' => 'GET'],
 		['name' => 'staffApi#sendForm', 'url' => '/api/portal/forms', 'verb' => 'POST'],
 		['name' => 'staffApi#formDetail', 'url' => '/api/portal/forms/{id}', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],

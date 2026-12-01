@@ -202,7 +202,7 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(rows).toHaveCount(Math.min(50, Math.max(0, total - 50)));
 	});
 
-	test('staff: template row actions — contextual send, locked edit, duplicate, delete guard', async ({ page, request }) => {
+	test('staff: template row actions — contextual send, locked edit, duplicate — no delete anywhere', async ({ page, request }) => {
 		test.skip(!authed, 'no creds');
 		const errors = [];
 		page.on('pageerror', (e) => errors.push(String(e)));
@@ -229,11 +229,13 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		const sendBtn = trow.locator('button[aria-label="Send questionnaire"], button[aria-label="Fragebogen senden"]');
 		const editBtn = trow.locator('button[aria-label="Edit"], button[aria-label="Bearbeiten"]');
 		const dupBtn = trow.locator('button[aria-label="Duplicate"], button[aria-label="Duplizieren"]');
-		const delBtn = trow.locator('button[aria-label="Delete"], button[aria-label="Löschen"]');
 		await expect(sendBtn).toBeVisible();
 		await expect(editBtn).toBeVisible();
 		await expect(dupBtn).toBeVisible();
-		await expect(delBtn).toBeVisible();
+		// no delete anywhere — templates are never deletable (decision 20261202)
+		await expect(trow.locator('button[aria-label="Delete"], button[aria-label="Löschen"]')).toHaveCount(0);
+		// send is the primary (blue) row action
+		await expect(sendBtn).toHaveClass(/kzc-btn--primary/);
 
 		// Contextual Send — the dialog offers only the client picker (the
 		// template is implied by the row), then dedupes to the open form.
@@ -260,7 +262,7 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await dlg.locator('button[value=""]').first().click(); // cancel, no mutation
 
 		// Duplicate — prefilled "<name> (copy)"; submitting creates a fresh
-		// template row, unused, so its own delete stays enabled.
+		// template row (the DB teardown sweeps it by name prefix).
 		await dupBtn.click();
 		dlg = page.locator('dialog.kzc-dialog');
 		const dupName = await dlg.locator('#fd-name').inputValue();
@@ -270,21 +272,6 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		expect((await createResp).status()).toBe(201);
 		const dupRow = page.locator('.kzc-dev', { has: page.locator('.kzc-tpl-toggle', { hasText: dupName }) });
 		await expect(dupRow).toBeVisible({ timeout: 15000 });
-
-		// Delete guard — the in-use fixture's trash is disabled and the wrapper
-		// tooltip explains why (disabled buttons show no tooltip in Firefox).
-		await expect(delBtn).toBeDisabled();
-		await expect(delBtn.locator('xpath=..')).toHaveAttribute('title', /In use|In Verwendung/);
-		// …while the duplicated (unused) template deletes through the UI:
-		const dupDel = dupRow.locator('button[aria-label="Delete"], button[aria-label="Löschen"]');
-		await expect(dupDel).toBeEnabled();
-		await dupDel.click();
-		const cdlg = page.locator('dialog.kzc-dialog');
-		await expect(cdlg).toBeVisible();
-		const delResp = page.waitForResponse((r) => r.url().includes('/api/portal/form-templates/') && r.request().method() === 'DELETE');
-		await cdlg.locator('button[value="ok"]').click();
-		expect((await delResp).status()).toBe(204);
-		await expect(dupRow).toHaveCount(0, { timeout: 15000 });
 
 		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
 	});

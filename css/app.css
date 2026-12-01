@@ -822,12 +822,6 @@ dialog .kzc-icon-btn > svg,
 	opacity: .5;
 	cursor: not-allowed;
 }
-/* Wrapper that carries the reason-tooltip for a disabled icon button
- * (disabled elements swallow pointer events — Firefox shows no title). */
-.kzc-app .kzc-tip {
-	display: inline-flex;
-	cursor: not-allowed;
-}
 
 /* Flat rows (member/dev lists inside .kzc-list containers) — divider list, block div. */
 .kzc-dev{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--kzc-space-2,8px);padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);border:0;border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));border-radius:0;background:transparent;}

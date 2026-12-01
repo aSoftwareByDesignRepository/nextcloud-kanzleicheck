@@ -17,11 +17,10 @@ use OCP\IDBConnection;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Template edit/delete guards: the name is always editable, the field
- * schema freezes the moment a sent form references the template
- * (answers + CSV exports bind the original keys), and delete is refused
- * while in use — uniform 404 for unknown ids, 409 TEMPLATE_IN_USE for
- * schema changes / deletion on a referenced template.
+ * Template edit guards: the name is always editable, the field schema
+ * freezes the moment a sent form references the template (answers + CSV
+ * exports bind the original keys) — uniform 404 for unknown ids, 409
+ * TEMPLATE_IN_USE for schema changes on a referenced template.
  */
 class FormTemplateActionsTest extends TestCase
 {
@@ -155,34 +154,4 @@ class FormTemplateActionsTest extends TestCase
 		$this->svc->updateTemplate(5, 'x', [['key' => 'a', 'type' => 'short_text', 'label' => 'a'], ['key' => 'a', 'type' => 'short_text', 'label' => 'b']]);
 	}
 
-	public function testDeleteUnknownTemplateIs404(): void
-	{
-		$this->tpls->method('find')->with(99)->willReturn(null);
-		$this->tpls->expects($this->never())->method('delete');
-		$this->expectException(NotFoundException::class);
-		$this->svc->deleteTemplate(99);
-	}
-
-	public function testDeleteUnusedTemplateDeletes(): void
-	{
-		$tpl = $this->tpl(5);
-		$this->tpls->method('find')->willReturn($tpl);
-		$this->forms->method('countByTplId')->with(5)->willReturn(0);
-		$this->tpls->expects($this->once())->method('delete')->with($tpl);
-		$this->svc->deleteTemplate(5);
-	}
-
-	public function testDeleteUsedTemplateConflicts(): void
-	{
-		$this->tpls->method('find')->willReturn($this->tpl(5));
-		$this->forms->method('countByTplId')->with(5)->willReturn(3);
-		$this->tpls->expects($this->never())->method('delete');
-		try {
-			$this->svc->deleteTemplate(5);
-			$this->fail('expected TEMPLATE_IN_USE');
-		} catch (ApiException $e) {
-			$this->assertSame(409, $e->getStatus());
-			$this->assertSame('TEMPLATE_IN_USE', $e->getErrorCode());
-		}
-	}
 }

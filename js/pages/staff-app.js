@@ -1392,10 +1392,10 @@ async function vForms(){
       trow.classList.toggle('kzc-dev--open',!det.hidden);
     });
     trow.querySelector('.kzc-dev__label').appendChild(tg);
-    /* Row actions (same icon-button language as the Sent table): Send for
-     * all staff; Edit/Duplicate/Delete for admins like 'New template'.
-     * sentCount>0 = the schema is frozen — fields lock in Edit and Delete
-     * disables, because answers/exports bind the original field keys. */
+    /* Row actions (same icon-button language as the Sent table): Send is the
+     * primary verb for all staff; Edit/Duplicate for admins. No delete —
+     * the template is the rendering schema for every historic submission,
+     * so deletion never solves a real problem (decision 20261202). */
     const tacts=trow.querySelector('.kzc-actions');
     const used=(tp.sentCount||0)>0;
     if(orgList.length)tacts.appendChild(btn(t('Send questionnaire'),async()=>{
@@ -1407,7 +1407,7 @@ async function vForms(){
       if(!rr.success){err(rr.message||t('Error'));return;}
       ok(rr.data&&rr.data.existing?t('Already open for this client.'):t('Sent.'));
       vForms();
-    },{sm:true,icon:'send',iconOnly:true}));
+    },{sm:true,icon:'send',iconOnly:true,variant:'primary'}));
     if(ME_ADMIN){
       tacts.appendChild(btn(t('Edit'),async()=>{
         const f=await ask(t('Edit template'),null,t('Save'),[
@@ -1429,17 +1429,6 @@ async function vForms(){
         const rr=await post('/api/portal/form-templates',{name:f.name,fields:mergeAttrs(parseFieldLines(f.fields),tp.fields)});
         rr.success?ok(t('Created.')):err(rr.message||t('Error'));if(rr.success)vForms();
       },{sm:true,icon:'copy',iconOnly:true}));
-      const delBtn=btn(t('Delete'),async()=>{
-        if(!(await confirmDlg(t('Delete template'),tp.name+' — '+t('This cannot be undone.'))))return;
-        const rr=await del('/api/portal/form-templates/'+tp.id);
-        rr.success?ok(t('Deleted.')):err(rr.message||t('Error'));if(rr.success)vForms();
-      },{sm:true,icon:'trash',iconOnly:true,variant:'danger',title:t('Delete')});
-      // Disabled buttons swallow pointer events (Firefox never shows their
-      // title) — the explanatory tooltip rides on a wrapper span instead.
-      if(used){delBtn.disabled=true;
-        const w=h('<span class="kzc-tip"></span>').firstElementChild;
-        w.title=t('In use — cannot be deleted.');w.appendChild(delBtn);tacts.appendChild(w);}
-      else tacts.appendChild(delBtn);
     }
     body.appendChild(trow);
     body.appendChild(det);
