@@ -127,8 +127,8 @@ test.describe('craft web', () => {
 		await page.locator('#kzc-staff-view #kzc-body').waitFor({ state: 'visible', timeout: 20000 });
 		await page.locator('#app-navigation .kzc-nav__link[href*="view=requests"]').click();
 		await page.locator('#kzc-mine').waitFor({ state: 'visible', timeout: 20000 });
-		// fragment-crash regression: .kzc-list only exists if vRequests ran to completion
-		await page.locator('#kzc-body .kzc-list').waitFor({ state: 'attached', timeout: 15000 });
+		// fragment-crash regression: the grouped table only exists if vRequests ran to completion
+		await page.locator('#kzc-body .kzc-table-wrap').waitFor({ state: 'attached', timeout: 15000 });
 		await page.locator('.kzc-btn--primary').first().click();
 		await page.locator('dialog.kzc-dialog[open]').waitFor({ state: 'visible', timeout: 10000 });
 		await shot(page, 'kzc-staff-requests-dialog-light-1280');
@@ -142,11 +142,14 @@ test.describe('craft web', () => {
 		await page.locator('#app-navigation .kzc-nav__link[href*="view=requests"]').click();
 		const mine = page.locator('#kzc-mine');
 		await mine.waitFor({ state: 'visible', timeout: 20000 });
-		await page.locator('#kzc-body .kzc-list').waitFor({ state: 'attached', timeout: 15000 });
+		await page.locator('#kzc-body .kzc-table-wrap').waitFor({ state: 'attached', timeout: 15000 });
+		const refetch = page.waitForResponse((r) => r.url().includes('/api/portal/requests') && r.url().includes('mine='), { timeout: 15000 });
 		await mine.check();
-		// toggle must complete a re-render — the list container is re-appended
-		await page.locator('#kzc-body .kzc-list').waitFor({ state: 'attached', timeout: 15000 });
-		await page.waitForTimeout(600);
+		// toggle must complete a real refetch — proven by the wire, not a sleep.
+		// Outcome is a table or an empty state; chrome() rebuilds #kzc-body so
+		// the match can only be the fresh render, never the stale node.
+		await refetch;
+		await page.locator('#kzc-body .kzc-table-wrap, #kzc-body .kzc-empty-state').first().waitFor({ state: 'attached', timeout: 15000 });
 		await shot(page, 'kzc-staff-requests-filter-light-1280');
 	});
 	test('staff inbox list renders 1280', async ({ page }) => {

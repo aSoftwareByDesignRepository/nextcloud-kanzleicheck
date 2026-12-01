@@ -10,6 +10,13 @@ use OCA\KanzleiCheck\Tests\Support\UpgradeBackupStateGuard;
 use OCP\IDBConnection;
 use Test\TestCase;
 
+// Standalone phpunit (app vendor autoload, no NC server): Test\TestCase does
+// not exist and the class declaration itself would fatal the whole suite —
+// alias it to PHPUnit's TestCase so the file loads, then setUp skips cleanly.
+if (!class_exists(\Test\TestCase::class)) {
+	class_alias(\PHPUnit\Framework\TestCase::class, \Test\TestCase::class);
+}
+
 final class UpgradeBackupIntegrationTest extends TestCase
 {
 	private UpgradeBackupService $backupService;
@@ -18,6 +25,9 @@ final class UpgradeBackupIntegrationTest extends TestCase
 
 	protected function setUp(): void
 	{
+		if (!class_exists(\OC\Server::class)) {
+			self::markTestSkipped('Requires the Nextcloud server test environment (Test\TestCase + \OCP\Server).');
+		}
 		parent::setUp();
 		// createSnapshot() writes a real snapshot under appdata and updates the
 		// upgrade_backup_last_snapshot_id registry — record the baseline first so

@@ -138,8 +138,12 @@ class IntakeMailService
 		$from = strtolower((string)($headers->from[0]->mailbox ?? '') . '@' . ($headers->from[0]->host ?? ''));
 		$senderHash = hash('sha256', $from);
 		if (!$this->isMemberSender($orgId, $from)) {
-			// non-member: hold for staff review, attachments quarantined
-			$hold = $this->intake->hold($orgId, $msgHash, $senderHash);
+			// non-member: hold for staff review, attachments quarantined —
+			// sender/subject/body persist on the row so the review page shows
+			// the actual evidence (bounded in IntakeService::hold()).
+			$subject = self::headerText($headers->subject ?? null);
+			$body = $this->extractBody($conn, $uid);
+			$hold = $this->intake->hold($orgId, $msgHash, $senderHash, $from !== '@' ? $from : null, $subject, $body !== '' ? $body : null);
 			if ($hold !== null) {
 				foreach ($this->extractParts($conn, $uid, $maxAttachmentBytes) as [$name, $tmp]) {
 					$this->holdService->bufferFile((int)$hold->getId(), $name, $tmp);
@@ -153,7 +157,7 @@ class IntakeMailService
 		$stored = $this->storeAttachments($conn, $uid, $orgId, 'intake:' . $from, $maxAttachmentBytes, $stats);
 		$body = $this->extractBody($conn, $uid);
 		if ($body !== '') {
-			$this->chat->post($orgId, 'intake:' . $senderHash, 'client', mb_substr($body, 0, ChatService::MAX_BODY), 'imap-' . $msgHash, null);
+			$this->chat->post($orgId, 'intake:' . $senderHash, 'client', mb_substr($body, 0, ChatService::MAX_BODY), IntakeService::chatDedupeKey($msgHash), null);
 		}
 		$stats['stored'] += $stored;
 	}
@@ -222,6 +226,22 @@ class IntakeMailService
 			@unlink($tmp);
 		}
 		return $stored;
+	}
+
+	/**
+	 * MIME encoded-word decode for header fields (subject). imap_headerinfo
+	 * returns encoded words verbatim ('=?UTF-8?B?...?=') — undecoded they
+	 * render as garbage on the review page. Transport-independent and
+	 * unit-testable without ext-imap (mbstring only).
+	 */
+	public static function headerText(?string $raw): ?string
+	{
+		if ($raw === null || trim($raw) === '') {
+			return null;
+		}
+		$decoded = @mb_decode_mimeheader($raw);
+		$decoded = trim(is_string($decoded) ? $decoded : $raw);
+		return $decoded === '' ? null : $decoded;
 	}
 
 	private function partFilename(object $part): ?string

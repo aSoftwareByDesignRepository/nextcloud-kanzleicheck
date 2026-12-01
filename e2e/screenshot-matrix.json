@@ -62,7 +62,7 @@
       "states": [
         "populated"
       ],
-      "readySelector": "#kzc-body .kzc-list .kzc-card"
+      "readySelector": "#kzc-body .kzc-table-wrap"
     },
     {
       "id": "staff-orgs",

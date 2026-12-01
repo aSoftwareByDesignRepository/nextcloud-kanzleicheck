@@ -75,9 +75,15 @@ class UploadMapper extends QBMapper
 	/** @return list<Upload> upload queue across orgs (staff inbox) */
 	public function findByState(string $state, int $limit = 200, ?int $orgId = null): array
 	{
+		return $this->findByStates([$state], $limit, $orgId);
+	}
+
+	/** @param string[] $states */
+	public function findByStates(array $states, int $limit = 200, ?int $orgId = null): array
+	{
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->getTableName())
-			->where($qb->expr()->eq('state', $qb->createNamedParameter($state)))
+			->where($qb->expr()->in('state', $qb->createNamedParameter($states, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_STR_ARRAY)))
 			->orderBy('id', 'DESC')
 			->setMaxResults(max(1, min(500, $limit)));
 		if ($orgId !== null) {

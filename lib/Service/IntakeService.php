@@ -101,7 +101,26 @@ class IntakeService
 		return null;
 	}
 
-	public function hold(int $orgId, string $msgHash, string $senderHash): ?IntakeHold
+	/**
+	 * Chat dedupe key for mail-originated posts (member intake bodies and
+	 * accepted hold bodies share one namespace). ChatService requires
+	 * /^[0-9a-fA-F-]{36}$/ on a varchar(36) — an sha256 prefix satisfies both.
+	 * 'imap-' . $msgHash was 69 chars with non-hex letters and was rejected
+	 * with VALIDATION_FAILED on every post — member mail bodies were
+	 * silently dropped until this key was introduced.
+	 */
+	public static function chatDedupeKey(string $msgHash): string
+	{
+		return substr($msgHash, 0, 36);
+	}
+
+	/**
+	 * Quarantine one inbound mail. sender/subject/body are attacker-controlled
+	 * review metadata — bounded here (strict-mode safe) and rendered escaped
+	 * only. Nullable: older rows and partial headers stay null → the UI falls
+	 * back to "unknown sender / no subject".
+	 */
+	public function hold(int $orgId, string $msgHash, string $senderHash, ?string $sender = null, ?string $subject = null, ?string $body = null): ?IntakeHold
 	{
 		if ($this->holds->existsByMsgHash($msgHash)) {
 			return null;
@@ -110,6 +129,9 @@ class IntakeService
 		$h->setOrgId($orgId);
 		$h->setMsgHash($msgHash);
 		$h->setSenderHash($senderHash);
+		$h->setSender($sender === null ? null : mb_substr(trim($sender), 0, 320));
+		$h->setSubject($subject === null ? null : mb_substr(trim($subject), 0, 500));
+		$h->setBody($body === null ? null : mb_substr(trim($body), 0, ChatService::MAX_BODY));
 		$h->setReceivedAt(new \DateTimeImmutable());
 		$h->setState('held');
 		return $this->holds->insert($h);

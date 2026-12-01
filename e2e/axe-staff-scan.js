@@ -6,7 +6,7 @@ const { AxeBuilder } = require('@axe-core/playwright');
 const { login, hasCreds, creds } = require('../tests/e2e/helpers/auth.js');
 
 const APP = 'http://127.0.0.1:8081/index.php/apps/kanzleicheck';
-const VIEWS = [null, 'board', 'requests', 'orgs', 'uploads', 'settings'];
+const VIEWS = [null, 'board', 'requests', 'orgs', 'uploads', 'holds', 'settings'];
 const VIEWS_VP = [
   ['mobile', { width: 375, height: 812 }],
   ['tablet', { width: 768, height: 1024 }],

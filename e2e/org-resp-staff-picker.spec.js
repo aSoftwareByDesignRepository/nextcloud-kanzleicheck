@@ -67,18 +67,19 @@ test('resp-staff picker — save persists, escape/cancel write nothing',async({p
     let staffUid=null;
     for(const q of ['atlas','e2e','staff','a']){
       const sj=await (await page.request.get(APP+'/api/portal/users/search?q='+q)).json();
-      const hit=(sj.data&&sj.data.users||[]).find(u=>u.staff===true);
+      const hit=(sj.data&&sj.data.users||[]).find(u=>u.staff===true&&!original.includes(String(u.uid)));
       if(hit){staffUid=hit.uid;break;}
     }
-    test.skip(!staffUid,'no staff user in directory');
+    test.skip(!staffUid,'no staff user outside the existing contacts in directory');
     dlg=await openDlg();
+    const chipsBefore=await dlg.locator('.kzc-chip').count(); // pre-existing contacts render as chips on open
     const search=dlg.locator('.kzc-picker input');
     await search.fill(staffUid);
     const hit=dlg.locator('.kzc-picker__results:not([hidden]) .kzc-picker__result').filter({hasText:staffUid}).first();
     await hit.waitFor({timeout:8000});
     const picked=await hit.textContent();
     await hit.click();
-    await expect(dlg.locator('.kzc-chip')).toHaveCount(1);
+    await expect(dlg.locator('.kzc-chip')).toHaveCount(chipsBefore+1);
     const putResp=page.waitForResponse(r=>r.url().includes('/api/portal/orgs/'+orgId+'/contacts')&&r.request().method()==='PUT');
     await dlg.locator('.kzc-dialog__actions .kzc-btn--primary').click();
     const resp=await putResp;

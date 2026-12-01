@@ -198,8 +198,15 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 		AssetRegistrar::register($opt['pageScript'] ?? 'staff-app');
 		Util::addHeader('link', [
 			'rel' => 'icon',
+			'type' => 'image/png',
+			'sizes' => '64x64',
+			'href' => $this->urlGenerator->imagePath(Application::APP_ID, 'favicon.png'),
+		]);
+		Util::addHeader('link', [
+			'rel' => 'icon',
 			'type' => 'image/svg+xml',
-			'href' => $this->urlGenerator->imagePath(Application::APP_ID, 'app-dark.svg'),
+			'sizes' => 'any',
+			'href' => $this->urlGenerator->imagePath(Application::APP_ID, 'favicon.svg'),
 		]);
 		foreach ($opt['styles'] ?? [] as $s) {
 			Util::addStyle(Application::APP_ID, $s);

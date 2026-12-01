@@ -23,6 +23,7 @@ const LOCALE_MUTATORS = ['e2e/l10n-sweep-rendered.spec.js', 'e2e/transfer-plural
 
 module.exports = defineConfig({
 	testDir: '.',
+	globalSetup: './tests/e2e/global-setup.js',
 	timeout: 60_000,
 	expect: { timeout: 10_000 },
 	use: {

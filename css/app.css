@@ -725,6 +725,20 @@ dialog .kzc-btn--primary:active,
 #app-content .kzc-card2__title:focus-visible{outline:2px solid var(--color-primary-element,#0082c9) !important;outline-offset:2px;}
 .kzc-cardmeta{display:flex;flex-wrap:wrap;gap:var(--kzc-space-2,8px);margin-top:var(--kzc-space-2,8px);align-items:center;}
 
+/* Mail-review holds (intake quarantine): one card per held mail carrying
+   the evidence staff need to decide — sender, subject, client, attachments
+   and the collapsible body. */
+.kzc-hold__sender{font-size:var(--kzc-fs-md,1rem);font-weight:600;min-width:0;overflow-wrap:anywhere;flex:1 1 14ch;}
+.kzc-hold__subject{font-weight:600;overflow-wrap:anywhere;}
+.kzc-hold__meta{font-size:var(--kzc-fs-sm,.875rem);margin-top:var(--kzc-space-1,4px);}
+.kzc-hold__files{list-style:none;margin:var(--kzc-space-2,8px) 0 0;padding:0;display:flex;flex-direction:column;gap:var(--kzc-space-1,4px);font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-hold__fname{font-weight:500;overflow-wrap:anywhere;}
+.kzc-hold__fsize{white-space:nowrap;}
+.kzc-hold__body{margin:var(--kzc-space-3,12px) 0;}
+.kzc-hold__bodytext{white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--kzc-fs-sm,.875rem);border-left:3px solid var(--color-border-dark);padding-left:var(--kzc-space-3,12px);margin:var(--kzc-space-2,8px) 0;}
+.kzc-hold .kzc-actions{margin-top:0;flex:0 0 auto;max-width:100%;margin-left:auto;justify-content:flex-end;}
+.kzc-hold .kzc-card2__head{align-items:center;flex-wrap:wrap;}
+
 /* Board drag & drop + per-card status select (TicketCheck parity). The
  * grip is the only drag source; negative margins keep the 44px touch
  * target tucked into the card corner without inflating the head. The
@@ -827,19 +841,76 @@ dialog .kzc-row:active,
    ("…, Unread messages: N") carry the same signal — weight is never the
    only indicator (WCAG 1.4.1 spirit). */
 .kzc-row--read .kzc-row__title,
-.kzc-row--read .kzc-row__sub{font-weight:400;}
+.kzc-row--read .kzc-row__sub,
+.kzc-row--off .kzc-row__title{font-weight:400;} /* clients with app disabled read quiet — badge still carries the state, so weight is not the only signal */
 .kzc-row--unread .kzc-row__title{font-weight:700;}
 .kzc-row--unread .kzc-row__sub{font-weight:600;color:var(--color-main-text);}
 
-/* Request cards + expandable item rows. */
-.kzc-req__titleline{display:flex;align-items:center;gap:var(--kzc-space-2,8px);flex-wrap:wrap;}
-.kzc-items-detail{margin-top:var(--kzc-space-2,8px);}
-.kzc-itemlist{display:flex;flex-direction:column;gap:0;margin-top:var(--kzc-space-3,12px);border-top:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 10%,transparent));}
-.kzc-itemrow{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--kzc-space-3,12px);padding:var(--kzc-space-3,12px);border:0;border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 10%,transparent));border-radius:0;background:transparent;}
-.kzc-itemrow__main{flex:1;min-width:0;}
-.kzc-itemfiles{display:flex;flex-wrap:wrap;gap:var(--kzc-space-2,8px);margin-top:var(--kzc-space-1,4px);}
+/* Requests grouped table — one tbody band per request, item rows beneath.
+   The head row is a tinted separator carrying request-level facts; item rows
+   align into the shared columns so states/actions scan top-to-bottom.
+   fixed layout: cells wrap internally instead of forcing max-content width —
+   the page pattern's min-width:max-content would otherwise clip Files at 1280. */
+#app-content.kzc-app .kzc-table-wrap .kzc-table--reqs{min-width:0;table-layout:fixed;}
+.kzc-table--reqs thead th:nth-child(2){width:120px;}
+.kzc-table--reqs thead th:nth-child(3){width:110px;}
+.kzc-table--reqs thead th:nth-child(4){width:150px;}
+.kzc-table--reqs thead th:last-child{width:190px;}
+.kzc-table--reqs .kzc-table-actions{flex-wrap:wrap;}
+/* Uploads queue — same fixed-layout recipe as reqs: the pack's
+   min-width:max-content pushed State/Actions past the wrap's right edge.
+   File+Client flex; From/Received/State/Actions take fixed hints. */
+#app-content.kzc-app .kzc-table-wrap .kzc-table--uploads{min-width:0;table-layout:fixed;}
+.kzc-table--uploads thead th:nth-child(3){width:150px;}
+.kzc-table--uploads thead th:nth-child(4){width:150px;}
+.kzc-table--uploads thead th:nth-child(5){width:110px;}
+.kzc-table--uploads thead th:last-child{width:220px;} /* secondary actions are icon-only; eye+Done+share must fit one row inside the cell padding */
+.kzc-table--uploads td{overflow-wrap:anywhere;} /* unbreakable file names wrap inside their cell instead of painting over Client */
+.kzc-upfile{font-weight:600;color:var(--color-main-text);text-decoration:none;}
+.kzc-upfile:hover,.kzc-upfile:focus-visible{text-decoration:underline;}
+.kzc-cell-meta{font-size:var(--kzc-fs-xs,.75rem);color:var(--color-text-maxcontrast);margin-top:2px;}
+/* The uploads queue is a triage surface — row actions ARE the workflow,
+   not secondary commands, so they stay always visible in a real column.
+   This opts the table out of the pack's desktop collapse: zero-width
+   sticky cell + absolutely-pinned actions revealed only on hover/focus. */
+@media (min-width:769px){
+	#app-content.kzc-app .kzc-table--uploads td.kzc-table-actions-col{position:static;width:auto;min-width:0;z-index:auto;padding:var(--kzc-space-2,8px);}
+	#app-content.kzc-app .kzc-table--uploads td.kzc-table-actions-col .kzc-table-actions{position:static;inset-inline-end:auto;top:auto;bottom:auto;overflow:visible;flex-wrap:nowrap;justify-content:flex-end;padding-inline:0;background:none;}
+}
+@media (min-width:769px) and (hover:hover){
+	#app-content.kzc-app .kzc-table--uploads td.kzc-table-actions-col .kzc-table-actions{opacity:1;pointer-events:auto;}
+}
+#app-content.kzc-app .kzc-table--reqs .kzc-req-group__head>th{padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);text-align:start;white-space:normal;background:color-mix(in srgb,var(--color-main-text) 5%,var(--color-main-background));border-top:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 10%,transparent));}
+.kzc-table--reqs .kzc-req-group:first-child .kzc-req-group__head>th{border-top:0;}
+.kzc-req-group__bar{display:flex;align-items:center;gap:var(--kzc-space-3,12px);flex-wrap:wrap;}
+.kzc-req-group__main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--kzc-space-1,4px);}
+.kzc-req-group__org{font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-req-group__titleline{display:flex;align-items:center;gap:var(--kzc-space-3,12px);flex-wrap:wrap;}
+.kzc-req-group__name{font-size:var(--kzc-fs-md,1rem);overflow-wrap:anywhere;}
+.kzc-req-group__badges{display:inline-flex;align-items:center;gap:var(--kzc-space-2,8px);flex-wrap:wrap;}
+.kzc-req-group__actions{align-self:center;flex:0 0 auto;display:flex;gap:var(--kzc-space-2,8px);}
+/* Top-level filter rows in #kzc-body breathe 24px before the list — the pack
+   zeroes .kzc-filter-grid margin, so scope the restore to direct children
+   only; grids nested inside cards keep the pack's margin:0. */
+#app-content.kzc-app #kzc-body > .kzc-filter-grid{margin:0 0 var(--kzc-space-5,24px);}
+/* Dynamic item rows (poll-style): input grows, remove stays 44px. */
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-itemlist{display:flex;flex-direction:column;gap:var(--kzc-space-2,8px);}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-itemlist__row{display:flex;align-items:center;gap:var(--kzc-space-2,8px);}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-itemlist__row .kzc-input{flex:1 1 auto;min-width:0;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-itemlist__remove{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:var(--kzc-touch,44px);height:var(--kzc-touch,44px);padding:0;border:0;border-radius:var(--kzc-radius-sm,6px);background:transparent;color:var(--kzc-muted,var(--color-text-maxcontrast));cursor:pointer;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-itemlist__remove:hover{background:var(--kzc-tint-info,color-mix(in srgb,var(--color-primary-element) 10%,transparent));color:var(--kzc-text,var(--color-main-text));}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-itemlist__remove:focus-visible{outline:var(--kzc-focus,3px solid var(--color-primary-element));outline-offset:2px;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-itemlist__remove--hidden{visibility:hidden;}
+.kzc-req-group__empty>td{color:var(--kzc-muted,var(--color-text-maxcontrast));text-align:start;}
+.kzc-req-item__meta{margin-top:var(--kzc-space-1,4px);font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-itemfiles{display:flex;flex-wrap:wrap;gap:var(--kzc-space-2,8px);}
 .kzc-file{font-size:var(--kzc-fs-sm,.875rem);}
-.kzc-itemact{display:flex;gap:var(--kzc-space-2,8px);flex:0 0 auto;}
+/* Mobile card mode (.kzc-table--cards ≤768px): the group band is a tr-card too;
+   keep it visually a header (tinted, tight) instead of a data card. */
+@media (max-width:768.98px){
+	.kzc-table--reqs .kzc-req-group__head{display:block;}
+	.kzc-table--reqs .kzc-req-group__head>th{display:block;padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);background:color-mix(in srgb,var(--color-main-text) 7%,var(--color-main-background));border-top:0;text-align:start;}
+}
 
 /* Initial-setup coach card (details/summary — collapsed state persists). */
 .kzc-coach__summary{cursor:pointer;padding:var(--kzc-space-5,24px);list-style:none;display:flex;align-items:center;gap:var(--kzc-space-2,8px);}

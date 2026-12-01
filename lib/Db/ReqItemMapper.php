@@ -58,6 +58,30 @@ class ReqItemMapper extends QBMapper
 		return $this->findEntities($qb);
 	}
 
+	/**
+	 * All items for the given requests, grouped: [req_id => list<ReqItem>]
+	 * ordered by position. Batch variant of findByReq — the staff list view
+	 * embeds items for every request, so per-request queries would be N+1.
+	 */
+	public function findByReqs(array $reqIds): array
+	{
+		if ($reqIds === []) {
+			return [];
+		}
+		$byReq = [];
+		// NC rejects >1000-expression IN lists for Oracle portability — chunk.
+		foreach (array_chunk(array_map('intval', $reqIds), 1000) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('*')->from($this->getTableName())
+				->where($qb->expr()->in('req_id', $qb->createNamedParameter($chunk, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT_ARRAY)))
+				->orderBy('req_id', 'ASC')->addOrderBy('position', 'ASC');
+			foreach ($this->findEntities($qb) as $item) {
+				$byReq[(int)$item->getReqId()][] = $item;
+			}
+		}
+		return $byReq;
+	}
+
 	/** @return list<ReqItem> ordered by position */
 	public function findByReq(int $reqId): array
 	{

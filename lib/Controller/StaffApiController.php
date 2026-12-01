@@ -31,6 +31,7 @@ use OCA\KanzleiCheck\Service\GdprService;
 use OCA\KanzleiCheck\Service\IdentityService;
 use OCA\KanzleiCheck\Service\ImportService;
 use OCA\KanzleiCheck\Service\IntegrationService;
+use OCA\KanzleiCheck\Service\IntakeHoldService;
 use OCA\KanzleiCheck\Service\IntakeService;
 use OCA\KanzleiCheck\Service\LicenseService;
 use OCA\KanzleiCheck\Service\NotifyService;
@@ -88,6 +89,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		private readonly UploadLinkMapper $ulinkMapper,
 		private readonly IntakeService $intake,
 		private readonly IntakeHoldMapper $intakeHolds,
+		private readonly IntakeHoldService $intakeHoldService,
 		private readonly FormService $formService,
 		private readonly PortalFormMapper $forms,
 		private readonly AccessDoorService $door,
@@ -116,7 +118,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		foreach ($inbox as $c) {
 			$unread += $c['unread'];
 		}
-		$newUploads = count($this->uploads->findByState('neu', 500));
+		$newUploads = count($this->uploads->findByStates(['neu', 'eingesehen'], 500));
 		$overdue = 0;
 		$reqMapper = new \OCA\KanzleiCheck\Db\DocRequestMapper($this->db());
 		foreach ($orgIds as $oid) {
@@ -301,20 +303,28 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	#[NoAdminRequired] #[NoCSRFRequired]
 	public function requestsList(): JSONResponse
 	{
-		$out = [];
+		$names = [];
+		foreach ($this->orgs->findAllOrdered() as $o) {
+			$names[(int)$o->getId()] = $o->getName();
+		}
 		$orgId = $this->strictId($this->request->getParam('orgId'));
-		$orgs = $orgId !== null ? [$orgId] : array_map(fn($o) => (int)$o->getId(), $this->orgs->findAllOrdered());
+		$orgs = $orgId !== null ? [$orgId] : array_keys($names);
 		if ($this->request->getParam('mine') === '1') {
 			$orgs = array_values(array_intersect($orgs, $this->contactMapper()->orgsForUser($this->staffUid)));
 		}
 		$reqMapper = new \OCA\KanzleiCheck\Db\DocRequestMapper($this->db());
-		$itemMapper = new \OCA\KanzleiCheck\Db\ReqItemMapper($this->db());
+		$reqs = [];
+		$state = $this->strParam('state', '');
 		foreach ($orgs as $oid) {
-			foreach ($reqMapper->findByOrg($oid, $this->strParam('state', '')) as $r) {
-				$counts = $itemMapper->countsByReq([(int)$r->getId()]);
-				$out[] = ['id' => (int)$r->getId(), 'orgId' => $oid, 'title' => $r->getTitle(), 'state' => $r->getState(), 'deadline' => $r->getDeadline()?->format('Y-m-d'), 'overdue' => $this->requests->overdue($r), 'items' => $counts[(int)$r->getId()] ?? ['total' => 0, 'accepted' => 0]];
+			foreach ($reqMapper->findByOrg($oid, $state) as $r) {
+				$reqs[] = $r;
 			}
 		}
+		$out = $this->requests->listRows($reqs);
+		foreach ($out as &$row) {
+			$row['orgName'] = $names[$row['orgId']] ?? '';
+		}
+		unset($row);
 		return $this->ok(['requests' => $out]);
 	}
 
@@ -767,7 +777,9 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	{
 		$state = $this->strParam('state', 'neu');
 		$orgId = $this->strictId($this->request->getParam('orgId'));
-		$rows = $this->uploads->findByState($state, 500, $orgId);
+		$rows = $state === 'open'
+			? $this->uploads->findByStates(['neu', 'eingesehen'], 500, $orgId)
+			: $this->uploads->findByState($state, 500, $orgId);
 		$orgNames = [];
 		foreach ($this->orgs->findAllOrdered() as $o) {
 			$orgNames[(int)$o->getId()] = $o->getName();
@@ -775,8 +787,9 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		$out = array_map(fn($u) => [
 			'id' => (int)$u->getId(), 'orgId' => (int)$u->getOrgId(), 'orgName' => $orgNames[(int)$u->getOrgId()] ?? '',
 			'fileName' => $u->getFileName(), 'size' => (int)$u->getSizeBytes(), 'source' => $u->getSource(),
-			'uploader' => $this->actors->displayName($u->getUploader()),
-			'state' => $u->getState(),
+			'uploader' => $this->actors->displayName($u->getUploader()), 'state' => $u->getState(),
+			'reviewedBy' => $u->getReviewedBy() ? $this->actors->displayName($u->getReviewedBy()) : null,
+			'reviewedAt' => $u->getReviewedAt() ? $u->getReviewedAt()->format('c') : null,
 			'duplicate' => (bool)$u->getIsDuplicate(), 'integrity' => $u->getIntegrity(), 'createdAt' => $u->getCreatedAt()->format('c'), 'note' => $u->getNote(),
 		], $rows);
 		return $this->ok(['uploads' => $out]);
@@ -823,7 +836,20 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	public function intakeHolds(): JSONResponse
 	{
 		$orgId = $this->strictId($this->request->getParam('orgId')) ?? 0;
-		$out = array_map(fn($h) => ['id' => (int)$h->getId(), 'orgId' => (int)$h->getOrgId(), 'receivedAt' => $h->getReceivedAt()->format('c'), 'state' => $h->getState()], $this->intakeHolds->findHeld($orgId));
+		$out = array_map(function ($h) {
+			$org = $this->orgs->find((int)$h->getOrgId());
+			return [
+				'id' => (int)$h->getId(),
+				'orgId' => (int)$h->getOrgId(),
+				'orgName' => $org !== null ? (string)$org->getName() : null,
+				'sender' => $h->getSender(),
+				'subject' => $h->getSubject(),
+				'body' => $h->getBody(),
+				'receivedAt' => $h->getReceivedAt()->format('c'),
+				'state' => $h->getState(),
+				'files' => $this->intakeHoldService->bufferedFiles((int)$h->getId()),
+			];
+		}, $this->intakeHolds->findHeld($orgId));
 		return $this->ok(['holds' => $out]);
 	}
 
@@ -835,13 +861,12 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 			throw new NotFoundException();
 		}
 		$action = $this->strParam('action', '');
-		$holdSvc = \OCP\Server::get(\OCA\KanzleiCheck\Service\IntakeHoldService::class);
 		if ($action === 'accept') {
-			$res = $holdSvc->accept($this->staffUid, $id);
-			return $this->ok(['state' => 'accepted', 'stored' => $res['stored'], 'failed' => $res['failed'], 'errors' => $res['errors'] ?? []]);
+			$res = $this->intakeHoldService->accept($this->staffUid, $id);
+			return $this->ok(['state' => $res['state'] ?? 'accepted', 'stored' => $res['stored'], 'failed' => $res['failed'], 'errors' => $res['errors'] ?? [], 'bodyPosted' => $res['bodyPosted'] ?? false]);
 		}
 		if ($action === 'discard' || $action === 'reject') {
-			$holdSvc->discard($this->staffUid, $id);
+			$this->intakeHoldService->discard($this->staffUid, $id);
 			return $this->ok(['state' => 'discarded']);
 		}
 		throw new ValidationException('VALIDATION_FAILED', ['action' => 'invalid']);

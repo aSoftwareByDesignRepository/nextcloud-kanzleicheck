@@ -22,6 +22,12 @@ use OCP\AppFramework\Db\Entity;
  * @method void setMsgHash(string $msgHash)
  * @method string getSenderHash()
  * @method void setSenderHash(string $senderHash)
+ * @method ?string getSender()
+ * @method void setSender(?string $sender)
+ * @method ?string getSubject()
+ * @method void setSubject(?string $subject)
+ * @method ?string getBody()
+ * @method void setBody(?string $body)
  * @method \DateTimeImmutable getReceivedAt()
  * @method void setReceivedAt(\DateTimeImmutable $receivedAt)
  * @method string getState()
@@ -36,6 +42,9 @@ class IntakeHold extends Entity
 	protected $orgId;
 	protected $msgHash;
 	protected $senderHash;
+	protected $sender;
+	protected $subject;
+	protected $body;
 	protected $receivedAt;
 	protected $state;
 	protected $reviewedBy;
@@ -47,6 +56,9 @@ class IntakeHold extends Entity
 		$this->addType('orgId', 'integer');
 		$this->addType('msgHash', 'string');
 		$this->addType('senderHash', 'string');
+		$this->addType('sender', 'string');
+		$this->addType('subject', 'string');
+		$this->addType('body', 'string');
 		$this->addType('receivedAt', 'datetime_immutable');
 		$this->addType('state', 'string');
 		$this->addType('reviewedBy', 'string');
