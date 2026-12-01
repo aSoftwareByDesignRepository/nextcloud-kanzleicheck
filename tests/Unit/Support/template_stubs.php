@@ -25,3 +25,13 @@ if (!function_exists('print_unescaped')) {
 		echo (string)$text;
 	}
 }
+
+if (!function_exists('style')) {
+	/**
+	 * Template asset registration is a no-op in isolated render tests.
+	 * @param mixed $app
+	 * @param mixed $file
+	 */
+	function style($app, $file): void {
+	}
+}
