@@ -181,11 +181,16 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		const rows = page.locator('#kzc-body table tbody tr');
 		await expect(rows).toHaveCount(50, { timeout: 20000 });
 
-		const more = page.locator('.kzc-table-more button');
-		await expect(more).toBeVisible();
-		await more.click();
+		// click through pages until the control removes itself; each click
+		// must append rows (a stuck or double-fetch page would hang here)
+		for (let clicks = 0; clicks < 10; clicks++) {
+			const more = page.locator('.kzc-table-more button');
+			if (!(await more.count())) break;
+			const before = await rows.count();
+			await more.click();
+			await expect(rows).not.toHaveCount(before, { timeout: 10000 });
+		}
 		await expect(rows).toHaveCount(total, { timeout: 20000 });
-		// exhausted → the control removes itself
 		await expect(page.locator('.kzc-table-more')).toHaveCount(0);
 	});
 

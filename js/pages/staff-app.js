@@ -1361,6 +1361,7 @@ async function vForms(){
     tg.addEventListener('click',()=>{
       det.hidden=!det.hidden;
       tg.setAttribute('aria-expanded',String(!det.hidden));
+      trow.classList.toggle('kzc-dev--open',!det.hidden);
     });
     trow.querySelector('.kzc-dev__label').appendChild(tg);
     body.appendChild(trow);

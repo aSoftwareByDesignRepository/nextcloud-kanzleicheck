@@ -881,10 +881,14 @@ dialog .kzc-row:active,
 	#app-content.kzc-app .kzc-table--uploads td.kzc-table-actions-col .kzc-table-actions{opacity:1;pointer-events:auto;}
 }
 /* Sent questionnaires: Answers/Remind/Reopen/CSV ARE the workflow verbs —
-   always visible in a real column, same opt-out as the uploads queue. */
+   always visible in a real column, same opt-out as the uploads queue.
+   Left-aligned (the pack right-aligns): the first button is the primary
+   "Answers" action and must line up down the column. */
+#app-content.kzc-app .kzc-table--forms td.kzc-table-actions-col{text-align:left;}
+#app-content.kzc-app .kzc-table--forms .kzc-table-actions{justify-content:flex-start;}
 @media (min-width:769px){
 	#app-content.kzc-app .kzc-table--forms td.kzc-table-actions-col{position:static;width:auto;min-width:0;z-index:auto;padding:var(--kzc-space-2,8px);}
-	#app-content.kzc-app .kzc-table--forms td.kzc-table-actions-col .kzc-table-actions{position:static;inset-inline-end:auto;top:auto;bottom:auto;overflow:visible;flex-wrap:nowrap;justify-content:flex-end;padding-inline:0;background:none;}
+	#app-content.kzc-app .kzc-table--forms td.kzc-table-actions-col .kzc-table-actions{position:static;inset-inline-end:auto;top:auto;bottom:auto;overflow:visible;flex-wrap:nowrap;justify-content:flex-start;padding-inline:0;background:none;}
 }
 @media (min-width:769px) and (hover:hover){
 	#app-content.kzc-app .kzc-table--forms td.kzc-table-actions-col .kzc-table-actions{opacity:1;pointer-events:auto;}
@@ -997,7 +1001,11 @@ dialog .kzc-row:active,
 
 /* Template preview (questionnaires): collapsible field list under each
  * template row — indented, bordered-left to read as belonging to its row. */
-.kzc-tpl-preview{margin:0 0 var(--kzc-space-3,12px) var(--kzc-space-4,16px);padding:var(--kzc-space-2,8px) 0 var(--kzc-space-2,8px) var(--kzc-space-3,12px);border-inline-start:2px solid var(--kzc-border,var(--color-border));display:flex;flex-direction:column;gap:var(--kzc-space-2,8px);}
+/* Expanded template: the head row's own divider hides (kzc-dev--open) and
+   the preview carries the entry's bottom border instead, so name + fields
+   read as one row, not two sections. */
+.kzc-dev--open{border-bottom-color:transparent;}
+.kzc-tpl-preview{margin:0 0 0 var(--kzc-space-4,16px);padding:0 var(--kzc-space-4,16px) var(--kzc-space-3,12px) var(--kzc-space-3,12px);border-inline-start:2px solid var(--kzc-border,var(--color-border));border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));display:flex;flex-direction:column;gap:var(--kzc-space-2,8px);}
 .kzc-tpl-preview__field{display:flex;flex-direction:column;gap:2px;}
 .kzc-tpl-preview__label{font-weight:600;}
 .kzc-tpl-preview__meta{font-size:var(--kzc-fs-sm,.875rem);}
