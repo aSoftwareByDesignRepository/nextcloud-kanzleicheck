@@ -177,7 +177,7 @@ class Version1000Date202611020000 extends SimpleMigrationStep
 			$t->addColumn('file_id', 'bigint', ['notnull' => true]);
 			$t->addColumn('file_name', 'string', ['notnull' => true, 'length' => 255]);
 			$t->addColumn('size_bytes', 'bigint', ['notnull' => true, 'default' => 0]);
-			$t->addColumn('sha256', 'string', ['notnull' => true, 'length' => 64, 'default' => '']);
+			$t->addColumn('sha256', 'string', ['notnull' => true, 'length' => 64]);
 			$t->addColumn('source', 'string', ['notnull' => true, 'length' => 16, 'default' => 'portal']);
 			$t->addColumn('is_duplicate', 'boolean', ['notnull' => false, 'default' => false]);
 			$t->addColumn('note', 'string', ['notnull' => false, 'length' => 500]);
