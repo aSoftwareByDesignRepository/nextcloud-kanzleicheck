@@ -422,4 +422,48 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(page.locator('.kzc-checkgroup input[type="checkbox"]').first()).toBeDisabled();
 		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
 	});
+
+	test('staff: client summary lists the org\'s sent forms plus every section', async ({ page }) => {
+		test.skip(!authed, 'no creds');
+		// one open + one submitted form for this org, seeded directly (earlier
+		// legs may have left their own rows — count against the DB, not a guess)
+		db(`INSERT INTO oc_kzc_form (org_id,tpl_id,state,submitted_by,submitted_at,created_at) VALUES
+			(${orgId},${tplId},'open',NULL,NULL,NOW()),
+			(${orgId},${tplId},'submitted','portal:${TAG}',NOW(),NOW());`);
+		const expected = parseInt(db(`SELECT COUNT(*) FROM oc_kzc_form WHERE org_id=${orgId}`), 10);
+
+		const errors = [];
+		page.on('pageerror', (e) => errors.push(String(e)));
+		await login(page, creds());
+		await page.goto(`${APP}/?view=orgs`, { waitUntil: 'domcontentloaded' });
+		await page.locator('.kzc-row', { hasText: ORG_NAME }).first().click();
+
+		// Questionnaires card: the org's forms render with template name,
+		// state badge, and the same action verbs as the sent list. The card
+		// caps at 10 rows — anything beyond collapses into a footer link.
+		const fl = page.locator('#kzc-orgforms');
+		await expect(fl.locator('.kzc-dev').first()).toBeVisible({ timeout: 15000 });
+		const shown = Math.min(10, expected);
+		// rows are newest-first; an overflow footer row adds one more .kzc-dev
+		expect(await fl.locator('.kzc-dev').count()).toBe(shown + (expected > 10 ? 1 : 0));
+		expect(await fl.locator('.kzc-dev', { hasText: TPL_NAME }).count()).toBe(shown);
+		await expect(fl.locator('.kzc-badge', { hasText: /Open|Offen/ }).first()).toBeVisible();
+		await expect(fl.locator('.kzc-badge', { hasText: /Submitted|Eingereicht/ }).first()).toBeVisible();
+		await expect(fl.getByRole('button', { name: /^(View|Ansehen)$/ }).first()).toBeVisible();
+		await expect(fl.getByRole('button', { name: /^(Remind|Erinnern)$/ }).first()).toBeVisible();
+		if (expected > 10) {
+			const more = expected - 10;
+			await expect(fl).toContainText(new RegExp(`(and|und) ${more} (more|weitere)`));
+			await expect(fl.getByRole('button', { name: /^(View all|Alle anzeigen)$/ })).toBeVisible();
+		}
+
+		// The rest of the client picture renders too: chat entry point plus
+		// honest empty states where the fixture has no rows.
+		await expect(page.getByRole('button', { name: /Open chat|Chat öffnen/ })).toBeVisible();
+		const body = page.locator('#kzc-body');
+		await expect(body).toContainText(/No requests yet\.|Noch keine Anfragen\./);
+		await expect(body).toContainText(/No tasks yet\.|Noch keine Aufgaben\./);
+		await expect(body).toContainText(/No documents yet\.|Noch keine Dokumente\./);
+		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
+	});
 });
