@@ -979,8 +979,8 @@ dialog .kzc-row:active,
 :is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__key{width:100%;}
 /* Builder dialogs grow tall (10+ fields): keep title + actions pinned while
  * the field list scrolls inside the 85dvh dialog. */
-dialog.kzc-dialog--wide .kzc-dialog__head{position:sticky;top:0;margin:calc(-1 * var(--kzc-space-5,24px)) calc(-1 * var(--kzc-space-5,24px)) 0;padding:var(--kzc-space-5,24px) var(--kzc-space-5,24px) var(--kzc-space-2,8px);background:var(--kzc-bg-card);z-index:2;}
-dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:0;margin:0 calc(-1 * var(--kzc-space-5,24px)) calc(-1 * var(--kzc-space-5,24px));padding:var(--kzc-space-3,12px) var(--kzc-space-5,24px);background:var(--kzc-bg-card);z-index:2;}
+dialog.kzc-dialog--wide .kzc-dialog__head{position:sticky;top:calc(-1 * var(--kzc-space-5,24px));margin:calc(-1 * var(--kzc-space-5,24px)) calc(-1 * var(--kzc-space-5,24px)) 0;padding:var(--kzc-space-5,24px) var(--kzc-space-5,24px) var(--kzc-space-2,8px);background:var(--kzc-bg-card);z-index:2;}
+dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * var(--kzc-space-5,24px));margin:0 calc(-1 * var(--kzc-space-5,24px));padding:var(--kzc-space-3,12px) var(--kzc-space-5,24px);background:var(--kzc-bg-card);z-index:2;}
 :is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldlist__add:not([hidden]){align-self:flex-start;display:inline-flex;align-items:center;gap:var(--kzc-space-1,4px);}
 :is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldlist__err{margin:var(--kzc-space-1,4px) 0 0;}
 :is(#app-content.kzc-app,.kzc-dialog) .kzc-input[aria-invalid="true"]{border-color:var(--color-error);}
