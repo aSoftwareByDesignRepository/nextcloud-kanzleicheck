@@ -126,6 +126,21 @@ class FormValidationTest extends TestCase
 		$this->assertSame([], $out[0]['options']);
 	}
 
+	public function testMultiChoiceRejectsCommaInOptions(): void
+	{
+		// multi_choice answers are stored comma-joined — an option containing
+		// a comma would split into tokens that can never validate again
+		try {
+			FormService::validateFields([['key' => 'k', 'type' => 'multi_choice', 'label' => 'a', 'options' => ['ok', 'a, b']]]);
+			$this->fail('expected ValidationException');
+		} catch (ValidationException $e) {
+			$this->assertSame(['fields' => 'options:k'], $e->getFields());
+		}
+		// single_choice stores the value whole — commas stay legal there
+		$out = FormService::validateFields([['key' => 'k', 'type' => 'single_choice', 'label' => 'a', 'options' => ['a, b', 'c']]]);
+		$this->assertSame(['a, b', 'c'], $out[0]['options']);
+	}
+
 	public function testShowIfNormalization(): void
 	{
 		$out = FormService::validateFields([['key' => 'k', 'type' => 'short_text', 'label' => 'a',

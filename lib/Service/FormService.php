@@ -65,6 +65,9 @@ class FormService
 			if (in_array($type, ['single_choice','multi_choice'], true) && $norm['options'] === []) {
 				throw new ValidationException('VALIDATION_FAILED', ['fields' => 'options:' . $key]);
 			}
+			if ($type === 'multi_choice' && array_filter($norm['options'], fn($o) => str_contains($o, ','))) {
+				throw new ValidationException('VALIDATION_FAILED', ['fields' => 'options:' . $key]);
+			}
 			$out[] = $norm;
 		}
 		return $out;

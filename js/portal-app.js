@@ -8,7 +8,7 @@ const el=document.getElementById('kzc-view'),base=location.pathname.split('/apps
 const t=s=>(window.OC&&OC.L10N&&OC.L10N.translate)?OC.L10N.translate('kanzleicheck',s):s;
 let CSRF='';
 const ck=n=>{const m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]+)'));return m?decodeURIComponent(m[1]):'';};
-const api=async(u,o)=>{const r=await fetch(base+u,Object.assign({headers:{'Content-Type':'application/json','X-KZC-CSRF':CSRF||CSRF||ck('kzc_csrf')}},o||{}));if(r.status===401){location.href=base+'/portal/login';throw new Error('auth');}return r.json().catch(()=>({success:false}));};
+const api=async(u,o)=>{const r=await fetch(base+u,Object.assign({headers:{'Content-Type':'application/json','X-KZC-CSRF':CSRF||CSRF||ck('kzc_csrf')}},o||{}));if(r.status===401){location.href=base+'/portal/login';throw new Error('auth');}return r.status===204?{success:true}:r.json().catch(()=>({success:r.ok}));};
 const post=(u,b)=>api(u,{method:'POST',body:JSON.stringify(b||{})});
 const put=(u,b)=>api(u,{method:'PUT',body:JSON.stringify(b||{})});
 const esc=t=>{const d=document.createElement('div');d.textContent=t==null?'':String(t);return d.innerHTML;};
@@ -134,9 +134,17 @@ async function viewStart(){
     bk.href=orgRow.bookingUrl;bk.querySelector('.kzc-linkcard__label').textContent=t('Book an appointment');
     el.appendChild(bk);
   }
+  const open=items.filter(it=>it.kind!=='form'||it.state!=='submitted');
+  const done=items.filter(it=>it.kind==='form'&&it.state==='submitted');
   if(!items.length){el.appendChild(empty('check-circle',t('All done'),t('We will let you know when we need something.')));return;}
   const list=h('<div class="kzc-stack"></div>').firstElementChild;
-  items.forEach(it=>list.appendChild(todoCard(it)));
+  open.forEach(it=>list.appendChild(todoCard(it)));
+  if(done.length){
+    const dh=h('<h2 class="kzc-stack__done kzc-muted"></h2>').firstElementChild;
+    dh.textContent=t('Done');
+    list.appendChild(dh);
+    done.forEach(it=>list.appendChild(todoCard(it)));
+  }
   el.appendChild(list);
 }
 const TODO_META={
@@ -161,7 +169,10 @@ function todoCard(it){
   const act=c.querySelector('.kzc-actions');
   if(it.kind==='request'&&it.itemId){act.appendChild(btn(t('Upload'),()=>uploadForItem(it)));act.appendChild(btn(t('Confirm only'),()=>confirmItem(it),true));}
   if(it.kind==='approval'){act.appendChild(btn(t('Approve'),()=>approvalFlow(it.id,'approve')));act.appendChild(btn(t('Reject'),()=>approvalFlow(it.id,'reject'),true));}
-  if(it.kind==='form'){act.appendChild(btn(t('Open'),()=>viewForm(it.id)));}
+  if(it.kind==='form'){
+    if(it.state==='submitted')meta.appendChild(h(badge('success',t('Submitted'))));
+    act.appendChild(btn(it.state==='submitted'?t('View'):t('Open'),()=>viewForm(it.id),it.state==='submitted'));
+  }
   return c;
 }
 /* Native <dialog> prompt — design-system compliant (never window.prompt). */
@@ -213,33 +224,93 @@ async function viewForm(id){
   const f=r.data.form;
   el.innerHTML='<h1>'+esc(t('Form'))+'</h1><div id="kzc-live" role="status" aria-live="polite" class="kzc-status"></div>';
   const c=card('clipboard-check',f.name||t('Form'),f.state==='submitted'?t('Submitted — read only.'):t('Your answers save automatically.'));
+  const locked=f.state==='submitted';
+  const fieldEls={};
   f.fields.forEach(fd=>{
     const ans=(f.answers||[]).find(a=>a.key===fd.key);
-    const w=h('<div class="kzc-field"><label class="kzc-label"></label></div>').firstElementChild;
-    w.querySelector('label').textContent=fd.label+(fd.required?' *':'');
-    let input;
-    if(fd.type==='yes_no'||fd.type==='single_choice'){
-      input=document.createElement('select');input.className='kzc-input';
-      input.appendChild(new Option('—',''));
-      (fd.type==='yes_no'?['yes','no']:fd.options).forEach(o=>input.appendChild(new Option(o,o)));
-      input.value=ans?ans.value:'';
-    }else{
-      input=document.createElement(fd.type==='long_text'?'textarea':'input');
-      input.className='kzc-input';if(fd.type==='long_text')input.rows=4;
-      if(fd.type==='date')input.type='date';if(fd.type==='number')input.type='number';
-      input.value=ans?ans.value:'';
-    }
-    input.disabled=f.state==='submitted';
-    input.onchange=async()=>{
-      const rev=ans?ans.revision:0;
-      const rr=await put('/portal/api/forms/'+id+'/answers',{field:fd.key,value:input.value,revision:rev});
-      status(rr.success?t('Saved.'):(rr.error==='CONFLICT'?t('Changed in the meantime — please reload.'):(rr.message||t('Error'))));
+    const multi=fd.type==='multi_choice';
+    const w=h(multi?'<fieldset class="kzc-field"><legend class="kzc-label"></legend></fieldset>':'<div class="kzc-field"><label class="kzc-label"></label></div>').firstElementChild;
+    (multi?w.querySelector('legend'):w.querySelector('label')).textContent=fd.label+(fd.required?' *':'');
+    const errEl=h('<p class="kzc-field-error" hidden></p>').firstElementChild;
+    const setErr=msg=>{
+      errEl.textContent=msg||'';errEl.hidden=!msg;
+      w.querySelectorAll('input,select,textarea').forEach(x=>{if(msg)x.setAttribute('aria-invalid','true');else x.removeAttribute('aria-invalid');});
     };
-    w.appendChild(input);c.body.appendChild(w);
+    let read;
+    if(multi){
+      // checkbox group — the wire format is a comma-joined list of options
+      // (schema validation keeps ',' out of option labels so it never breaks)
+      const chosen=new Set(ans&&ans.value?ans.value.split(',').map(x=>x.trim()).filter(Boolean):[]);
+      const grp=h('<div class="kzc-checkgroup" role="group"></div>').firstElementChild;
+      (fd.options||[]).forEach(o=>{
+        const lb=h('<label class="kzc-check"></label>').firstElementChild;
+        const cb=document.createElement('input');cb.type='checkbox';cb.value=o;cb.checked=chosen.has(o);cb.disabled=locked;
+        cb.onchange=()=>save();
+        lb.appendChild(cb);lb.appendChild(document.createTextNode(' '+o));
+        grp.appendChild(lb);
+      });
+      read=()=>[...grp.querySelectorAll('input:checked')].map(x=>x.value).join(',');
+      w.appendChild(grp);
+    }else if(fd.type==='yes_no'||fd.type==='single_choice'){
+      const input=document.createElement('select');input.className='kzc-input';
+      input.appendChild(new Option('—',''));
+      (fd.type==='yes_no'?[[t('Yes'),'yes'],[t('No'),'no']]:(fd.options||[]).map(o=>[o,o])).forEach(([l,v])=>input.appendChild(new Option(l,v)));
+      input.value=ans?ans.value:'';
+      input.disabled=locked;input.onchange=()=>save();
+      input.id='kzc-f-'+fd.key;w.querySelector('label').setAttribute('for',input.id);
+      read=()=>input.value;
+      w.appendChild(input);
+    }else{
+      const input=document.createElement(fd.type==='long_text'?'textarea':'input');
+      input.className='kzc-input';if(fd.type==='long_text')input.rows=4;
+      if(fd.type==='date')input.type='date';
+      if(fd.type==='number'){input.type='number';if(fd.min!=null)input.min=fd.min;if(fd.max!=null)input.max=fd.max;}
+      input.value=ans?ans.value:'';
+      input.disabled=locked;input.onchange=()=>save();
+      input.id='kzc-f-'+fd.key;w.querySelector('label').setAttribute('for',input.id);
+      read=()=>input.value;
+      w.appendChild(input);
+    }
+    if(fd.required&&!multi)w.querySelector('input,select,textarea').setAttribute('aria-required','true');
+    w.appendChild(errEl);
+    fieldEls[fd.key]=setErr;
+    /* Per-field autosave: the CAS revision lives here, not in the load-time
+     * answer object — a second edit must send the revision from the LAST save,
+     * not the stale one (false CONFLICT). Saves serialize per field: a change
+     * mid-flight sets `pending` and replays once the in-flight write lands. */
+    let rev=ans?ans.revision:0,saving=false,pending=false;
+    async function save(){
+      if(locked)return;
+      if(saving){pending=true;return;}
+      saving=true;pending=false;
+      const rr=await put('/portal/api/forms/'+id+'/answers',{field:fd.key,value:read(),revision:rev});
+      saving=false;
+      if(rr.success&&rr.data){
+        rev=typeof rr.data.revision==='number'?rr.data.revision:rev+1;
+        setErr('');status(t('Saved.'));
+      }else if(rr.error==='CONFLICT'){
+        if(rr.data&&typeof rr.data.revision==='number')rev=rr.data.revision;
+        setErr(t('Changed in the meantime — please reload.'));status(t('Changed in the meantime — please reload.'));
+      }else{
+        const code=rr.fields&&rr.fields[fd.key];
+        setErr(code==='required'?t('Required'):(rr.message||t('Error')));status(rr.message||t('Error'));
+      }
+      if(pending)save();
+    }
+    c.body.appendChild(w);
   });
-  if(f.state!=='submitted'){
+  if(!locked){
     const act=h('<div class="kzc-actions"></div>').firstElementChild;
-    act.appendChild(btn(t('Submit'),async()=>{const rr=await post('/portal/api/forms/'+id+'/submit');status(rr.success?t('Submitted. Thank you!'):(rr.message||t('Please check required fields')));if(rr.success)route('start');}));
+    act.appendChild(btn(t('Submit'),async()=>{
+      const rr=await post('/portal/api/forms/'+id+'/submit');
+      if(rr.success){status(t('Submitted. Thank you!'));route('start');return;}
+      // per-field map (VALIDATION_FAILED) → mark each offender, don't just toast
+      const fields=rr.fields||{};
+      Object.keys(fields).forEach(k=>{if(fieldEls[k])fieldEls[k](fields[k]==='required'?t('Required'):t('Please check this field.'));});
+      const bad=document.querySelector('.kzc-field [aria-invalid]');
+      if(bad)bad.focus();
+      status(rr.message||t('Please check required fields'));
+    }));
     c.body.appendChild(act);
   }
   const back=btn(t('Back'),()=>route('start'),true);back.insertAdjacentHTML('afterbegin',icon('arrow-left'));

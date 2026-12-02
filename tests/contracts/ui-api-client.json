@@ -234,6 +234,43 @@
 				}
 			],
 			"mobile": null
+		},
+		{
+			"id": "portal-save-form-answer",
+			"param": "field+value+revision",
+			"description": "Autosaving a questionnaire answer requires the field key, the value and the current CAS revision. The web portal keeps per-field revisions in view state (updated from each response); the companion tracks them per loaded answer. A stale revision is rejected with 409 CONFLICT.",
+			"errorCodes": [
+				"VALIDATION_FAILED",
+				"CONFLICT",
+				"FORM_LOCKED",
+				"NOT_FOUND"
+			],
+			"server": [
+				{
+					"file": "lib/Controller/PortalApiController.php",
+					"needles": [
+						"saveAnswer(",
+						"intParam('revision'"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/portal-app.js",
+					"needles": [
+						"field:fd.key,value:read(),revision:rev"
+					]
+				}
+			],
+			"mobile": [
+				{
+					"file": "src/api/client.ts",
+					"needles": [
+						"formAnswer(",
+						"{ field, value, revision }"
+					]
+				}
+			]
 		}
 	]
 }

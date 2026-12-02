@@ -118,6 +118,10 @@ main.kzc-card .kzc-btn--primary{width:100%;margin-bottom:var(--kzc-space-2,8px);
 /* ── Forms ── */
 .kzc-form{display:flex;flex-direction:column;}
 .kzc-field{display:flex;flex-direction:column;gap:var(--kzc-space-1,4px);margin-bottom:var(--kzc-space-3,12px);}
+fieldset.kzc-field{border:0;margin:0 0 var(--kzc-space-3,12px);padding:0;min-width:0;}
+fieldset.kzc-field>legend.kzc-label{padding:0;margin-bottom:var(--kzc-space-1,4px);}
+.kzc-checkgroup{display:flex;flex-direction:column;gap:var(--kzc-space-1,4px);}
+.kzc-stack__done{margin:var(--kzc-space-5,24px) 0 var(--kzc-space-2,8px);font-size:var(--kzc-fs-lg,1.125rem);font-weight:700;}
 .kzc-field .kzc-label{margin:0;}
 .kzc-check{display:flex;align-items:center;gap:var(--kzc-space-2,8px);min-height:var(--kzc-touch,44px);cursor:pointer;font-weight:500;}
 .kzc-check input{width:20px;height:20px;accent-color:var(--color-primary-element,#0082c9);flex:0 0 auto;}

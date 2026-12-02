@@ -251,7 +251,7 @@ function tplBuilder(title,okLabel,opts){return new Promise(res=>{
     const row=h('<div class="kzc-fieldrow"><div class="kzc-fieldrow__main">'
       +'<span class="kzc-fieldrow__num kzc-muted" aria-hidden="true"></span>'
       +'<input class="kzc-input kzc-fieldrow__label" type="text" maxlength="190">'
-      +'<select class="kzc-input kzc-fieldrow__type">'+Object.keys(FTYPE_LABELS).map(ty=>'<option value="'+ty+'">'+esc(FTYPE_LABELS[ty]())+'</option>').join('')+'</select>'
+      +'<select class="kzc-input kzc-fieldrow__type">'+Object.keys(FTYPE_LABELS).filter(ty=>ty!=='upload'||(src&&src.type==='upload')).map(ty=>'<option value="'+ty+'">'+esc(FTYPE_LABELS[ty]())+'</option>').join('')+'</select>'
       +'<label class="kzc-fieldrow__req"><input type="checkbox"><span>'+esc(t('required'))+'</span></label>'
       +'<div class="kzc-fieldrow__tools">'+tool('up','chevron-up')+tool('dn','chevron-down')+tool('cp','copy')+tool('rm','x')+'</div>'
       +'</div>'

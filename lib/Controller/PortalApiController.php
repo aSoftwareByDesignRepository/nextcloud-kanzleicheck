@@ -337,11 +337,16 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 			}
 		}
 		$openForms = $this->forms->findByOrg($orgId, 'open');
+		$doneForms = $this->forms->findByOrg($orgId, 'submitted');
 		$tplNames = $this->formService->templateNames(
-			array_map(fn($f) => (int)$f->getTplId(), $openForms));
+			array_map(fn($f) => (int)$f->getTplId(), [...$openForms, ...$doneForms]));
 		foreach ($openForms as $f) {
 			$todo[] = ['kind' => 'form', 'id' => (int)$f->getId(),
-				'title' => $tplNames[(int)$f->getTplId()] ?? '', 'deadline' => null];
+				'title' => $tplNames[(int)$f->getTplId()] ?? '', 'state' => 'open', 'deadline' => null];
+		}
+		foreach ($doneForms as $f) {
+			$todo[] = ['kind' => 'form', 'id' => (int)$f->getId(),
+				'title' => $tplNames[(int)$f->getTplId()] ?? '', 'state' => 'submitted', 'deadline' => null];
 		}
 		usort($todo, fn($a, $b) => (($a['overdue'] ?? false) ? 0 : 1) <=> (($b['overdue'] ?? false) ? 0 : 1) ?: strcmp($a['deadline'] ?? '9999', $b['deadline'] ?? '9999'));
 		return $this->ok(['todo' => $todo]);

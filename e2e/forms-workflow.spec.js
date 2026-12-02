@@ -341,4 +341,85 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(card.first()).toBeVisible({ timeout: 15000 });
 		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
 	});
+
+	test('portal: answers autosave twice, multi-choice round-trip, Done read-back', async ({ page, request }) => {
+		test.skip(!authed, 'no creds');
+		// A multi_choice template + open form for the fixture org (seeded here
+		// so the test is independent of test order).
+		const tpl2Name = `${TPL_NAME} Multi`;
+		db(`INSERT INTO oc_kzc_form_tpl (name,fields_json,created_by,created_at) VALUES ('${tpl2Name}','[{"key":"themen","type":"multi_choice","label":"Themen","required":true,"options":["Alpha","Beta","Gamma"]}]','system:test',NOW());`);
+		const tpl2Id = parseInt(db(`SELECT id FROM oc_kzc_form_tpl WHERE name='${tpl2Name}'`), 10);
+		expect(tpl2Id).toBeGreaterThan(0);
+		const r2 = await request.post(`${APP}/api/portal/forms`, {
+			data: { orgId, tplId: tpl2Id },
+			headers: { Authorization: staffAuthHeader() },
+		});
+		expect([200, 201]).toContain(r2.status());
+		const multiFormId = (await r2.json())?.data?.form?.id ?? 0;
+		expect(multiFormId).toBeGreaterThan(0);
+		if (formId === 0) {
+			const r1 = await request.post(`${APP}/api/portal/forms`, {
+				data: { orgId, tplId },
+				headers: { Authorization: staffAuthHeader() },
+			});
+			formId = (await r1.json())?.data?.form?.id ?? 0;
+			expect(formId).toBeGreaterThan(0);
+		}
+
+		const errors = [];
+		page.on('pageerror', (e) => errors.push(String(e)));
+		db(`DELETE FROM oc_kzc_otp WHERE email='${CLIENT_EMAIL}';`);
+		await page.goto(`${APP}/portal/login`, { waitUntil: 'domcontentloaded' });
+		await page.locator('#kzc-send-form').waitFor({ state: 'visible', timeout: 15000 });
+		await page.locator('#kzc-email').fill(CLIENT_EMAIL);
+		await page.locator('#kzc-send-btn').click();
+		await page.locator('#kzc-verify-form').waitFor({ state: 'visible', timeout: 15000 });
+		await page.locator('#kzc-code').fill(await readOtp(CLIENT_EMAIL));
+		await page.waitForURL('**/apps/kanzleicheck/portal**', { timeout: 20000 });
+		const pick = page.locator('.kzc-orgpick__btn', { hasText: ORG_NAME });
+		await page.locator('.kzc-orgpick, .kzc-stack').first().waitFor({ state: 'visible', timeout: 15000 });
+		if (await pick.count()) {
+			await pick.first().click();
+		}
+
+		// A — number field: submit without the required value marks the field;
+		// then save the SAME field twice — the second write must succeed with
+		// the fresh revision, not 409 CONFLICT (stale-revision regression).
+		const numCard = page.locator('.kzc-stack .kzc-card', { hasText: TPL_NAME }).filter({ has: page.getByRole('button', { name: /Open|Offen/ }) }).filter({ hasNotText: 'Multi' }).first();
+		await numCard.getByRole('button', { name: /Open|Offen/ }).click();
+		await page.locator('.kzc-field input').first().waitFor({ state: 'visible', timeout: 15000 });
+		await page.getByRole('button', { name: /Submit|Absenden/ }).click();
+		await expect(page.locator('.kzc-field-error', { hasText: /Required|Pflichtfeld/ }).first()).toBeVisible();
+		const umsatz = page.locator('.kzc-field input[type="number"]');
+		const put1 = page.waitForResponse((r) => r.url().includes('/answers') && r.request().method() === 'PUT');
+		await umsatz.fill('100'); await umsatz.blur();
+		expect((await (await put1).json())?.success, 'first save').toBe(true);
+		const put2 = page.waitForResponse((r) => r.url().includes('/answers') && r.request().method() === 'PUT');
+		await umsatz.fill('200'); await umsatz.blur();
+		expect((await (await put2).json())?.success, 'second save must not conflict').toBe(true);
+		await page.getByRole('button', { name: /Back|Zurück/ }).click();
+		await page.locator('.kzc-stack').waitFor({ state: 'visible', timeout: 15000 });
+
+		// B — multi-choice renders as a checkbox group and round-trips the
+		// comma-joined wire format the server validates.
+		const multiCard = page.locator('.kzc-stack .kzc-card', { hasText: tpl2Name }).first();
+		await multiCard.getByRole('button', { name: /Open|Offen/ }).click();
+		const cbs = page.locator('.kzc-checkgroup input[type="checkbox"]');
+		await expect(cbs).toHaveCount(3);
+		const put3 = page.waitForResponse((r) => r.url().includes('/answers') && r.request().method() === 'PUT');
+		await cbs.nth(0).check(); await cbs.nth(2).check();
+		expect((await (await put3).json())?.success, 'multi save').toBe(true);
+		const stored = db(`SELECT value FROM oc_kzc_form_ans WHERE form_id=${multiFormId} AND field_key='themen'`);
+		expect(stored).toBe('Alpha,Gamma');
+		await page.getByRole('button', { name: /Submit|Absenden/ }).click();
+		await page.locator('.kzc-stack').waitFor({ state: 'visible', timeout: 15000 });
+
+		// C — the submitted form lands in the Done group as a read-only View —
+		// the client-side counterpart of the staff eye action.
+		const doneCard = page.locator('.kzc-stack .kzc-card', { hasText: tpl2Name }).first();
+		await expect(doneCard.locator('.kzc-badge', { hasText: /Submitted|Eingereicht/ })).toBeVisible();
+		await doneCard.getByRole('button', { name: /View|Ansehen/ }).click();
+		await expect(page.locator('.kzc-checkgroup input[type="checkbox"]').first()).toBeDisabled();
+		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
+	});
 });
