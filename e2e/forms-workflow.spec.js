@@ -252,26 +252,50 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		expect((await sresp.json())?.data?.form?.id).toBe(formId);
 		await page.locator('#kzc-body table tbody tr').first().waitFor({ state: 'visible', timeout: 15000 });
 
-		// Edit — prefilled name; the field textarea is locked with a visible
-		// hint because the schema froze on first send.
+		// Edit — prefilled name + one builder row per schema field; the list is
+		// read-only (schema froze on first send) with the visible lock hint.
 		await trow.locator('button[aria-label="Edit"], button[aria-label="Bearbeiten"]').click();
 		dlg = page.locator('dialog.kzc-dialog');
-		await expect(dlg.locator('#fd-name')).toHaveValue(TPL_NAME);
-		await expect(dlg.locator('#fd-fields')).toBeDisabled();
+		await expect(dlg.locator('#kzc-tb-name')).toHaveValue(TPL_NAME);
+		await expect(dlg.locator('.kzc-fieldrow')).toHaveCount(2);
+		await expect(dlg.locator('.kzc-fieldrow__label').first()).toBeDisabled();
+		await expect(dlg.locator('.kzc-fieldrow__label').first()).toHaveValue(FIELD_LABEL);
+		await expect(dlg.locator('.kzc-fieldlist__add')).toBeHidden();
 		await expect(dlg.locator('.kzc-field__hint')).toBeVisible();
 		await dlg.locator('button[value=""]').first().click(); // cancel, no mutation
 
-		// Duplicate — prefilled "<name> (copy)"; submitting creates a fresh
-		// template row (the DB teardown sweeps it by name prefix).
+		// Duplicate — prefilled "<name> (copy)" with the schema's field rows.
+		// Builder validation: clearing a label vetoes close with a row error;
+		// Add-field + auto-key derivation are exercised, then submit → 201.
 		await dupBtn.click();
 		dlg = page.locator('dialog.kzc-dialog');
-		const dupName = await dlg.locator('#fd-name').inputValue();
+		const dupName = await dlg.locator('#kzc-tb-name').inputValue();
 		expect(dupName).toMatch(/\(copy\)|\(Kopie\)/);
+		await expect(dlg.locator('.kzc-fieldrow')).toHaveCount(2);
+		// validation veto: empty label keeps the dialog open with a row error
+		const firstLabel = dlg.locator('.kzc-fieldrow__label').first();
+		await firstLabel.fill('');
+		await dlg.locator('button[value="ok"]').click();
+		await expect(dlg).toBeVisible();
+		await expect(dlg.locator('.kzc-fieldrow__err').first()).toBeVisible();
+		await firstLabel.fill(FIELD_LABEL);
+		// Add field → new focused row; label auto-slugs the advanced key
+		await dlg.locator('.kzc-fieldlist__add').click();
+		await expect(dlg.locator('.kzc-fieldrow')).toHaveCount(3);
+		const newRow = dlg.locator('.kzc-fieldrow').nth(2);
+		await expect(newRow.locator('.kzc-fieldrow__label')).toBeFocused();
+		await newRow.locator('.kzc-fieldrow__label').fill('Zusätzliches Feld für Öl & Gas');
+		await newRow.locator('.kzc-fieldrow__adv summary').click();
+		await expect(newRow.locator('.kzc-fieldrow__key')).toHaveValue('zusaetzliches_feld_fuer_oel_gas');
 		const createResp = page.waitForResponse((r) => r.url().includes('/api/portal/form-templates') && r.request().method() === 'POST');
 		await dlg.locator('button[value="ok"]').click();
 		expect((await createResp).status()).toBe(201);
 		const dupRow = page.locator('.kzc-dev', { has: page.locator('.kzc-tpl-toggle', { hasText: dupName }) });
 		await expect(dupRow).toBeVisible({ timeout: 15000 });
+		// the created template carries the third field (schema round-trip)
+		const dupId = parseInt(db(`SELECT id FROM oc_kzc_form_tpl WHERE name='${dupName.replace(/'/g, "''")}'`), 10);
+		expect(dupId).toBeGreaterThan(0);
+		expect(parseInt(db(`SELECT COUNT(*) FROM oc_kzc_form_tpl WHERE id=${dupId} AND JSON_LENGTH(fields_json)=3`), 10)).toBe(1);
 
 		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
 	});

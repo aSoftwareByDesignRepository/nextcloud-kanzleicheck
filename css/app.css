@@ -947,6 +947,43 @@ dialog .kzc-row:active,
 :is(#app-content.kzc-app,.kzc-dialog) .kzc-itemlist__remove:hover{background:var(--kzc-tint-info,color-mix(in srgb,var(--color-primary-element) 10%,transparent));color:var(--kzc-text,var(--color-main-text));}
 :is(#app-content.kzc-app,.kzc-dialog) .kzc-itemlist__remove:focus-visible{outline:var(--kzc-focus,3px solid var(--color-primary-element));outline-offset:2px;}
 :is(#app-content.kzc-app,.kzc-dialog) .kzc-itemlist__remove--hidden{visibility:hidden;}
+
+/* Template field builder rows — bordered cards inside the wide dialog:
+ * main line (num, label, type, required, tools), options itemlist for
+ * choice types, <details> advanced strip (key/min·max), per-row error. */
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldlist{display:flex;flex-direction:column;gap:var(--kzc-space-2,8px);}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow{border:1px solid var(--kzc-border,var(--color-border));border-radius:var(--kzc-radius-md,8px);padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__main{display:flex;align-items:center;gap:var(--kzc-space-2,8px);flex-wrap:wrap;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__num{min-width:1.5em;text-align:right;font-size:var(--kzc-fs-sm,12px);}
+/* form-controls pins .kzc-input to width:100% at two-ID specificity —
+ * overlay-scoped !important is the pack's sanctioned way to un-pin. */
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__label{flex:1 1 14rem;min-width:9rem;width:auto !important;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__type{flex:0 0 auto;width:auto !important;min-width:9rem;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__req{display:inline-flex;align-items:center;gap:var(--kzc-space-1,4px);white-space:nowrap;min-height:var(--kzc-touch,44px);}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__req input{width:auto;margin:0;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__tools{display:inline-flex;gap:2px;margin-inline-start:auto;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__tool{display:inline-flex;align-items:center;justify-content:center;width:var(--kzc-touch,44px);height:var(--kzc-touch,44px);padding:0;border:0;border-radius:var(--kzc-radius-sm,6px);background:transparent;color:var(--kzc-muted,var(--color-text-maxcontrast));cursor:pointer;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__tool:hover:not(:disabled){background:var(--kzc-tint-info,color-mix(in srgb,var(--color-primary-element) 10%,transparent));color:var(--kzc-text,var(--color-main-text));}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__tool:disabled{opacity:.35;cursor:default;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__tool:focus-visible{outline:var(--kzc-focus,3px solid var(--color-primary-element));outline-offset:2px;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__opts:not([hidden]){margin-top:var(--kzc-space-2,8px);padding-inline-start:calc(1.5em + var(--kzc-space-2,8px));display:flex;flex-direction:column;gap:var(--kzc-space-1,4px);}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__opts .kzc-label{font-size:var(--kzc-fs-sm,12px);}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__adv{margin-top:var(--kzc-space-1,4px);}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__adv summary{cursor:pointer;color:var(--kzc-muted,var(--color-text-maxcontrast));font-size:var(--kzc-fs-sm,12px);min-height:var(--kzc-touch,44px);display:flex;align-items:center;width:fit-content;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__advgrid{display:flex;gap:var(--kzc-space-3,12px);flex-wrap:wrap;align-items:flex-end;padding-top:var(--kzc-space-1,4px);}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__advgrid label{display:flex;flex-direction:column;gap:2px;font-size:var(--kzc-fs-sm,12px);color:var(--kzc-muted,var(--color-text-maxcontrast));}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__advkey{flex:1 1 12rem;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__mm:not([hidden]){display:inline-flex;gap:var(--kzc-space-2,8px);}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__mm .kzc-input{width:7rem !important;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__err{margin:var(--kzc-space-2,8px) 0 0;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldrow__key{width:100%;}
+/* Builder dialogs grow tall (10+ fields): keep title + actions pinned while
+ * the field list scrolls inside the 85dvh dialog. */
+dialog.kzc-dialog--wide .kzc-dialog__head{position:sticky;top:0;margin:calc(-1 * var(--kzc-space-5,24px)) calc(-1 * var(--kzc-space-5,24px)) 0;padding:var(--kzc-space-5,24px) var(--kzc-space-5,24px) var(--kzc-space-2,8px);background:var(--kzc-bg-card);z-index:2;}
+dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:0;margin:0 calc(-1 * var(--kzc-space-5,24px)) calc(-1 * var(--kzc-space-5,24px));padding:var(--kzc-space-3,12px) var(--kzc-space-5,24px);background:var(--kzc-bg-card);z-index:2;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldlist__add:not([hidden]){align-self:flex-start;display:inline-flex;align-items:center;gap:var(--kzc-space-1,4px);}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-fieldlist__err{margin:var(--kzc-space-1,4px) 0 0;}
+:is(#app-content.kzc-app,.kzc-dialog) .kzc-input[aria-invalid="true"]{border-color:var(--color-error);}
 .kzc-req-group__empty>td{color:var(--kzc-muted,var(--color-text-maxcontrast));text-align:start;}
 .kzc-req-item__meta{margin-top:var(--kzc-space-1,4px);font-size:var(--kzc-fs-sm,.875rem);}
 .kzc-itemfiles{display:flex;flex-wrap:wrap;gap:var(--kzc-space-2,8px);}

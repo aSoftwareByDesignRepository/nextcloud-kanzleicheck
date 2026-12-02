@@ -29,6 +29,8 @@ const ICONS={
  'check-circle':'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
  'check':'<path d="M20 6 9 17l-5-5"/>',
  'chevron-right':'<polyline points="9 18 15 12 9 6"/>',
+ 'chevron-up':'<polyline points="18 15 12 9 6 15"/>',
+ 'chevron-down':'<polyline points="6 9 12 15 18 9"/>',
  'arrow-left':'<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
  'search':'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
  'plus':'<path d="M5 12h14"/><path d="M12 5v14"/>',
@@ -168,9 +170,10 @@ function ask(title,label,okLabel,fields){return new Promise(res=>{
    button only shows on rows with content, so the empty row can never be
    deleted and the list can never reach zero rows. Row values join by \n
    at dialog close; the caller drops empty entries. */
-function mountItemList(list){
+function mountItemList(list,values){
   const name=list.dataset.name,max=+list.dataset.max||50;
-  const renumber=()=>{[...list.children].forEach((r,i)=>r.querySelector('input').setAttribute('aria-label',t('Document')+' '+(i+1)));};
+  const noun=list.dataset.label||t('Document');
+  const renumber=()=>{[...list.children].forEach((r,i)=>r.querySelector('input').setAttribute('aria-label',noun+' '+(i+1)));};
   const grow=()=>{ // append a fresh empty row while the trailing one has content
     const last=list.lastElementChild;
     if(last&&last.querySelector('input').value!==''&&list.childElementCount<max){list.appendChild(addRow());return true;}
@@ -193,13 +196,195 @@ function mountItemList(list){
     });
     return row;
   };
-  list.appendChild(addRow());renumber();
+  list.appendChild(addRow());
+  // Prefill: value + synthetic input event → rm shows, grow() keeps the
+  // exactly-one-empty-trailing-row invariant without manual row plumbing.
+  // Capped at max-1: once grow() stops appending, the last row stays the
+  // writable one — an uncapped list would silently overwrite itself.
+  (values||[]).slice(0,Math.max(0,max-1)).forEach(v=>{const i=list.lastElementChild.querySelector('input');i.value=String(v);i.dispatchEvent(new Event('input',{bubbles:true}));});
+  renumber();
 }
 function confirmDlg(title,text){return new Promise(res=>{
   const dlg=dlgShell(title,'<p class="kzc-muted"></p>',t('Confirm'));
   dlg.querySelector('.kzc-muted').textContent=text;
   dlg.addEventListener('close',()=>{res(dlg.returnValue==='ok');dlg.remove();});
   document.body.appendChild(dlg);dlg.showModal();});}
+
+/* Form-template field builder — row editor replacing the line-DSL textarea.
+ * One row per field: label, type, required + tools (↑ ↓ duplicate ×), a
+ * native <details> strip for the key (auto-slugged from the label until the
+ * user edits it) and min/max (number fields); choice types expand an inline
+ * options itemlist (data-max=31: 30 options + trailing empty row).
+ * Enter never submits the dialog — on a label it advances/grows a row, in an
+ * option it moves to the next option row. Validation paints a per-row
+ * kzc-field-error and vetoes close via the primary button's cancelable click.
+ * `locked` (sentCount>0) renders the whole list read-only — the schema is
+ * frozen, only the name stays editable.
+ * Resolves {name, fields[]} — fields carry showIf/min/max through from the
+ * source row so edit/duplicate never drop attrs the UI cannot express. */
+const isChoiceType=ty=>ty==='single_choice'||ty==='multi_choice';
+const slugifyKey=s=>{
+  const k=String(s||'').toLowerCase().replace(/[äöüß]/g,c=>({'ä':'ae','ö':'oe','ü':'ue','ß':'ss'})[c])
+    .normalize('NFD').replace(/[̀-ͯ]/g,'')
+    .replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,64);
+  return k;
+};
+function tplBuilder(title,okLabel,opts){return new Promise(res=>{
+  opts=opts||{};
+  const locked=!!opts.locked;
+  const inner='<div class="kzc-field"><label class="kzc-label" for="kzc-tb-name"></label><input id="kzc-tb-name" class="kzc-input" type="text" maxlength="190"><p class="kzc-field-error" role="alert" hidden></p></div>'
+    +'<div class="kzc-field"><span class="kzc-label" id="kzc-tb-fields-l"></span><div class="kzc-fieldlist" role="group" aria-labelledby="kzc-tb-fields-l"></div>'
+    +'<button type="button" class="kzc-btn kzc-fieldlist__add">'+icon('plus')+'<span></span></button>'
+    +'<p class="kzc-fieldlist__err kzc-field-error" role="alert" hidden></p></div>'
+    +(locked?'<p class="kzc-field__hint kzc-muted"></p>':'');
+  const dlg=dlgShell(title,inner,okLabel);
+  dlg.classList.add('kzc-dialog--wide');
+  dlg.querySelector('label[for="kzc-tb-name"]').textContent=t('Name');
+  dlg.querySelector('#kzc-tb-fields-l').textContent=t('Fields');
+  dlg.querySelector('.kzc-fieldlist__add span').textContent=t('Add field');
+  const hint=dlg.querySelector('.kzc-field__hint');if(hint)hint.textContent=t('In use — field schema is locked.');
+  const nameInp=dlg.querySelector('#kzc-tb-name');nameInp.value=opts.name||'';
+  const list=dlg.querySelector('.kzc-fieldlist');
+  const addBtn=dlg.querySelector('.kzc-fieldlist__add');addBtn.hidden=locked;
+  const tool=(mv,ic)=>'<button type="button" class="kzc-fieldrow__tool" data-mv="'+mv+'">'+icon(ic)+'</button>';
+  const addField=(src,focus)=>{
+    const row=h('<div class="kzc-fieldrow"><div class="kzc-fieldrow__main">'
+      +'<span class="kzc-fieldrow__num kzc-muted" aria-hidden="true"></span>'
+      +'<input class="kzc-input kzc-fieldrow__label" type="text" maxlength="190">'
+      +'<select class="kzc-input kzc-fieldrow__type">'+Object.keys(FTYPE_LABELS).map(ty=>'<option value="'+ty+'">'+esc(FTYPE_LABELS[ty]())+'</option>').join('')+'</select>'
+      +'<label class="kzc-fieldrow__req"><input type="checkbox"><span>'+esc(t('required'))+'</span></label>'
+      +'<div class="kzc-fieldrow__tools">'+tool('up','chevron-up')+tool('dn','chevron-down')+tool('cp','copy')+tool('rm','x')+'</div>'
+      +'</div>'
+      +'<div class="kzc-fieldrow__opts" hidden><span class="kzc-label"></span><div class="kzc-itemlist" data-name="kzc-fld-opt" data-max="31" data-label="'+esc(t('Option'))+'"></div></div>'
+      +'<details class="kzc-fieldrow__adv"><summary>'+esc(t('Advanced'))+'</summary><div class="kzc-fieldrow__advgrid">'
+      +'<label class="kzc-fieldrow__advkey"><span>'+esc(t('Key'))+'</span><input class="kzc-input kzc-fieldrow__key" type="text" maxlength="64"></label>'
+      +'<span class="kzc-fieldrow__mm"><label><span>'+esc(t('Min'))+'</span><input class="kzc-input kzc-fieldrow__min" type="number" step="any"></label>'
+      +'<label><span>'+esc(t('Max'))+'</span><input class="kzc-input kzc-fieldrow__max" type="number" step="any"></label></span>'
+      +'</div></details>'
+      +'<p class="kzc-fieldrow__err kzc-field-error" role="alert" hidden></p></div>').firstElementChild;
+    row._src=src||null;
+    const q=s=>row.querySelector(s);
+    const labelInp=q('.kzc-fieldrow__label'),typeSel=q('.kzc-fieldrow__type'),keyInp=q('.kzc-fieldrow__key'),
+      reqCb=q('.kzc-fieldrow__req input'),minInp=q('.kzc-fieldrow__min'),maxInp=q('.kzc-fieldrow__max');
+    q('.kzc-fieldrow__opts .kzc-label').textContent=t('Options');
+    mountItemList(q('.kzc-fieldrow__opts .kzc-itemlist'),src?src.options:null);
+    const applyType=()=>{q('.kzc-fieldrow__opts').hidden=!isChoiceType(typeSel.value);q('.kzc-fieldrow__mm').hidden=typeSel.value!=='number';};
+    typeSel.addEventListener('change',applyType);
+    // Auto-slug the key from the label until the user touches the key field;
+    // clearing the key input re-arms auto-derivation.
+    let keyDirty=!!(src&&src.key);
+    labelInp.addEventListener('input',()=>{if(!keyDirty)keyInp.value=slugifyKey(labelInp.value);});
+    keyInp.addEventListener('input',()=>{keyDirty=keyInp.value!=='';});
+    if(src){
+      labelInp.value=src.label||'';typeSel.value=FTYPE_LABELS[src.type]?src.type:'short_text';
+      reqCb.checked=!!src.required;keyInp.value=src.key||'';
+      if(src.min!=null)minInp.value=src.min;if(src.max!=null)maxInp.value=src.max;
+    }
+    applyType();
+    if(locked){
+      row.querySelectorAll('input,select,button').forEach(c=>{c.disabled=true;});
+      q('.kzc-fieldrow__tools').hidden=true;
+    }else{
+      q('[data-mv="up"]').addEventListener('click',e=>{if(row.previousElementSibling)list.insertBefore(row,row.previousElementSibling);refresh();e.currentTarget.focus();});
+      q('[data-mv="dn"]').addEventListener('click',e=>{if(row.nextElementSibling)list.insertBefore(row.nextElementSibling,row);refresh();e.currentTarget.focus();});
+      q('[data-mv="cp"]').addEventListener('click',()=>{const d=addField(snapshot(row),false);row.after(d);d.querySelector('.kzc-fieldrow__label').focus();});
+      q('[data-mv="rm"]').addEventListener('click',()=>{const nxt=row.nextElementSibling||row.previousElementSibling;row.remove();refresh();(nxt?nxt.querySelector('.kzc-fieldrow__label'):addBtn).focus();});
+    }
+    list.appendChild(row);refresh();
+    if(focus)labelInp.focus();
+    return row;
+  };
+  const snapshot=r=>({key:r.querySelector('.kzc-fieldrow__key').value,label:r.querySelector('.kzc-fieldrow__label').value,
+    type:r.querySelector('.kzc-fieldrow__type').value,required:r.querySelector('.kzc-fieldrow__req input').checked,
+    options:[...r.querySelectorAll('.kzc-fieldrow__opts input')].map(i=>i.value).filter(Boolean),
+    min:r.querySelector('.kzc-fieldrow__min').value,max:r.querySelector('.kzc-fieldrow__max').value,
+    showIf:r._src?r._src.showIf:null});
+  const refresh=()=>{[...list.children].forEach((r,i)=>{
+    r.querySelector('.kzc-fieldrow__num').textContent=i+1;
+    const n=t('Field')+' '+(i+1);
+    r.querySelector('.kzc-fieldrow__label').setAttribute('aria-label',n+' — '+t('Label'));
+    r.querySelector('.kzc-fieldrow__type').setAttribute('aria-label',n+' — '+t('Type'));
+    r.querySelector('.kzc-fieldrow__req input').setAttribute('aria-label',n+' — '+t('required'));
+    const tb={up:t('Move up'),dn:t('Move down'),cp:t('Duplicate'),rm:t('Remove')};
+    r.querySelectorAll('[data-mv]').forEach(b=>{b.setAttribute('aria-label',n+' — '+tb[b.dataset.mv]);});
+    r.querySelector('[data-mv="up"]').disabled=i===0;
+    r.querySelector('[data-mv="dn"]').disabled=i===list.childElementCount-1;
+  });};
+  addBtn.addEventListener('click',()=>addField(null,true));
+  /* Enter advances, never submits: label → next row (grow at the end),
+   * option input → next option row, key/min/max → nothing (no premature
+   * close). form[method=dialog] would otherwise swallow the dialog. */
+  list.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;
+    e.preventDefault();
+    const row=e.target.closest('.kzc-fieldrow');if(!row)return;
+    if(e.target.classList.contains('kzc-fieldrow__label')){
+      const nxt=row.nextElementSibling||addField(null,false);
+      nxt.querySelector('.kzc-fieldrow__label').focus();
+    }else{
+      const ir=e.target.closest('.kzc-itemlist__row'),nr=ir&&ir.nextElementSibling;
+      if(nr)nr.querySelector('input').focus();
+    }
+  });
+  nameInp.addEventListener('keydown',e=>{
+    if(e.key!=='Enter')return;e.preventDefault();
+    const first=list.firstElementChild||addField(null,false);
+    first.querySelector('.kzc-fieldrow__label').focus();
+  });
+  /* Validate on the cancelable click — invalid input vetoes the dialog
+   * submit, paints the row error and focuses the first offender. */
+  const nameErr=dlg.querySelector('#kzc-tb-name').closest('.kzc-field').querySelector('.kzc-field-error');
+  const listErr=dlg.querySelector('.kzc-fieldlist__err');
+  dlg.querySelector('.kzc-dialog__actions .kzc-btn--primary').addEventListener('click',e=>{
+    let first=null;
+    nameErr.hidden=true;nameInp.removeAttribute('aria-invalid');
+    if(!nameInp.value.trim()){nameInp.setAttribute('aria-invalid','true');nameErr.textContent=t('Enter a name.');nameErr.hidden=false;first=nameInp;}
+    const rows=[...list.children];
+    rows.forEach(r=>{
+      const er=r.querySelector('.kzc-fieldrow__err');er.hidden=true;er.textContent='';
+      const li=r.querySelector('.kzc-fieldrow__label');li.removeAttribute('aria-invalid');
+      if(!li.value.trim()){li.setAttribute('aria-invalid','true');er.textContent=t('Enter a label for this field.');er.hidden=false;first=first||li;return;}
+      if(isChoiceType(r.querySelector('.kzc-fieldrow__type').value)
+        &&![...r.querySelectorAll('.kzc-fieldrow__opts input')].some(i=>i.value.trim())){
+        const oi=r.querySelector('.kzc-fieldrow__opts input');oi.setAttribute('aria-invalid','true');
+        er.textContent=t('A choice field needs at least one option.');er.hidden=false;first=first||oi;}
+    });
+    listErr.hidden=!!rows.length;
+    if(!rows.length){listErr.textContent=t('Add at least one field.');listErr.hidden=false;first=first||addBtn;}
+    if(first){e.preventDefault();first.focus();}
+  });
+  nameInp.addEventListener('input',()=>{nameInp.removeAttribute('aria-invalid');nameErr.hidden=true;});
+  list.addEventListener('input',e=>{e.target.removeAttribute&&e.target.removeAttribute('aria-invalid');
+    const row=e.target.closest&&e.target.closest('.kzc-fieldrow');
+    if(row)row.querySelector('.kzc-fieldrow__err').hidden=true;
+    listErr.hidden=true;});
+  /* Keys resolve at collect time: slugify + dedupe (_2 suffix) — a hand-typed
+   * duplicate or invalid key can never reach the API. showIf/min/max survive
+   * through row._src so edit/duplicate round-trips lose nothing. */
+  dlg.addEventListener('close',()=>{
+    if(dlg.returnValue!=='ok'){res(null);dlg.remove();return;}
+    const taken={};
+    const fields=[...list.children].map(r=>{
+      const q=s=>r.querySelector(s);
+      const type=q('.kzc-fieldrow__type').value,src=r._src||{};
+      const label=q('.kzc-fieldrow__label').value.trim();
+      const base=slugifyKey(q('.kzc-fieldrow__key').value)||slugifyKey(label)||'field';
+      let key=base,n=2;while(taken[key])key=(base.slice(0,60)+'_'+(n++)).slice(0,64);
+      taken[key]=true;
+      const num=s=>{const v=parseFloat(s);return s!==''&&Number.isFinite(v)?v:null;};
+      const numAttr=a=>typeof a==='number'&&Number.isFinite(a)?a:null;
+      return {key,type,label,required:q('.kzc-fieldrow__req input').checked,
+        options:isChoiceType(type)?[...q('.kzc-fieldrow__opts').querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean):[],
+        showIf:src.showIf??null,
+        min:type==='number'?num(q('.kzc-fieldrow__min').value):numAttr(src.min),
+        max:type==='number'?num(q('.kzc-fieldrow__max').value):numAttr(src.max)};
+    });
+    res({name:nameInp.value.trim(),fields});dlg.remove();
+  });
+  (opts.fields&&opts.fields.length?opts.fields:[null]).forEach(f=>addField(f,false));
+  refresh();
+  document.body.appendChild(dlg);dlg.showModal();
+});}
 
 /* Check-shell chrome (synced templates/common/*) renders the sidebar nav,
  * page header and live regions; the SPA only owns the view body inside
@@ -1338,20 +1523,6 @@ async function vForms(){
   const orgList=(orr.data&&orr.data.orgs)||[];
   const orgNames={};orgList.forEach(o=>orgNames[o.id]=o.name);
   const tplNames={};tpls.forEach(tp=>tplNames[tp.id]=tp.name);
-  /* Template schema <-> dialog textarea: 'key|label|type|required|options'
-   * per line — options are a JSON array (comma labels survive unescaped).
-   * Attrs the line format cannot express (showIf/min/max) merge back by
-   * surviving key — edit/duplicate must not silently drop them. */
-  const FIELDS_LABEL=t('Fields (one per line: key|label|type|required|["option","…"])');
-  const parseFieldLines=txt=>txt.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{
-    const p=line.split('|').map(x=>x.trim());
-    let options;
-    if(p[4]){try{options=JSON.parse(p[4]);}catch(e){options=p[4].split(';').map(s=>s.trim()).filter(Boolean);}}
-    return {key:p[0]||'',label:p[1]||p[0]||'',type:p[2]||'text',required:/^(1|true|yes)$/i.test(p[3]||''),options};
-  });
-  const fieldsToLines=fl=>(fl||[]).map(f=>[f.key,f.label,f.type,f.required?'1':'',(f.options&&f.options.length)?JSON.stringify(f.options):''].join('|')).join('\n');
-  const mergeAttrs=(parsed,orig)=>{const byKey={};(orig||[]).forEach(o=>{byKey[o.key]=o;});
-    return parsed.map(f=>{const o=byKey[f.key]||{};return Object.assign({},f,{showIf:o.showIf??null,min:o.min??null,max:o.max??null});});};
   const acts=[];
   if(tpls.length&&orgList.length)acts.push({label:t('Send questionnaire'),icon:'inbox',primary:true,onClick:async()=>{
     const f=await ask(t('Send questionnaire'),null,t('Send'),[
@@ -1365,12 +1536,9 @@ async function vForms(){
     vForms();
   }});
   if(ME_ADMIN)acts.push({label:t('New template'),icon:'plus',primary:acts.length===0,onClick:async()=>{
-    const f=await ask(t('New form template'),null,t('Create'),[
-      {name:'name',label:t('Name'),required:true},
-      {name:'fields',label:FIELDS_LABEL,type:'textarea',required:true},
-    ]);
+    const f=await tplBuilder(t('New form template'),t('Create'),{});
     if(!f)return;
-    const rr=await post('/api/portal/form-templates',{name:f.name,fields:parseFieldLines(f.fields)});
+    const rr=await post('/api/portal/form-templates',{name:f.name,fields:f.fields});
     rr.success?ok(t('Created.')):err(rr.message||t('Error'));if(rr.success)vForms();
   }});
   pa(acts);
@@ -1410,23 +1578,17 @@ async function vForms(){
     },{sm:true,icon:'send',iconOnly:true,variant:'primary'}));
     if(ME_ADMIN){
       tacts.appendChild(btn(t('Edit'),async()=>{
-        const f=await ask(t('Edit template'),null,t('Save'),[
-          {name:'name',label:t('Name'),required:true,value:tp.name},
-          {name:'fields',label:FIELDS_LABEL,type:'textarea',required:!used,value:fieldsToLines(tp.fields),disabled:used,hint:used?t('In use — field schema is locked.'):''},
-        ]);
+        const f=await tplBuilder(t('Edit template'),t('Save'),{name:tp.name,fields:tp.fields,locked:used});
         if(!f)return;
         const body={name:f.name};
-        if(!used)body.fields=mergeAttrs(parseFieldLines(f.fields),tp.fields);
+        if(!used)body.fields=f.fields;
         const rr=await put('/api/portal/form-templates/'+tp.id,body);
         rr.success?ok(t('Saved.')):err(rr.message||t('Error'));if(rr.success)vForms();
       },{sm:true,icon:'edit',iconOnly:true}));
       tacts.appendChild(btn(t('Duplicate'),async()=>{
-        const f=await ask(t('New form template'),null,t('Create'),[
-          {name:'name',label:t('Name'),required:true,value:tp.name+' '+t('(copy)')},
-          {name:'fields',label:FIELDS_LABEL,type:'textarea',required:true,value:fieldsToLines(tp.fields)},
-        ]);
+        const f=await tplBuilder(t('New form template'),t('Create'),{name:tp.name+' '+t('(copy)'),fields:tp.fields});
         if(!f)return;
-        const rr=await post('/api/portal/form-templates',{name:f.name,fields:mergeAttrs(parseFieldLines(f.fields),tp.fields)});
+        const rr=await post('/api/portal/form-templates',{name:f.name,fields:f.fields});
         rr.success?ok(t('Created.')):err(rr.message||t('Error'));if(rr.success)vForms();
       },{sm:true,icon:'copy',iconOnly:true}));
     }
