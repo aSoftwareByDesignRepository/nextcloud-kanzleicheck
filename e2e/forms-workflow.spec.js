@@ -149,6 +149,8 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(sentRow).toContainText(TPL_NAME);
 		// open state → Remind icon button exists on the row (aria-label named)
 		await expect(sentRow.locator('button[aria-label="Remind"], button[aria-label="Erinnern"]')).toBeVisible();
+		// open state → no View action: answers are all "—" until the client submits
+		await expect(sentRow.getByRole('button', { name: /^(View|Ansehen)$/ })).toHaveCount(0);
 
 		// resend through the same dialog → dedupe: same form id, existing flag,
 		// still exactly one open row in the DB.

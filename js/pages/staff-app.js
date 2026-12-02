@@ -1608,7 +1608,7 @@ async function vForms(){
     const rowFor=f=>{
       const tr=h('<tr><td data-cell="'+esc(t('Client'))+'"><b>'+esc(orgNames[f.orgId]||'#'+f.orgId)+'</b></td><td data-cell="'+esc(t('Form'))+'">'+esc(tplNames[f.tplId]||'#'+f.id)+'</td><td data-cell="'+esc(t('State'))+'">'+badge(f.state==='submitted'?'success':'info',f.state)+'</td><td data-cell="'+esc(t('Submitted'))+'">'+esc(f.submittedAt?new Date(f.submittedAt).toLocaleString():'—')+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions"></div></td></tr>').firstElementChild;
       const act=tr.querySelector('.kzc-table-actions');
-      act.appendChild(btn(t('Answers'),()=>openForm(f.id),{variant:'primary',sm:true}));
+      if(f.state==='submitted')act.appendChild(btn(t('View'),()=>openForm(f.id),{variant:'primary',sm:true}));
       if(f.state==='open')act.appendChild(btn(t('Remind'),async()=>{const rr=await post('/api/portal/forms/'+f.id+'/remind');rr.success?ok(t('Reminder sent.')):err(rr.message||t('Error'));},{sm:true,icon:'bell',iconOnly:true}));
       if(f.state==='submitted')act.appendChild(btn(t('Reopen'),async()=>{await post('/api/portal/forms/'+f.id+'/reopen');vForms();},{sm:true,icon:'redo',iconOnly:true}));
       const csv=h('<a class="kzc-btn kzc-btn--sm kzc-icon-btn"></a>').firstElementChild;
