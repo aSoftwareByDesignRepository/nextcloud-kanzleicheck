@@ -953,15 +953,29 @@ async function openOrg(id){
   };
   if(!r.success){err(t('Not found.'));return;}
   const o=r.data.org,body=chrome('orgs',t('Client')+': '+o.name);
-  pa([{label:t('All clients'),icon:'arrow-left',onClick:()=>{history.pushState({},'',INDEX_PATH+'?view=orgs');VIEWS.orgs();}}]);
-  const c=card(o.name,null);
-  c.actions.appendChild(h(badge(o.state==='active'?'success':'neutral',o.state)));
-  const act=c.actions;
-  act.appendChild(btn(o.appOn?t('Deactivate app'):t('Activate app'),async()=>{
-    const rr=await put('/api/portal/orgs/'+id,{appOn:o.appOn?false:true});
-    if(rr.success)openOrg(id);else if(rr.error==='NO_PORTAL_SLOT')err(t('No free app slot (license).'));else err(rr.message||t('Error'));
-  },{variant:o.appOn?'':'primary'}));
-  if(o.state==='active')act.appendChild(btn(t('Offboard'),async()=>{
+  // all client verbs live in the page-header action row — the wrapper card
+  // they used to sit in duplicated the title and ate a full screen band
+  const clientActions=[
+    {label:t('All clients'),icon:'arrow-left',onClick:()=>{history.pushState({},'',INDEX_PATH+'?view=orgs');VIEWS.orgs();}},
+    {label:t('Open chat'),onClick:()=>openConv(id,o.name)},
+    {label:t('Edit details'),onClick:async()=>{
+      const f=await ask(t('Client details'),null,t('Save'),[
+        {name:'name',label:t('Name'),required:true,value:o.name},
+        {name:'ref',label:t('Reference'),value:o.ref||''},
+        {name:'bookUrl',label:t('Booking link (/pub/o/slug, optional)'),value:o.bookUrl||''},
+        {name:'pcCustId',label:t('Invoicing app customer id (optional)'),value:o.pcCustId||''},
+      ]);
+      if(!f)return;
+      const rr=await put('/api/portal/orgs/'+id,{name:f.name,ref:f.ref||null,bookUrl:f.bookUrl||null,pcCustId:f.pcCustId!==''?+f.pcCustId:null});
+      if(!rr.success){err(rr.message||t('Invalid input'));return;}
+      openOrg(id);
+    }},
+    {label:o.appOn?t('Deactivate app'):t('Activate app'),primary:!o.appOn,onClick:async()=>{
+      const rr=await put('/api/portal/orgs/'+id,{appOn:o.appOn?false:true});
+      if(rr.success)openOrg(id);else if(rr.error==='NO_PORTAL_SLOT')err(t('No free app slot (license).'));else err(rr.message||t('Error'));
+    }},
+  ];
+  if(o.state==='active')clientActions.push({label:t('Offboard'),danger:true,onClick:async()=>{
     if(!(await confirmDlg(t('Offboard'),t('Chat will be archived and members lose access. Continue?'))))return;
     const rr=await post('/api/portal/orgs/'+id+'/offboard');
     const wn=rr&&rr.data&&rr.data.partialWarning==='sync_revoke_failed'?(rr.data.failed||0):0;
@@ -972,26 +986,22 @@ async function openOrg(id){
       w.textContent=n('Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again.','Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again.',wn);
       const pb=document.getElementById('kzc-body');if(pb)pb.prepend(w);
     }else if(rr&&rr.success===false){err(rr.message||t('Error'));}
-  },{variant:'danger'}));
-  act.appendChild(btn(t('Edit details'),async()=>{
-    const f=await ask(t('Client details'),null,t('Save'),[
-      {name:'name',label:t('Name'),required:true,value:o.name},
-      {name:'ref',label:t('Reference'),value:o.ref||''},
-      {name:'bookUrl',label:t('Booking link (/pub/o/slug, optional)'),value:o.bookUrl||''},
-      {name:'pcCustId',label:t('Invoicing app customer id (optional)'),value:o.pcCustId||''},
-    ]);
-    if(!f)return;
-    const rr=await put('/api/portal/orgs/'+id,{name:f.name,ref:f.ref||null,bookUrl:f.bookUrl||null,pcCustId:f.pcCustId!==''?+f.pcCustId:null});
-    if(!rr.success){err(rr.message||t('Invalid input'));return;}
-    openOrg(id);
-  }));
-  act.appendChild(btn(t('Open chat'),()=>openConv(id,o.name),{sm:true}));
-  const kv=h('<div class="kzc-kv"></div>').firstElementChild;
-  kv.innerHTML=[
-    [t('Name'),o.name],[t('Reference'),o.ref||'—'],[t('Type'),o.kind],[t('Status'),o.state],[t('App access'),o.appOn?t('active'):t('off')],[t('Booking link'),o.bookUrl||'—'],[t('Intake'),(r.data.intake&&r.data.intake.address)||'—'],
-  ].map(([k,v])=>'<div class="kzc-kvrow"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join('');
-  c.body.appendChild(kv);
-  body.appendChild(c.card);
+  }});
+  pa(clientActions);
+  // client info strip — one compact fact box instead of a titled wrapper
+  // card: micro-labels over values, auto-fit columns fill the row
+  const KIND_LABELS={company:t('Company'),private:t('Private'),object:t('Property'),other:t('Other')};
+  const info=h('<section class="kzc-orginfo" aria-label="'+esc(t('Client details'))+'"><dl></dl></section>').firstElementChild;
+  const idl=info.querySelector('dl');
+  [
+    [t('Status'),badge(o.state==='active'?'success':'neutral',o.state)],
+    [t('App access'),badge(o.appOn?'success':'neutral',o.appOn?t('active'):t('off'))],
+    [t('Reference'),esc(o.ref||'—')],
+    [t('Type'),esc(KIND_LABELS[o.kind]||o.kind||'—')],
+    [t('Booking link'),esc(o.bookUrl||'—')],
+    [t('Intake'),esc((r.data.intake&&r.data.intake.address)||'—')],
+  ].forEach(([k,v])=>idl.appendChild(h('<div class="kzc-orginfo__fact"><dt>'+esc(k)+'</dt><dd>'+v+'</dd></div>').firstElementChild));
+  body.appendChild(info);
   // responsible staff contacts (US-P25)
   const rc=card(t('Responsible staff'),t('Colleagues assigned to this client — shown in "Only my clients" filters.'));
   rc.body.appendChild(h('<div id="kzc-resp" class="kzc-list"></div>'));

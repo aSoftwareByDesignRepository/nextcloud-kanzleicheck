@@ -1005,6 +1005,17 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 .kzc-kvrow{display:flex;gap:var(--kzc-space-3,12px);padding:var(--kzc-space-2,8px) 0;border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 8%,transparent));}
 .kzc-kvrow>span{min-width:140px;color:var(--color-text-maxcontrast);}
 
+/* Client info strip (org detail): the name already lives in the page
+   header — this is one compact fact box, not a titled card. Micro-labels
+   over values (§3.5 stat-tile label language), auto-fit columns so the
+   row fills evenly at every width. */
+.kzc-orginfo{border:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));border-radius:var(--kzc-radius-md,12px);background:var(--kzc-bg-card,var(--color-main-background));padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);margin:0 0 var(--kzc-space-4,16px);}
+.kzc-orginfo dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr));gap:var(--kzc-space-3,12px) var(--kzc-space-5,24px);}
+/* NC core pins dl dt at 130px + nowrap + end-align — heal inside the strip
+   the same way the shared dl recipe does. */
+.kzc-orginfo dt{float:none;display:block;width:auto;max-width:100%;padding:0;text-align:start;white-space:normal;overflow-wrap:anywhere;font-size:var(--kzc-fs-xs,.75rem);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--color-text-maxcontrast);}
+.kzc-orginfo dd{display:block;margin:var(--kzc-space-1,4px) 0 0;font-weight:600;overflow-wrap:anywhere;}
+
 /* Chat thread (US-P07). */
 .kzc-msgs{display:flex;flex-direction:column;gap:var(--kzc-space-2,8px);max-height:50vh;overflow-y:auto;padding:var(--kzc-space-2,8px) 0;}
 .kzc-msg{background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));border-radius:var(--kzc-radius-md,12px);padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);max-width:75%;align-self:flex-start;}
