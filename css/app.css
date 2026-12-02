@@ -913,15 +913,14 @@ dialog .kzc-row:active,
 @media (min-width:769px) and (hover:hover){
 	#app-content.kzc-app .kzc-table--uploads td.kzc-table-actions-col .kzc-table-actions{opacity:1;pointer-events:auto;}
 }
-/* Sent questionnaires: Answers/Remind/Reopen/CSV ARE the workflow verbs —
+/* Sent questionnaires: View/Remind/Reopen/CSV ARE the workflow verbs —
    always visible in a real column, same opt-out as the uploads queue.
-   Left-aligned (the pack right-aligns): the first button is the primary
-   "Answers" action and must line up down the column. */
-#app-content.kzc-app .kzc-table--forms td.kzc-table-actions-col{text-align:left;}
-#app-content.kzc-app .kzc-table--forms .kzc-table-actions{justify-content:flex-start;}
+   Icon-only now: right-aligned like every other actions column. */
+#app-content.kzc-app .kzc-table--forms td.kzc-table-actions-col{text-align:right;}
+#app-content.kzc-app .kzc-table--forms .kzc-table-actions{justify-content:flex-end;}
 @media (min-width:769px){
 	#app-content.kzc-app .kzc-table--forms td.kzc-table-actions-col{position:static;width:auto;min-width:0;z-index:auto;padding:var(--kzc-space-2,8px);}
-	#app-content.kzc-app .kzc-table--forms td.kzc-table-actions-col .kzc-table-actions{position:static;inset-inline-end:auto;top:auto;bottom:auto;overflow:visible;flex-wrap:nowrap;justify-content:flex-start;padding-inline:0;background:none;}
+	#app-content.kzc-app .kzc-table--forms td.kzc-table-actions-col .kzc-table-actions{position:static;inset-inline-end:auto;top:auto;bottom:auto;overflow:visible;flex-wrap:nowrap;justify-content:flex-end;padding-inline:0;background:none;}
 }
 @media (min-width:769px) and (hover:hover){
 	#app-content.kzc-app .kzc-table--forms td.kzc-table-actions-col .kzc-table-actions{opacity:1;pointer-events:auto;}
