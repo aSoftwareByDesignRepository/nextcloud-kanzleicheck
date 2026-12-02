@@ -98,7 +98,7 @@
 
 /* ── Controls (login/ulink/magic + portal views) ── */
 .kzc-muted{color:var(--color-text-maxcontrast);}
-.kzc-title{font-size:var(--kzc-fs-xl,1.5rem);font-weight:700;margin:0 0 var(--kzc-space-3,12px);}
+.kzc-title{font-size:var(--kzc-fs-xl,1.5rem);font-weight:700;line-height:var(--kzc-line-tight,1.2);margin:0 0 var(--kzc-space-3,12px);}
 .kzc-label{display:block;font-weight:600;margin:0 0 var(--kzc-space-1,4px);text-align:start;}
 .kzc-input{width:100%;box-sizing:border-box;min-height:var(--kzc-touch,44px);padding:0 var(--kzc-space-3,12px);border:1px solid var(--kzc-form-border,color-mix(in srgb,var(--color-main-text) 24%,transparent));border-radius:var(--kzc-radius-sm,8px);font-size:var(--kzc-fs-md,1rem);margin-bottom:var(--kzc-space-3,12px);background-color:var(--color-main-background);color:var(--color-main-text);}
 textarea.kzc-input{padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);}
@@ -207,3 +207,46 @@ dialog.kzc-dialog button.kzc-dialog__close,
 
 /* print: chrome-free */
 @media print{.kzc-tabbar,.kzc-portal-brand,.kzc-composer{display:none;}}
+
+/* ── Guest sign-in gate ──
+ * NC guest.css pins input[type=email|text] to 266px and server.css pins
+ * button min-height to --default-clickable-area (34px) at a specificity
+ * .kzc-btn cannot beat. The !important width/min-height/margin below is
+ * that pin, scoped to the gate so the label, field and button share one
+ * column. The gate card starts under the guest logo so the sign-in sits high on the page. */
+#body-login:has(.kzc-portal--gate){justify-content:flex-start;min-height:100vh;min-height:100dvh;}
+#body-login:has(.kzc-portal--gate) .wrapper,
+#body-login:has(.kzc-portal--gate) .v-align{display:flex;flex-direction:column;width:100%;min-height:100%;flex:1 0 auto;}
+#body-login:has(.kzc-portal--gate) .guest-content{flex:1 0 auto;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;width:100%;}
+.kzc-portal--gate{min-height:0;width:100%;max-width:28rem;background:transparent;padding:var(--kzc-space-2,8px) var(--kzc-space-4,16px) var(--kzc-space-7,48px);justify-content:center;}
+.kzc-portal--gate > main.kzc-card{max-width:none;margin:0;padding:var(--kzc-space-6,32px) var(--kzc-space-5,24px) var(--kzc-space-5,24px);border-top:var(--kzc-space-1,4px) solid var(--color-primary-element,#0082c9);box-shadow:0 var(--kzc-space-2,8px) var(--kzc-space-6,32px) color-mix(in srgb,var(--color-main-text) 22%,transparent);}
+/* Icon + kicker/title, centred as one cluster. The form below stays full width. */
+.kzc-gate__intro{display:flex;flex-direction:column;align-items:center;gap:var(--kzc-space-3,12px);margin:0 0 var(--kzc-space-4,16px);text-align:start;}
+.kzc-gate__brand{display:flex;align-items:center;gap:var(--kzc-space-4,16px);max-width:100%;}
+.kzc-gate__intro .kzc-well{width:56px;height:56px;border-radius:var(--kzc-radius-md,12px);background:var(--kzc-tint-info,color-mix(in srgb,var(--color-primary-element,#0082c9) 16%,var(--color-main-background)));color:var(--color-primary-element,#0082c9);flex:0 0 auto;}
+.kzc-gate__intro .kzc-icon{width:28px;height:28px;}
+.kzc-gate__id{display:flex;flex-direction:column;align-items:flex-start;gap:var(--kzc-space-1,4px);min-width:0;}
+.kzc-gate__kicker{margin:0;color:var(--color-text-maxcontrast);font-size:var(--kzc-fs-sm,.875rem);font-weight:600;line-height:var(--kzc-line-tight,1.2);}
+.kzc-gate__intro .kzc-title{margin:0;font-size:var(--kzc-fs-2xl,1.875rem);line-height:var(--kzc-line-tight,1.2);text-align:start;}
+.kzc-gate__lead{align-self:stretch;margin:0;max-width:none;font-size:var(--kzc-fs-sm,.875rem);line-height:var(--kzc-line-base,1.45);text-align:center;text-wrap:balance;}
+/* Step 2 already has the sent-code note. The "we will send a code" lead would repeat it. */
+.kzc-portal--gate:has(#kzc-verify-form:not([hidden])) .kzc-gate__lead{display:none;}
+.kzc-portal--gate .kzc-form{text-align:start;padding-top:var(--kzc-space-5,24px);border-top:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));}
+.kzc-portal--gate .kzc-label{font-size:var(--kzc-fs-sm,.875rem);line-height:var(--kzc-line-tight,1.2);margin-bottom:var(--kzc-space-2,8px);}
+.kzc-portal--gate .kzc-gate__note{margin:0 0 var(--kzc-space-4,16px);padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);border-radius:var(--kzc-radius-md,12px);background:color-mix(in srgb,var(--color-primary-element,#0082c9) 12%,var(--color-main-background));color:var(--color-main-text);text-align:start;line-height:var(--kzc-line-base,1.45);}
+.kzc-portal--gate input.kzc-input,
+.kzc-portal--gate button.kzc-btn{width:100% !important;max-width:none !important;margin:0 0 var(--kzc-space-3,12px) !important;box-sizing:border-box !important;}
+.kzc-portal--gate input.kzc-input{min-height:var(--kzc-touch,44px) !important;padding:0 var(--kzc-space-3,12px) !important;}
+.kzc-portal--gate button.kzc-btn{min-height:var(--kzc-touch,44px) !important;padding:0 var(--kzc-space-4,16px) !important;}
+.kzc-portal--gate button.kzc-btn--primary{min-height:var(--kzc-touch-lg,48px) !important;}
+.kzc-portal--gate .kzc-form > button.kzc-btn:last-child{margin-bottom:0 !important;}
+.kzc-portal--gate input.kzc-input.kzc-input--code{min-height:var(--kzc-space-8,64px) !important;font-size:var(--kzc-fs-xl,1.5rem);line-height:var(--kzc-line-tight,1.2);font-variant-numeric:var(--kzc-tab-num);}
+.kzc-portal--gate .kzc-status:empty{min-height:0;}
+.kzc-portal--gate .kzc-status:not(:empty){margin-top:var(--kzc-space-2,8px);text-align:start;line-height:var(--kzc-line-base,1.45);}
+@media (max-width:480px){
+	.kzc-portal--gate > main.kzc-card{padding:var(--kzc-space-5,24px) var(--kzc-space-4,16px);}
+}
+@media (forced-colors:active){
+	.kzc-portal--gate > main.kzc-card{border:1px solid CanvasText;box-shadow:none;}
+	.kzc-portal--gate .kzc-gate__note{border:1px solid CanvasText;}
+}
