@@ -466,4 +466,18 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(body).toContainText(/No documents yet\.|Noch keine Dokumente\./);
 		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
 	});
+
+	test('staff: a failed list fetch shows an error note, never a fake "none yet"', async ({ page }) => {
+		test.skip(!authed, 'no creds');
+		await login(page, creds());
+		// 500 the forms list — the card must not claim "None sent yet."
+		await page.route(`**/api/portal/forms?orgId=*`, (route) =>
+			route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'E2E' }) }));
+		await page.goto(`${APP}/?view=orgs`, { waitUntil: 'domcontentloaded' });
+		await page.locator('.kzc-row', { hasText: ORG_NAME }).first().click();
+		const fl = page.locator('#kzc-orgforms');
+		await expect(fl).toContainText(/Could not load this list\.|konnte nicht geladen werden/, { timeout: 15000 });
+		await expect(fl).not.toContainText(/None sent yet\.|Noch keine gesendet\./);
+		await page.unroute('**/api/portal/forms?orgId=*');
+	});
 });

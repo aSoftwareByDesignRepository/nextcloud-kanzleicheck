@@ -10,7 +10,7 @@ const el=document.getElementById('kzc-staff-view'),base=location.pathname.split(
 const INDEX_PATH=(()=>{const a=document.querySelector('#app-navigation .kzc-nav__link[href*="view="]');try{return a?new URL(a.href,location.origin).pathname:location.pathname;}catch(e){return location.pathname;}})();
 const t=s=>(window.OC&&OC.L10N&&OC.L10N.translate)?OC.L10N.translate('kanzleicheck',s):s;
 const n=(sg,pl,c)=>{const x=Number.isFinite(Number(c))?Number(c):0;return(typeof window.n==='function')?window.n('kanzleicheck',sg,pl,x):String(x===1?sg:pl).replace('%n',String(x));};
-const api=async(u,o)=>{const r=await fetch(base+u,Object.assign({headers:{'Content-Type':'application/json'}},o||{}));if(r.status===204)return{success:true};return r.json().catch(()=>({success:false}));};
+const api=async(u,o)=>{let r;try{r=await fetch(base+u,Object.assign({headers:{'Content-Type':'application/json'}},o||{}));}catch(e){return{success:false};}if(r.status===204)return{success:true};return r.json().catch(()=>({success:false}));};
 const get=u=>api(u),post=(u,b)=>api(u,{method:'POST',body:JSON.stringify(b||{})}),put=(u,b)=>api(u,{method:'PUT',body:JSON.stringify(b||{})}),del=u=>api(u,{method:'DELETE'});
 const esc=t=>{const d=document.createElement('div');d.textContent=t==null?'':String(t);return d.innerHTML;};
 const h=html=>{const t=document.createElement('template');t.innerHTML=html;return t.content.cloneNode(true);};
@@ -951,6 +951,8 @@ async function openOrg(id){
     if(viewId)devAct(row,btn(t('View all'),()=>{history.pushState({},'',INDEX_PATH+'?view='+viewId);VIEWS[viewId]();},{sm:true,variant:'ghost'}));
     list.appendChild(row);
   };
+  // a failed fetch must never masquerade as an honest "none yet" state
+  const failNote=(list)=>list.appendChild(h('<p class="kzc-muted">'+esc(t('Could not load this list.'))+'</p>'));
   if(!r.success){err(t('Not found.'));return;}
   const o=r.data.org,body=chrome('orgs',t('Client')+': '+o.name);
   // all client verbs live in the page-header action row — the wrapper card
@@ -994,7 +996,7 @@ async function openOrg(id){
   const info=h('<section class="kzc-orginfo" aria-label="'+esc(t('Client details'))+'"><dl></dl></section>').firstElementChild;
   const idl=info.querySelector('dl');
   [
-    [t('Status'),badge(o.state==='active'?'success':'neutral',o.state)],
+    [t('Status'),badge(o.state==='active'?'success':'neutral',o.state==='active'?t('active'):t('offboarded'))],
     [t('App access'),badge(o.appOn?'success':'neutral',o.appOn?t('active'):t('off'))],
     [t('Reference'),esc(o.ref||'—')],
     [t('Type'),esc(KIND_LABELS[o.kind]||o.kind||'—')],
@@ -1076,9 +1078,10 @@ async function openOrg(id){
   const dl=document.getElementById('kzc-orgdocs');
   const files=(docsR.data&&docsR.data.files)||[];
   const fb=n=>{n=+n||0;const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++;}return (i?n.toFixed(n<10?1:0):Math.round(n))+' '+u[i];};
-  files.slice(0,10).forEach(fl2=>{dl.appendChild(devRow(fl2.name+' · '+fb(fl2.size)));});
+  if(!docsR.success)failNote(dl);
+  else{files.slice(0,10).forEach(fl2=>{dl.appendChild(devRow(fl2.name+' · '+fb(fl2.size)));});
   if(!files.length)dl.appendChild(h('<p class="kzc-muted">'+esc(t('No documents yet.'))+'</p>'));
-  else if(files.length>10)moreRow(dl,files.length-10,null);
+  else if(files.length>10)moreRow(dl,files.length-10,null);}
   // intake address (US-P24)
   const ic=card(t('E-mail intake'),t('The client mails files to a generated address — they land in Uploads.'));
   const inRow=h('<div class="kzc-kvrow"><span>'+esc(t('Address'))+'</span><b id="kzc-ina"></b></div>').firstElementChild;
@@ -1128,7 +1131,8 @@ async function openOrg(id){
   body.appendChild(rq.card);
   const rl=document.getElementById('kzc-orgreqs');
   const reqs=(reqsR.data&&reqsR.data.requests)||[];
-  if(!reqs.length)rl.appendChild(h('<p class="kzc-muted">'+esc(t('No requests yet.'))+'</p>'));
+  if(!reqsR.success)failNote(rl);
+  else if(!reqs.length)rl.appendChild(h('<p class="kzc-muted">'+esc(t('No requests yet.'))+'</p>'));
   reqs.slice(0,10).forEach(q=>{
     const row=devRow('');
     row.querySelector('.kzc-dev__label').innerHTML=esc(q.title)+' '+badge(q.state==='open'?'info':'neutral',t(q.state))
@@ -1145,7 +1149,8 @@ async function openOrg(id){
   const cols=(boardR.data&&boardR.data.columns)||{};
   const tlist=[];
   Object.keys(cols).forEach(st=>(cols[st].cards||[]).forEach(cd=>tlist.push({st,cd,label:cols[st].label||st})));
-  if(!tlist.length)tl.appendChild(h('<p class="kzc-muted">'+esc(t('No tasks yet.'))+'</p>'));
+  if(!boardR.success)failNote(tl);
+  else if(!tlist.length)tl.appendChild(h('<p class="kzc-muted">'+esc(t('No tasks yet.'))+'</p>'));
   tlist.slice(0,10).forEach(tk2=>{
     const row=devRow('');
     row.querySelector('.kzc-dev__label').innerHTML=esc(tk2.cd.title)+' '+badge(tk2.st==='done'?'neutral':'info',tk2.label)
@@ -1170,7 +1175,8 @@ async function openOrg(id){
   const fl=document.getElementById('kzc-orgforms');
   const tplNames={};((tplsR.data&&tplsR.data.templates)||[]).forEach(tp=>{tplNames[tp.id]=tp.name;});
   const orgForms=(formsR.data&&formsR.data.forms)||[];
-  if(!orgForms.length)fl.appendChild(h('<p class="kzc-muted">'+esc(t('None sent yet.'))+'</p>'));
+  if(!formsR.success)failNote(fl);
+  else if(!orgForms.length)fl.appendChild(h('<p class="kzc-muted">'+esc(t('None sent yet.'))+'</p>'));
   orgForms.forEach(f=>{
     const row=devRow('');
     row.querySelector('.kzc-dev__label').innerHTML=esc(tplNames[f.tplId]||('#'+f.tplId))+' '+badge(f.state==='submitted'?'success':'info',t(f.state==='submitted'?'Submitted':'Open'))
