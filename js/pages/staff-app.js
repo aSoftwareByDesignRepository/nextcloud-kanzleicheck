@@ -803,11 +803,15 @@ function wireBoardDnd(wrap){
 async function vRequests(F){
   const seq=++VIEW_SEQ;
   F=F||{};
-  // deep link ?view=requests&client=N (org summary rows) — presets the client
-  // filter and lifts the open-only default so the whole list is reachable
+  // deep link ?view=requests&client=N&request=M (org summary rows) — presets
+  // the client filter, lifts the open-only default so the whole list is
+  // reachable, and scrolls the named request's band into view
   if(F.orgId===undefined&&F.state===undefined){
-    const cl=new URLSearchParams(location.search).get('client');
+    const sp=new URLSearchParams(location.search);
+    const cl=sp.get('client');
     if(cl){F.orgId=cl;F.state='';}
+    const tq=sp.get('request');
+    if(tq)F.target=+tq||0;
   }
   if(F.state===undefined)F.state='open'; // default: open requests only — finished ones stay findable via the filter
   const body=chrome('requests',t('Document requests'),t('Documents the clients owe you — tracked per item.'));
@@ -851,6 +855,11 @@ async function vRequests(F){
   const reqs=r.data.requests||[];
   if(!reqs.length){body.appendChild(empty('file-check',t('No requests.'),t('Create a request to tell a client which documents you still need.')));return;}
   body.appendChild(reqsTable(reqs,F));
+  if(F.target){
+    const g=body.querySelector('.kzc-req-group[data-req-id="'+F.target+'"]');
+    F.target=0; // one-shot — filter refires must not re-jump the page
+    if(g){g.classList.add('kzc-req-group--target');g.querySelector('.kzc-req-group__head').scrollIntoView({block:'center'});}
+  }
 }
 /* One grouped row block per request — the group band carries request-level
    facts (title, client, state, deadline, progress, close action), each item
@@ -864,6 +873,7 @@ function reqsTable(reqs,F){
   const kinds={upload:t('Upload'),confirm:t('Confirm'),form:t('Form')};
   reqs.forEach(rq=>{
     const tb=h('<tbody class="kzc-req-group"><tr class="kzc-req-group__head"><th scope="rowgroup" colspan="5"><div class="kzc-req-group__bar"><div class="kzc-req-group__main"><span class="kzc-req-group__org kzc-muted"></span><div class="kzc-req-group__titleline"><b class="kzc-req-group__name"></b><span class="kzc-req-group__badges"></span></div></div><span class="kzc-req-group__actions kzc-actions"></span></div></th></tr></tbody>').firstElementChild;
+    tb.dataset.reqId=rq.id; // deep-link target (?request=N scrolls+marks this band)
     tb.querySelector('.kzc-req-group__org').textContent=rq.orgName||'';
     tb.querySelector('.kzc-req-group__name').textContent=rq.title;
     tb.querySelector('.kzc-req-group__badges').innerHTML=badge(sv[rq.state]||'neutral',t(rq.state))
@@ -1057,7 +1067,7 @@ async function openOrg(id,quiet){
     row.querySelector('.kzc-dev__label').innerHTML=esc(q.title)+' '+badge(q.state==='open'?'info':'neutral',t(q.state))
       +' <span class="kzc-muted">'+esc(q.items.accepted+'/'+q.items.total+(q.deadline?' · '+q.deadline:''))+'</span>'
       +(q.overdue?' '+badge('warn',t('Overdue')):'');
-    devAct(row,btn(t('View'),()=>{history.pushState({},'',INDEX_PATH+'?view=requests&client='+id);vRequests();},{sm:true,icon:'chevron-right',iconOnly:true}));
+    devAct(row,btn(t('View'),()=>{history.pushState({},'',INDEX_PATH+'?view=requests&client='+id+'&request='+q.id);vRequests();},{sm:true,icon:'chevron-right',iconOnly:true}));
     rl.appendChild(row);
   });
   if(reqs.length>10)moreRow(rl,reqs.length-10,'requests','&client='+id);

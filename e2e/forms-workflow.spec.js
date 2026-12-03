@@ -538,9 +538,12 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		expect(idx('Questionnaires')).toBeLessThan(idx('Contacts'));
 
 		// Deep link: a request row's chevron lands on the client-filtered
-		// requests view with the same request visible (all states lifted).
+		// requests view — scrolled to and highlighting *that* request's band
+		// (?request=N), not just the shared client list.
 		await reqRow.getByRole('button', { name: /^(View|Ansehen)$/ }).click();
-		await expect(page).toHaveURL(/view=requests&client=/);
+		await expect(page).toHaveURL(/view=requests&client=[0-9]+&request=[0-9]+/);
+		const targetGroup = page.locator('.kzc-req-group--target', { hasText: `Req ${TAG}` });
+		await expect(targetGroup).toBeVisible({ timeout: 15000 });
 		await expect(page.locator('#kzc-body', { hasText: `Req ${TAG}` })).toBeVisible({ timeout: 15000 });
 		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
 	});

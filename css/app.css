@@ -934,6 +934,20 @@ dialog .kzc-row:active,
 .kzc-req-group__name{font-size:var(--kzc-fs-md,1rem);overflow-wrap:anywhere;}
 .kzc-req-group__badges{display:inline-flex;align-items:center;gap:var(--kzc-space-2,8px);flex-wrap:wrap;}
 .kzc-req-group__actions{align-self:center;flex:0 0 auto;display:flex;gap:var(--kzc-space-2,8px);}
+/* Deep-link target (?request=N from the client summary): the band keeps a
+   subtle primary tint after a one-shot pulse so it stays findable. */
+#app-content.kzc-app .kzc-table--reqs .kzc-req-group--target .kzc-req-group__head>th{
+	background:color-mix(in srgb,var(--color-primary-element) 12%,var(--color-main-background));
+	outline:2px solid color-mix(in srgb,var(--color-primary-element) 45%,transparent);
+	outline-offset:-2px;
+}
+@media (prefers-reduced-motion: no-preference){
+	.kzc-req-group--target .kzc-req-group__head>th{animation:kzc-req-target-pulse 1.4s ease-out;}
+	@keyframes kzc-req-target-pulse{
+		0%{background:color-mix(in srgb,var(--color-primary-element) 35%,var(--color-main-background));}
+		100%{background:color-mix(in srgb,var(--color-primary-element) 12%,var(--color-main-background));}
+	}
+}
 /* Top-level filter rows in #kzc-body breathe 24px before the list — the pack
    zeroes .kzc-filter-grid margin, so scope the restore to direct children
    only; grids nested inside cards keep the pack's margin:0. */
