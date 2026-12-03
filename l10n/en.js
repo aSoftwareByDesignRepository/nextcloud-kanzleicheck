@@ -705,6 +705,7 @@ OC.L10N.register(
 	"delivered" : "delivered",
 	"disabled" : "disabled",
 	"e-mail differs" : "e-mail differs",
+	"erased" : "erased",
 	"failed" : "failed",
 	"fields" : "fields",
 	"file" : "file",

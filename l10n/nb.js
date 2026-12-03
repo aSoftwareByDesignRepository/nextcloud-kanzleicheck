@@ -705,6 +705,7 @@ OC.L10N.register(
 	"delivered" : "levert",
 	"disabled" : "deaktivert",
 	"e-mail differs" : "e-post avviker",
+	"erased" : "slettet",
 	"failed" : "mislyktes",
 	"fields" : "felt",
 	"file" : "fil",

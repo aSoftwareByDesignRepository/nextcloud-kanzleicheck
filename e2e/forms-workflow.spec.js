@@ -553,6 +553,15 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(page.locator('#kzc-members .kzc-dev', { hasText: `Forms Renamed ${TAG}` })).toBeVisible({ timeout: 15000 });
 		await expect(page.locator('#kzc-members .kzc-dev', { hasText: `Forms Renamed ${TAG}` })).toContainText(CLIENT_EMAIL);
 
+		// Status is a colour-coded pill — active=success, disabled=neutral —
+		// and flips through the real Disable/Enable round-trip.
+		const renamedRow = page.locator('#kzc-members .kzc-dev', { hasText: `Forms Renamed ${TAG}` });
+		await expect(renamedRow.locator('.kzc-badge--success')).toContainText(/active|aktiv/);
+		await renamedRow.getByRole('button', { name: /^(Disable|Deaktivieren)$/ }).click();
+		await expect(renamedRow.locator('.kzc-badge--neutral')).toContainText(/disabled|deaktiviert/, { timeout: 15000 });
+		await renamedRow.getByRole('button', { name: /^(Enable|Aktivieren)$/ }).click();
+		await expect(renamedRow.locator('.kzc-badge--success')).toContainText(/active|aktiv/, { timeout: 15000 });
+
 		// Deep link: a request row's chevron lands on the client-filtered
 		// requests view — scrolled to and highlighting *that* request's band
 		// (?request=N), not just the shared client list.

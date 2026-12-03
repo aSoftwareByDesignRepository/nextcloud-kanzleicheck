@@ -705,6 +705,7 @@ OC.L10N.register(
 	"delivered" : "",
 	"disabled" : "已停用",
 	"e-mail differs" : "郵箱不一致",
+	"erased" : "已清除",
 	"failed" : "失敗",
 	"fields" : "欄位",
 	"file" : "檔案",

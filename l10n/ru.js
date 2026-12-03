@@ -705,6 +705,7 @@ OC.L10N.register(
 	"delivered" : "доставлено",
 	"disabled" : "отключено",
 	"e-mail differs" : "эл. почта отличается",
+	"erased" : "стёрто",
 	"failed" : "ошибка",
 	"fields" : "поля",
 	"file" : "файл",

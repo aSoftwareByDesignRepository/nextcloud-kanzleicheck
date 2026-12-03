@@ -705,6 +705,7 @@ OC.L10N.register(
 	"delivered" : "teslim edildi",
 	"disabled" : "devre dışı",
 	"e-mail differs" : "e-posta farklı",
+	"erased" : "silindi",
 	"failed" : "başarısız",
 	"fields" : "alanlar",
 	"file" : "dosya",

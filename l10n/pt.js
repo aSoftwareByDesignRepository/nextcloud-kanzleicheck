@@ -705,6 +705,7 @@ OC.L10N.register(
 	"delivered" : "entregue",
 	"disabled" : "desativado",
 	"e-mail differs" : "e-mail difere",
+	"erased" : "apagado",
 	"failed" : "falhou",
 	"fields" : "campos",
 	"file" : "ficheiro",

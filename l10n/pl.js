@@ -705,6 +705,7 @@ OC.L10N.register(
 	"delivered" : "dostarczono",
 	"disabled" : "wyłączone",
 	"e-mail differs" : "e-mail się różni",
+	"erased" : "wymazany",
 	"failed" : "nie powiodło się",
 	"fields" : "pola",
 	"file" : "plik",

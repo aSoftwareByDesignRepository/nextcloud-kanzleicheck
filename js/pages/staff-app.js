@@ -1223,7 +1223,7 @@ async function openOrg(id,quiet){
     // the e-mail is the portal login — always inspectable: a typo made at
     // setup would otherwise be invisible and uncorrectable forever
     if(m.email&&m.email!==m.displayName)lbl.appendChild(h('<span class="kzc-muted">'+esc(m.email)+'</span>'));
-    if(m.status!=='active')lbl.appendChild(h('<span class="kzc-muted">('+esc(m.status)+')</span>'));
+    lbl.appendChild(h(badge({active:'success'}[m.status]||'neutral',t(m.status))));
     devAct(row,btn(t('Edit contact'),async()=>{
       const f=await ask(t('Edit contact'),null,t('Save'),[
         {name:'email',label:t('E-mail'),type:'email',required:true,value:m.email},
