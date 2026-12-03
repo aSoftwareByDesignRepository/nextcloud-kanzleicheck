@@ -15,7 +15,7 @@ style($appId, 'common/tokens');
 style($appId, 'app');
 style($appId, 'portal');
 ?>
-<div class="kzc-portal">
+<div class="kzc-portal kzc-portal--bare">
 	<main class="kzc-card" role="alert" aria-labelledby="kzc-denied-title">
 		<h1 id="kzc-denied-title" class="kzc-title"><?php p($title); ?></h1>
 		<p class="kzc-muted"><?php p($message); ?></p>

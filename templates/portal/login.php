@@ -6,7 +6,7 @@ style($appId, 'app');
 style($appId, 'portal');
 script($appId, 'portal-login');
 ?>
-<div id="kzc-portal" class="kzc-portal">
+<div id="kzc-portal" class="kzc-portal kzc-portal--bare">
 	<main class="kzc-card" aria-labelledby="kzc-login-title">
 		<h1 id="kzc-login-title" class="kzc-title"><?php p($l->t('Sign in')); ?></h1>
 		<p class="kzc-muted"><?php p($l->t('Enter your e-mail address. We will send you a code — no password needed.')); ?></p>

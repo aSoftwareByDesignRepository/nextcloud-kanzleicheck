@@ -579,7 +579,6 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(udlg.locator('input[name="showOrg"]')).toBeChecked({ checked: false });
 		await expect(udlg.locator('.kzc-field__hint')).toHaveCount(3);
 		await udlg.locator('input[name="label"]').fill(`E2E link ${TAG}`);
-		await udlg.locator('details summary').click(); // limits live behind Advanced
 		await udlg.locator('input[name="showOrg"]').check();
 		await udlg.getByRole('button', { name: /^(Create|Erstellen)$/ }).click();
 		const ldlg = page.locator('dialog[open]:has(#kzc-ulink-url)');

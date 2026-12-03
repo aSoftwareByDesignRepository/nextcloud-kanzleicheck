@@ -149,29 +149,21 @@ function dlgShell(title,bodyHtml,okLabel){
   return dlg;
 }
 function ask(title,label,okLabel,fields){return new Promise(res=>{
-  let inner='',adv='';
+  let inner='';
   (fields||[{name:'v',label}]).forEach(f=>{
-    let frag='<div class="kzc-field">';
     if(f.type==='checkbox'){
-      frag+='<label class="kzc-checkbox-row"><input id="fd-'+esc(f.name)+'" name="'+esc(f.name)+'" type="checkbox"'+(f.value?' checked':'')+(f.disabled?' disabled':'')+'> '+esc(f.label)+'</label>';
-      if(f.hint)frag+='<p class="kzc-field__hint kzc-muted">'+esc(f.hint)+'</p>';
-      frag+='</div>';
-      (f.advanced?adv+=frag:inner+=frag);
+      inner+='<div class="kzc-field"><label class="kzc-checkbox-row"><input id="fd-'+esc(f.name)+'" name="'+esc(f.name)+'" type="checkbox"'+(f.value?' checked':'')+(f.disabled?' disabled':'')+'> '+esc(f.label)+'</label>'+(f.hint?'<p class="kzc-field__hint kzc-muted">'+esc(f.hint)+'</p>':'')+'</div>';
       return;
     }
-    frag+='<label class="kzc-label" for="fd-'+esc(f.name)+'">'+esc(f.label)+'</label>';
+    let frag='<div class="kzc-field"><label class="kzc-label" for="fd-'+esc(f.name)+'">'+esc(f.label)+'</label>';
     const dis=f.disabled?' disabled':'';
     frag+=f.type==='select'?'<select id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'"'+dis+'>'+(f.options||[]).map(o=>'<option value="'+esc(o[0])+'"'+(f.value===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>'
       :f.type==='textarea'?'<textarea id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" rows="3"'+dis+'>'+(f.value?esc(f.value):'')+'</textarea>'
       :f.type==='itemlist'?'<div class="kzc-itemlist" data-name="'+esc(f.name)+'" data-max="'+(f.max||50)+'"></div>'
       :'<input id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" type="'+esc(f.type||'text')+'" value="'+esc(f.value==null?'':f.value)+'" '+(f.required?'required':'')+(f.min!=null?' min="'+esc(f.min)+'"':'')+(f.max!=null?' max="'+esc(f.max)+'"':'')+dis+'>';
     if(f.hint)frag+='<p class="kzc-field__hint kzc-muted">'+esc(f.hint)+'</p>';
-    frag+='</div>';
-    (f.advanced?adv+=frag:inner+=frag);
+    inner+=frag+'</div>';
   });
-  // §12: create dialogs stay ≤2 primary fields — the rest live behind a
-  // native disclosure, same kzc-fieldrow__adv pattern the form builder uses
-  if(adv)inner+='<details class="kzc-fieldrow__adv"><summary>'+esc(t('Advanced'))+'</summary>'+adv+'</details>';
   const dlg=dlgShell(title,inner,okLabel);
   dlg.querySelectorAll('.kzc-itemlist').forEach(mountItemList);
   dlg.addEventListener('close',()=>{
@@ -1300,9 +1292,9 @@ async function openOrg(id,quiet){
     const f=await ask(t('Create upload link'),null,t('Create'),[
       {name:'label',label:t('Label'),required:true,value:pre&&pre.label},
       {name:'expiryDays',label:t('Valid (days)'),type:'number',min:1,max:30,value:pre?Math.max(1,Math.min(30,Math.round((new Date(pre.expiresAt)-new Date(pre.createdAt))/864e5))):7,hint:t('1–30 days')},
-      {name:'maxFiles',label:t('Max. files'),type:'number',min:1,max:50,value:pre?pre.maxFiles:20,hint:t('1–50 files'),advanced:true},
-      {name:'maxMb',label:t('Max. total size (MB)'),type:'number',min:1,max:1024,value:pre?Math.round(pre.maxBytes/1048576):100,hint:t('1–1024 MB'),advanced:true},
-      {name:'showOrg',label:t('Show client name on the upload page'),type:'checkbox',value:!!(pre&&pre.showOrg),advanced:true},
+      {name:'maxFiles',label:t('Max. files'),type:'number',min:1,max:50,value:pre?pre.maxFiles:20,hint:t('1–50 files')},
+      {name:'maxMb',label:t('Max. total size (MB)'),type:'number',min:1,max:1024,value:pre?Math.round(pre.maxBytes/1048576):100,hint:t('1–1024 MB')},
+      {name:'showOrg',label:t('Show client name on the upload page'),type:'checkbox',value:!!(pre&&pre.showOrg)},
     ]);
     if(!f)return;
     // server clamps to 1–30/1–50/1MB–1GB — match here so the UI never

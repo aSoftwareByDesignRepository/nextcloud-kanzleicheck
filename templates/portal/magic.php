@@ -6,7 +6,7 @@ style($appId, 'app');
 style($appId, 'portal');
 script($appId, 'portal-magic');
 ?>
-<div class="kzc-portal">
+<div class="kzc-portal kzc-portal--bare">
 	<main class="kzc-card">
 		<h1 class="kzc-title"><?php p($l->t('Confirm sign-in')); ?></h1>
 		<p class="kzc-muted"><?php p($l->t('Click "Sign in" to continue.')); ?></p>
