@@ -149,23 +149,34 @@ function dlgShell(title,bodyHtml,okLabel){
   return dlg;
 }
 function ask(title,label,okLabel,fields){return new Promise(res=>{
-  let inner='';
+  let inner='',adv='';
   (fields||[{name:'v',label}]).forEach(f=>{
-    inner+='<div class="kzc-field"><label class="kzc-label" for="fd-'+esc(f.name)+'"></label>';
+    let frag='<div class="kzc-field">';
+    if(f.type==='checkbox'){
+      frag+='<label class="kzc-checkbox-row"><input id="fd-'+esc(f.name)+'" name="'+esc(f.name)+'" type="checkbox"'+(f.value?' checked':'')+(f.disabled?' disabled':'')+'> '+esc(f.label)+'</label>';
+      if(f.hint)frag+='<p class="kzc-field__hint kzc-muted">'+esc(f.hint)+'</p>';
+      frag+='</div>';
+      (f.advanced?adv+=frag:inner+=frag);
+      return;
+    }
+    frag+='<label class="kzc-label" for="fd-'+esc(f.name)+'">'+esc(f.label)+'</label>';
     const dis=f.disabled?' disabled':'';
-    inner+=f.type==='select'?'<select id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'"'+dis+'>'+(f.options||[]).map(o=>'<option value="'+esc(o[0])+'"'+(f.value===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>'
+    frag+=f.type==='select'?'<select id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'"'+dis+'>'+(f.options||[]).map(o=>'<option value="'+esc(o[0])+'"'+(f.value===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>'
       :f.type==='textarea'?'<textarea id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" rows="3"'+dis+'>'+(f.value?esc(f.value):'')+'</textarea>'
       :f.type==='itemlist'?'<div class="kzc-itemlist" data-name="'+esc(f.name)+'" data-max="'+(f.max||50)+'"></div>'
       :'<input id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" type="'+esc(f.type||'text')+'" value="'+esc(f.value==null?'':f.value)+'" '+(f.required?'required':'')+(f.min!=null?' min="'+esc(f.min)+'"':'')+(f.max!=null?' max="'+esc(f.max)+'"':'')+dis+'>';
-    if(f.hint)inner+='<p class="kzc-field__hint kzc-muted">'+esc(f.hint)+'</p>';
-    inner+='</div>';
+    if(f.hint)frag+='<p class="kzc-field__hint kzc-muted">'+esc(f.hint)+'</p>';
+    frag+='</div>';
+    (f.advanced?adv+=frag:inner+=frag);
   });
+  // §12: create dialogs stay ≤2 primary fields — the rest live behind a
+  // native disclosure, same kzc-fieldrow__adv pattern the form builder uses
+  if(adv)inner+='<details class="kzc-fieldrow__adv"><summary>'+esc(t('Advanced'))+'</summary>'+adv+'</details>';
   const dlg=dlgShell(title,inner,okLabel);
-  dlg.querySelectorAll('.kzc-field > .kzc-label').forEach((l,i)=>{const f=(fields||[{label}])[i];l.textContent=f.label;});
   dlg.querySelectorAll('.kzc-itemlist').forEach(mountItemList);
   dlg.addEventListener('close',()=>{
     if(dlg.returnValue!=='ok'){res(null);dlg.remove();return;}
-    const out={};dlg.querySelectorAll('[name]').forEach(i=>{out[i.name]=Object.hasOwn(out,i.name)?out[i.name]+'\n'+i.value:i.value;});res(out);dlg.remove();
+    const out={};dlg.querySelectorAll('[name]').forEach(i=>{const v=i.type==='checkbox'?i.checked:i.value;out[i.name]=Object.hasOwn(out,i.name)?out[i.name]+'\n'+v:v;});res(out);dlg.remove();
   });
   document.body.appendChild(dlg);dlg.showModal();
 });}
@@ -1278,21 +1289,26 @@ async function openOrg(id,quiet){
     ll.appendChild(h('<span class="kzc-muted">'+esc(t('until')+' '+new Date(l.expiresAt).toLocaleDateString())+'</span>'));
     const st=l.revoked?'revoked':(new Date(l.expiresAt)<new Date()?'expired':'active');
     ll.appendChild(h(badge({active:'success',expired:'warn'}[st]||'neutral',t(st))));
+    // create-similar (icon-only) + revoke — expired/exhausted links get a
+    // fresh link without re-typing label and limits
+    devAct(row,btn(t('Create similar'),()=>createUlink(l),{sm:true,icon:'redo',iconOnly:true}));
     if(!l.revoked)devAct(row,btn(t('Revoke'),async()=>{await del('/api/portal/ulinks/'+l.id);refreshOrg();},{sm:true}));
     ul.appendChild(row);
   });
   if(!(r.data.ulinks||[]).length)ul.appendChild(h('<p class="kzc-muted">'+esc(t('No links yet.'))+'</p>'));
-  const ub=btn(t('Upload link'),async()=>{
+  const createUlink=async(pre)=>{
     const f=await ask(t('Create upload link'),null,t('Create'),[
-      {name:'label',label:t('Label'),required:true},
-      {name:'expiryDays',label:t('Valid (days)'),type:'number',min:1,max:30,value:7,hint:t('1–30 days')},
-      {name:'maxFiles',label:t('Max. files'),type:'number',min:1,max:50,value:20,hint:t('1–50 files')},
+      {name:'label',label:t('Label'),required:true,value:pre&&pre.label},
+      {name:'expiryDays',label:t('Valid (days)'),type:'number',min:1,max:30,value:pre?Math.max(1,Math.min(30,Math.round((new Date(pre.expiresAt)-new Date(pre.createdAt))/864e5))):7,hint:t('1–30 days')},
+      {name:'maxFiles',label:t('Max. files'),type:'number',min:1,max:50,value:pre?pre.maxFiles:20,hint:t('1–50 files'),advanced:true},
+      {name:'maxMb',label:t('Max. total size (MB)'),type:'number',min:1,max:1024,value:pre?Math.round(pre.maxBytes/1048576):100,hint:t('1–1024 MB'),advanced:true},
+      {name:'showOrg',label:t('Show client name on the upload page'),type:'checkbox',value:!!(pre&&pre.showOrg),advanced:true},
     ]);
     if(!f)return;
-    // server clamps to 1–30/1–50 — match here so the UI never silently
-    // "corrects" a typed value into something else (negative days created
-    // already-expired links with no hint whatsoever)
-    const rr=await post('/api/portal/orgs/'+id+'/ulinks',{label:f.label,expiryDays:Math.max(1,Math.min(30,Math.round(+f.expiryDays||7))),maxFiles:Math.max(1,Math.min(50,Math.round(+f.maxFiles||20)))});
+    // server clamps to 1–30/1–50/1MB–1GB — match here so the UI never
+    // silently "corrects" a typed value into something else (negative
+    // days created already-expired links with no hint whatsoever)
+    const rr=await post('/api/portal/orgs/'+id+'/ulinks',{label:f.label,expiryDays:Math.max(1,Math.min(30,Math.round(+f.expiryDays||7))),maxFiles:Math.max(1,Math.min(50,Math.round(+f.maxFiles||20))),maxBytes:Math.max(1,Math.min(1024,Math.round(+f.maxMb||100)))*1048576,showOrg:!!f.showOrg});
     if(!rr.success){err(rr.message||t('Error'));return;}
     // the token is stored hashed — the URL is shown ONCE and can never be
     // re-rendered. Readonly auto-selected input + copy button, no default
@@ -1311,7 +1327,8 @@ async function openOrg(id,quiet){
     document.body.appendChild(dd);dd.showModal();
     uinp.focus();uinp.select();
     refreshOrg();
-  },{icon:'plus',sm:true});
+  };
+  const ub=btn(t('Upload link'),()=>createUlink(null),{icon:'plus',sm:true});
   uc.actions.appendChild(ub);
   // intake address (US-P24)
   const ic=card(t('E-mail intake'),t('The client mails files to a generated address — they land in Uploads.'));

@@ -205,3 +205,19 @@ dialog.kzc-dialog button.kzc-dialog__close,
 
 /* print: chrome-free */
 @media print{.kzc-tabbar,.kzc-portal-brand,.kzc-composer{display:none;}}
+
+/* Upload-link dropzone (portal/u/{token}) — the real <input type=file> stays
+ * hidden behind a role=button surface; the list below it carries per-file
+ * state. Hover/drag-over mirror the board column drop affordance. */
+.kzc-drop{display:flex;flex-direction:column;align-items:center;gap:var(--kzc-space-2,8px);padding:var(--kzc-space-5,24px);border:2px dashed var(--kzc-border,color-mix(in srgb,var(--color-main-text) 20%,transparent));border-radius:var(--kzc-radius-md,12px);color:var(--color-text-maxcontrast);text-align:center;cursor:pointer;background:color-mix(in srgb,var(--color-main-text) 2%,var(--color-main-background));}
+.kzc-drop:hover,.kzc-drop:focus-visible{border-color:var(--color-primary-element,#0082c9);color:var(--color-main-text);}
+.kzc-drop:focus-visible{outline:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--color-primary-element,#0082c9) 40%,transparent);}
+.kzc-drop--over{border-color:var(--color-primary-element,#0082c9);background:color-mix(in srgb,var(--color-primary-element,#0082c9) 6%,var(--kzc-bg-soft,var(--color-main-background)));color:var(--color-main-text);}
+.kzc-drop[aria-invalid="true"]{border-color:var(--color-element-error,#e9322d);}
+.kzc-uplist{list-style:none;margin:var(--kzc-space-3,12px) 0 0;padding:0;text-align:start;}
+.kzc-uplist__row{display:flex;align-items:center;gap:var(--kzc-space-2,8px);padding:var(--kzc-space-1,4px) 0;font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-uplist__name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.kzc-uplist__row--done .kzc-uplist__state{color:var(--color-success,#46ba61);font-weight:600;}
+.kzc-uplist__row--fail .kzc-uplist__state{color:var(--color-element-error,#e9322d);}
+.kzc-uplist__rm{flex:0 0 auto;border:0;background:none;color:var(--color-text-maxcontrast);cursor:pointer;font-size:1.15em;line-height:1;padding:4px 6px;border-radius:4px;min-width:32px;min-height:32px;}
+.kzc-uplist__rm:hover,.kzc-uplist__rm:focus-visible{color:var(--color-element-error,#e9322d);background:color-mix(in srgb,var(--color-element-error,#e9322d) 10%,var(--color-main-background));}

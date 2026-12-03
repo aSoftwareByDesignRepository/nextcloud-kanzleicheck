@@ -574,13 +574,19 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(udlg.locator('input[name="expiryDays"]')).toHaveAttribute('max', '30');
 		await expect(udlg.locator('input[name="maxFiles"]')).toHaveAttribute('min', '1');
 		await expect(udlg.locator('input[name="maxFiles"]')).toHaveAttribute('max', '50');
-		await expect(udlg.locator('.kzc-field__hint')).toHaveCount(2);
+		await expect(udlg.locator('input[name="maxMb"]')).toHaveAttribute('min', '1');
+		await expect(udlg.locator('input[name="maxMb"]')).toHaveAttribute('max', '1024');
+		await expect(udlg.locator('input[name="showOrg"]')).toBeChecked({ checked: false });
+		await expect(udlg.locator('.kzc-field__hint')).toHaveCount(3);
 		await udlg.locator('input[name="label"]').fill(`E2E link ${TAG}`);
+		await udlg.locator('details summary').click(); // limits live behind Advanced
+		await udlg.locator('input[name="showOrg"]').check();
 		await udlg.getByRole('button', { name: /^(Create|Erstellen)$/ }).click();
 		const ldlg = page.locator('dialog[open]:has(#kzc-ulink-url)');
 		await expect(ldlg.locator('#kzc-ulink-url')).toBeVisible({ timeout: 15000 });
 		await expect(ldlg.locator('#kzc-ulink-url')).toHaveAttribute('readonly', '');
-		await expect(ldlg.locator('#kzc-ulink-url')).toHaveValue(/\/portal\/u\//);
+		const linkUrl = await ldlg.locator('#kzc-ulink-url').inputValue();
+		expect(linkUrl).toContain('/portal/u/');
 		await expect(ldlg.getByRole('button', { name: /^(Copy|Kopieren)$/ })).toBeVisible();
 		await expect(ldlg.locator('.kzc-input:not(#kzc-ulink-url)')).toHaveCount(0); // no phantom field
 		await ldlg.getByRole('button', { name: /^(Done|Fertig)$/ }).click();
@@ -588,6 +594,29 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(urow).toBeVisible({ timeout: 15000 });
 		await expect(urow.locator('.kzc-badge--success')).toContainText(/active|aktiv/);
 		await expect(urow).toContainText(/until|bis|indtil|à|fino/);
+
+		// guest upload page: dropzone renders, file uploads through the real
+		// endpoint, showOrg puts the client name on the page
+		await page.goto(linkUrl);
+		await expect(page.locator('#kzc-ulink-drop')).toBeVisible({ timeout: 15000 });
+		await expect(page.locator('#kzc-portal')).toContainText(ORG_NAME);
+		await page.setInputFiles('#kzc-ulink-file', { name: `ulink-${TAG}.txt`, mimeType: 'text/plain', buffer: Buffer.from('e2e') });
+		await expect(page.locator('.kzc-uplist__row', { hasText: `ulink-${TAG}.txt` })).toBeVisible();
+		await page.locator('#kzc-ulink-btn').click();
+		await expect(page.locator('#kzc-ulink-status')).toContainText(/Uploaded|Hochgeladen|Uploadé/, { timeout: 15000 });
+
+		// back on the staff page: the row shows 1/20 files; create-similar
+		// reopens the dialog prefilled with the link's limits
+		await page.goto(`${APP}/?view=orgs`, { waitUntil: 'domcontentloaded' });
+		await page.locator('.kzc-row', { hasText: ORG_NAME }).first().click();
+		const urow2 = page.locator('#kzc-ulinks .kzc-dev', { hasText: `E2E link ${TAG}` });
+		await expect(urow2).toContainText('1/20', { timeout: 15000 });
+		await urow2.locator('.kzc-icon-btn').first().click();
+		const sdlg = page.locator('dialog[open]');
+		await expect(sdlg.locator('input[name="label"]')).toHaveValue(`E2E link ${TAG}`);
+		await expect(sdlg.locator('input[name="maxFiles"]')).toHaveValue('20');
+		await expect(sdlg.locator('input[name="showOrg"]')).toBeChecked();
+		await sdlg.press('Escape');
 
 		// Deep link: a request row's chevron lands on the client-filtered
 		// requests view — scrolled to and highlighting *that* request's band
