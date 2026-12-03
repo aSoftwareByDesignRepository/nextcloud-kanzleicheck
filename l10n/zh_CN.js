@@ -398,6 +398,7 @@ OC.L10N.register(
 	"Open approvals" : "待处理批准",
 	"Open chat" : "打开聊天",
 	"Open details" : "打开详情",
+	"Open in Files" : "在“文件”中打开",
 	"Open source" : "开源",
 	"Open support page" : "打开支持页",
 	"Open transfer" : "打开传输",
@@ -693,6 +694,7 @@ OC.L10N.register(
 	"active" : "生效中",
 	"add and update; nothing is deleted" : "添加并更新；不删除任何内容",
 	"applied" : "已应用",
+	"approved" : "已批准",
 	"attachments could not be filed — the mail stays held." : "个附件无法归档 — 该邮件仍处于保留状态。",
 	"broken — configure" : "故障——请配置",
 	"cancelled" : "",
@@ -731,7 +733,9 @@ OC.L10N.register(
 	"steuerberater-eimer.de" : "steuerberater-eimer.de",
 	"to review" : "待审核",
 	"undo via snapshot" : "通过快照撤销",
+	"void" : "已作废",
 	"waiting on client" : "等待客户",
+	"withdrawn" : "已撤回",
 	"will be skipped" : "将被跳过"
 	}
 );

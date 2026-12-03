@@ -398,6 +398,7 @@ OC.L10N.register(
 	"Open approvals" : "Öppna godkännanden",
 	"Open chat" : "Öppna chatt",
 	"Open details" : "Öppna detaljer",
+	"Open in Files" : "Öppna i Filer",
 	"Open source" : "Öppen källkod",
 	"Open support page" : "Öppna supportsidan",
 	"Open transfer" : "Öppna överföring",
@@ -693,6 +694,7 @@ OC.L10N.register(
 	"active" : "aktiv",
 	"add and update; nothing is deleted" : "lägg till och uppdatera; inget raderas",
 	"applied" : "tillämpad",
+	"approved" : "godkänt",
 	"attachments could not be filed — the mail stays held." : "bilagor kunde inte arkiveras — e-postmeddelandet förblir kvarhållet.",
 	"broken — configure" : "trasig — konfigurera",
 	"cancelled" : "annullerad",
@@ -731,7 +733,9 @@ OC.L10N.register(
 	"steuerberater-eimer.de" : "steuerberater-eimer.de",
 	"to review" : "att granska",
 	"undo via snapshot" : "ångra via snapshot",
+	"void" : "ogiltig",
 	"waiting on client" : "väntar på klient",
+	"withdrawn" : "tillbakadraget",
 	"will be skipped" : "hoppas över"
 	}
 );

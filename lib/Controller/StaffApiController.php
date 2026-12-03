@@ -1356,9 +1356,14 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		$folder = $org !== null ? $docs->orgFolder($orgId, (string)$org->getName(), $org->getFolderId(), $org->getFolderPath()) : null;
 		$dir = $folder !== null ? $docs->subFolder($folder, \OCA\KanzleiCheck\Service\DocumentService::DIR_DOCS) : null;
 		if ($dir !== null) {
+			// user-scoped reachability: the root view lists files a staff member
+			// may not see in Files (share ACLs differ) — the UI only links ids
+			// proven reachable in the caller's own mount view
+			$readable = $docs->userReadableFileIds($dir, $this->staffUid);
 			foreach ($dir->getDirectoryListing() as $node) {
 				if ($node instanceof \OCP\Files\File) {
-					$files[] = ['id' => (int)$node->getId(), 'name' => $node->getName(), 'size' => $node->getSize()];
+					$fid = (int)$node->getId();
+					$files[] = ['id' => $fid, 'name' => $node->getName(), 'size' => $node->getSize(), 'accessible' => isset($readable[$fid])];
 				}
 			}
 		}

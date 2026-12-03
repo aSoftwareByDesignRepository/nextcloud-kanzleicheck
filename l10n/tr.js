@@ -398,6 +398,7 @@ OC.L10N.register(
 	"Open approvals" : "Açık onaylar",
 	"Open chat" : "Sohbeti aç",
 	"Open details" : "Ayrıntıları aç",
+	"Open in Files" : "Dosyalar'da aç",
 	"Open source" : "Açık kaynak",
 	"Open support page" : "Destek sayfasını aç",
 	"Open transfer" : "Aktarımı aç",
@@ -693,6 +694,7 @@ OC.L10N.register(
 	"active" : "etkin",
 	"add and update; nothing is deleted" : "ekle ve güncelle; hiçbir şey silinmez",
 	"applied" : "uygulandı",
+	"approved" : "onaylandı",
 	"attachments could not be filed — the mail stays held." : "ek dosyalanamadı — e-posta bekletilmeye devam ediyor.",
 	"broken — configure" : "bozuk — yapılandırın",
 	"cancelled" : "iptal edildi",
@@ -731,7 +733,9 @@ OC.L10N.register(
 	"steuerberater-eimer.de" : "steuerberater-eimer.de",
 	"to review" : "incelenecek",
 	"undo via snapshot" : "snapshot ile geri al",
+	"void" : "geçersiz",
 	"waiting on client" : "müvekkil bekleniyor",
+	"withdrawn" : "geri çekildi",
 	"will be skipped" : "atlanacak"
 	}
 );

@@ -398,6 +398,7 @@ OC.L10N.register(
 	"Open approvals" : "Åbne godkendelser",
 	"Open chat" : "Åbn chat",
 	"Open details" : "Åbn detaljer",
+	"Open in Files" : "Åbn i Filer",
 	"Open source" : "Open source",
 	"Open support page" : "Åbn supportsiden",
 	"Open transfer" : "Åbn overførsel",
@@ -693,6 +694,7 @@ OC.L10N.register(
 	"active" : "aktiv",
 	"add and update; nothing is deleted" : "tilføj og opdatér; intet slettes",
 	"applied" : "anvendt",
+	"approved" : "godkendt",
 	"attachments could not be filed — the mail stays held." : "vedhæftelser kunne ikke arkiveres — e-mailen forbliver tilbageholdt.",
 	"broken — configure" : "i stykker — konfigurér",
 	"cancelled" : "annulleret",
@@ -731,7 +733,9 @@ OC.L10N.register(
 	"steuerberater-eimer.de" : "steuerberater-eimer.de",
 	"to review" : "til gennemgang",
 	"undo via snapshot" : "fortryd via snapshot",
+	"void" : "ugyldig",
 	"waiting on client" : "venter på klient",
+	"withdrawn" : "trukket tilbage",
 	"will be skipped" : "springes over"
 	}
 );

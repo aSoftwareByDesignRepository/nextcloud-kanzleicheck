@@ -675,10 +675,13 @@ async function boardMove(card,newStatus,focusEl){
  * fresh CAS revision. CONFLICT on save refetches + repopulates instead of
  * clobbering the colleague's write; NOT_FOUND means the task is gone →
  * close + reload. Field errors render via the shared pack (name= hooks). */
-async function openTaskDetail(taskId){
+async function openTaskDetail(taskId,afterSave){
+  // exit destination: board by default; callers embedding the dialog in
+  // another view (org summary) pass their own re-render to keep context
+  const back=typeof afterSave==='function'?afterSave:vBoard;
   const r=await get('/api/portal/tasks/'+taskId);
   if(!r.success||!r.data||!r.data.task){
-    if(r.error==='NOT_FOUND'){err(t('This task no longer exists.'));vBoard();return;}
+    if(r.error==='NOT_FOUND'){err(t('This task no longer exists.'));back();return;}
     err(r.message||t('Error'));return;
   }
   const body='<p class="kzc-muted" data-kzc-td-meta></p>'
@@ -719,12 +722,12 @@ async function openTaskDetail(taskId){
       assignee:dlg.querySelector('#td-assignee').value.trim(), // '' clears — isset() skips null server-side
       revision:rev,
     });
-    if(rr.success){ok(t('Saved.'));dlg.close('saved');vBoard();return;}
+    if(rr.success){ok(t('Saved.'));dlg.close('saved');back();return;}
     if(rr.error==='CONFLICT'){
       warnT(t('Changed in the meantime — reloaded.'));
       const fresh=await get('/api/portal/tasks/'+taskId);
       if(fresh.success&&fresh.data&&fresh.data.task){fill(fresh.data.task);okBtn.disabled=false;return;} // stays open on fresh data
-      dlg.close('');vBoard();return; // task vanished mid-edit
+      dlg.close('');back();return; // task vanished mid-edit
     }
     if(rr.fields&&window.CheckFieldErrors)CheckFieldErrors.markValidationFields(rr.fields);
     err(rr.message||t('Error'));okBtn.disabled=false;
@@ -1082,14 +1085,23 @@ async function openOrg(id){
   const ap=document.getElementById('kzc-appr');
   const ar=await get('/api/portal/orgs/'+id+'/approvals');
   if(seq!==VIEW_SEQ)return;
-  if(ar.success&&ar.data){
-    (ar.data.approvals||[]).forEach(a=>{
-      const row=devRow(a.fileName+' · '+a.state+(a.deadline?' · '+a.deadline:''));
+  if(!ar.success)failNote(ap);
+  else{
+    const aList=ar.data.approvals||[];
+    const asv={pending:'warn',approved:'success',rejected:'danger',withdrawn:'neutral',void:'neutral'};
+    const asl={pending:t('pending'),approved:t('approved'),rejected:t('rejected'),withdrawn:t('withdrawn'),void:t('void')};
+    const today=new Date().toISOString().slice(0,10);
+    aList.slice(0,10).forEach(a=>{
+      const row=devRow('');
+      row.querySelector('.kzc-dev__label').innerHTML=esc(a.fileName)+' '+badge(asv[a.state]||'neutral',asl[a.state]||a.state)
+        +(a.deadline?' <span class="kzc-muted">'+esc(a.deadline)+'</span>':'')
+        +(a.state==='pending'&&a.deadline&&a.deadline<today?' '+badge('warn',t('Overdue')):'');
       if(a.state==='pending')devAct(row,btn(t('Withdraw'),async()=>{await post('/api/portal/approvals/'+a.id+'/withdraw');openOrg(id);},{sm:true}));
       const pf=h('<a class="kzc-btn kzc-btn--sm"></a>').firstElementChild;pf.textContent=t('Proof');pf.href=base+'/api/portal/approvals/'+a.id+'/proof';devAct(row,pf);
       ap.appendChild(row);
     });
-    if(!(ar.data.approvals||[]).length)ap.appendChild(h('<p class="kzc-muted">'+esc(t('No approvals yet.'))+'</p>'));
+    if(!aList.length)ap.appendChild(h('<p class="kzc-muted">'+esc(t('No approvals yet.'))+'</p>'));
+    else if(aList.length>10)moreRow(ap,aList.length-10,null);
   }
   // board tasks scoped to this client (board?orgId=) — status column as badge
   const tk=card(t('Tasks'),null);
@@ -1105,7 +1117,7 @@ async function openOrg(id){
     const row=devRow('');
     row.querySelector('.kzc-dev__label').innerHTML=esc(tk2.cd.title)+' '+badge(tk2.st==='done'?'neutral':'info',tk2.label)
       +(tk2.cd.dueDate?' <span class="kzc-muted">'+esc(tk2.cd.dueDate)+'</span>':'')+(tk2.cd.overdue?' '+badge('warn',t('Overdue')):'');
-    devAct(row,btn(t('Details'),()=>openTaskDetail(tk2.cd.id),{sm:true,icon:'eye',iconOnly:true}));
+    devAct(row,btn(t('Details'),()=>openTaskDetail(tk2.cd.id,()=>openOrg(id)),{sm:true,icon:'eye',iconOnly:true}));
     tl.appendChild(row);
   });
   if(tlist.length>10)moreRow(tl,tlist.length-10,'board');
@@ -1117,9 +1129,23 @@ async function openOrg(id){
   const files=(docsR.data&&docsR.data.files)||[];
   const fb=n=>{n=+n||0;const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++;}return (i?n.toFixed(n<10?1:0):Math.round(n))+' '+u[i];};
   if(!docsR.success)failNote(dl);
-  else{files.slice(0,10).forEach(fl2=>{dl.appendChild(devRow(fl2.name+' · '+fb(fl2.size)));});
-  if(!files.length)dl.appendChild(h('<p class="kzc-muted">'+esc(t('No documents yet.'))+'</p>'));
-  else if(files.length>10)moreRow(dl,files.length-10,null);}
+  else{
+    // the server only marks a file accessible when it resolves in the staff
+    // member's own Files view — a missing flag means plain text, never a
+    // link that lands on a share the user cannot open
+    const fileUrl=fid=>(window.OC&&typeof OC.generateUrl==='function'?OC.generateUrl('/apps/files/?fileid='+fid):'/apps/files/?fileid='+fid);
+    files.slice(0,10).forEach(fl2=>{
+      const row=devRow(''),lbl=row.querySelector('.kzc-dev__label');
+      if(fl2.accessible){
+        const a=h('<a class="kzc-doclink" target="_blank" rel="noopener"></a>').firstElementChild;
+        a.href=fileUrl(fl2.id);a.title=t('Open in Files');a.textContent=fl2.name;lbl.appendChild(a);
+      }else lbl.appendChild(document.createTextNode(fl2.name));
+      lbl.appendChild(h('<span class="kzc-muted"> · '+esc(fb(fl2.size))+'</span>').firstElementChild);
+      dl.appendChild(row);
+    });
+    if(!files.length)dl.appendChild(h('<p class="kzc-muted">'+esc(t('No documents yet.'))+'</p>'));
+    else if(files.length>10)moreRow(dl,files.length-10,null);
+  }
   const mc=card(t('Contacts'),t('Portal users of this client — they sign in by e-mail code.'));
   mc.body.appendChild(h('<div id="kzc-members" class="kzc-list"></div>'));
   mc.actions.appendChild(btn(t('Add contact'),async()=>{

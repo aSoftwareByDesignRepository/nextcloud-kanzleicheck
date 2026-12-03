@@ -86,6 +86,8 @@ INSERT INTO oc_kzc_form_tpl (name,fields_json,created_by,created_at) VALUES ('${
 		if (orgId > 0) {
 			db(`DELETE FROM oc_kzc_req_item WHERE req_id IN (SELECT id FROM oc_kzc_req WHERE org_id=${orgId});
 DELETE FROM oc_kzc_req WHERE org_id=${orgId};
+DELETE FROM oc_kzc_approval WHERE org_id=${orgId};
+DELETE FROM oc_kzc_task WHERE org_id=${orgId};
 DELETE FROM oc_kzc_form_ans WHERE form_id IN (SELECT id FROM oc_kzc_form WHERE org_id=${orgId});
 DELETE FROM oc_kzc_form WHERE org_id=${orgId};
 DELETE FROM oc_kzc_notify WHERE org_id=${orgId};
@@ -434,7 +436,19 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 			(${orgId},${tplId},'open',NULL,NULL,NOW()),
 			(${orgId},${tplId},'submitted','portal:${TAG}',NOW(),NOW());
 			INSERT INTO oc_kzc_req (org_id,title,state,created_by,created_at) VALUES (${orgId},'Req ${TAG}','open','system:test',NOW());
-			INSERT INTO oc_kzc_req_item (req_id,position,label,kind,state) SELECT id,0,'Item ${TAG}','upload','open' FROM oc_kzc_req WHERE org_id=${orgId} AND title='Req ${TAG}';`);
+			INSERT INTO oc_kzc_req_item (req_id,position,label,kind,state) SELECT id,0,'Item ${TAG}','upload','open' FROM oc_kzc_req WHERE org_id=${orgId} AND title='Req ${TAG}';
+			INSERT INTO oc_kzc_approval (org_id,file_id,file_sha256,file_etag,file_name,state,requested_by,requested_at,deadline) VALUES
+				(${orgId},0,REPEAT('a',64),'e2e1','Appr ${TAG} rejected.pdf','rejected','system:test',NOW(),NULL);
+			-- a pending approval must point at a real file with its live etag —
+			-- checkVoid() voids pending rows whose file does not resolve; the
+			-- file must live in a storage mounted for the staff user, i.e.
+			-- inside the KanzleiCheck docs root
+			INSERT INTO oc_kzc_approval (org_id,file_id,file_sha256,file_etag,file_name,state,requested_by,requested_at,deadline)
+				SELECT ${orgId},f.fileid,REPEAT('b',64),f.etag,'Appr ${TAG} overdue.pdf','pending','system:test',NOW(),'2020-01-01'
+				FROM oc_filecache f WHERE f.path LIKE 'files/KanzleiCheck/%' AND f.mimetype NOT IN
+					(SELECT id FROM oc_mimetypes WHERE mimetype='httpd/unix-directory') ORDER BY f.fileid LIMIT 1;
+			INSERT INTO oc_kzc_task (org_id,title,note,status,priority,portal_visibility,revision,created_by,assignee,created_at,updated_at,due_date)
+				VALUES (${orgId},'Task ${TAG}',NULL,'new','normal','status',1,'system:test',NULL,NOW(),NOW(),'2026-12-31');`);
 		const expected = parseInt(db(`SELECT COUNT(*) FROM oc_kzc_form WHERE org_id=${orgId}`), 10);
 
 		const errors = [];
@@ -469,8 +483,29 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		const reqRow = page.locator('#kzc-orgreqs .kzc-dev', { hasText: `Req ${TAG}` });
 		await expect(reqRow).toBeVisible();
 		await expect(reqRow.locator('.kzc-badge')).toContainText(/open|offen/i);
-		await expect(body).toContainText(/No tasks yet\.|Noch keine Aufgaben\./);
 		await expect(body).toContainText(/No documents yet\.|Noch keine Dokumente\./);
+
+		// Approvals render states as localized badges — never raw server
+		// strings — and a pending row past its deadline carries Overdue.
+		const appr = page.locator('#kzc-appr');
+		const rejectedRow = appr.locator('.kzc-dev', { hasText: `Appr ${TAG} rejected.pdf` });
+		await expect(rejectedRow.locator('.kzc-badge--danger')).toContainText(/rejected|abgelehnt/i);
+		await expect(rejectedRow.getByRole('button', { name: /Withdraw|Zurückziehen/ })).toHaveCount(0);
+		const overdueRow = appr.locator('.kzc-dev', { hasText: `Appr ${TAG} overdue.pdf` });
+		await expect(overdueRow.locator('.kzc-badge', { hasText: /Overdue|Überfällig/ })).toBeVisible();
+		await expect(overdueRow.getByRole('button', { name: /Withdraw|Zurückziehen/ })).toBeVisible();
+
+		// Task detail opened from the summary returns to the summary on save —
+		// not to the board (context retention).
+		const taskRow = page.locator('#kzc-orgtasks .kzc-dev', { hasText: `Task ${TAG}` });
+		await expect(taskRow).toBeVisible();
+		await taskRow.getByRole('button', { name: /^(Details)$/ }).click();
+		const dlg = page.locator('dialog[open]');
+		await expect(dlg).toBeVisible();
+		await dlg.getByRole('button', { name: /^(Save|Speichern)$/ }).click();
+		await expect(dlg).toBeHidden({ timeout: 10000 });
+		await expect(page.locator('#kzc-orgtasks .kzc-dev', { hasText: `Task ${TAG}` })).toBeVisible({ timeout: 15000 });
+		await expect(page.locator('.kzc-orginfo')).toBeVisible(); // still the org detail, not the board
 
 		// Section order: the client's deliverables lead, admin plumbing trails
 		// (Requests before Contacts — checked by title position).
@@ -486,6 +521,33 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(page).toHaveURL(/view=requests&client=/);
 		await expect(page.locator('#kzc-body', { hasText: `Req ${TAG}` })).toBeVisible({ timeout: 15000 });
 		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
+	});
+
+	test('staff: document rows link into Files only when the user can reach them', async ({ page }) => {
+		test.skip(!authed, 'no creds');
+		await login(page, creds());
+		// accessible=true → the row is a fileid deep link into Files (new tab);
+		// accessible=false/missing → plain text, never a link that would 404
+		await page.route(`**/api/portal/orgs/${orgId}/documents`, (route) => route.fulfill({
+			status: 200, contentType: 'application/json',
+			body: JSON.stringify({ success: true, data: { files: [
+				{ id: 424242, name: `Open ${TAG}.pdf`, size: 2048, accessible: true },
+				{ id: 424243, name: `Locked ${TAG}.pdf`, size: 100, accessible: false },
+			] } }),
+		}));
+		await page.goto(`${APP}/?view=orgs`, { waitUntil: 'domcontentloaded' });
+		await page.locator('.kzc-row', { hasText: ORG_NAME }).first().click();
+		const dl = page.locator('#kzc-orgdocs');
+		const link = dl.locator('.kzc-dev', { hasText: `Open ${TAG}.pdf` }).locator('a');
+		await expect(link).toBeVisible({ timeout: 15000 });
+		await expect(link).toHaveAttribute('href', /apps\/files\/\?fileid=424242/);
+		await expect(link).toHaveAttribute('target', '_blank');
+		await expect(link).toHaveAttribute('rel', /noopener/);
+		const locked = dl.locator('.kzc-dev', { hasText: `Locked ${TAG}.pdf` });
+		await expect(locked).toBeVisible();
+		await expect(locked.locator('a')).toHaveCount(0);
+		await expect(dl).toContainText('2.0 KB'); // size column still renders for locked rows
+		await page.unroute(`**/api/portal/orgs/${orgId}/documents`);
 	});
 
 	test('staff: a failed list fetch shows an error note, never a fake "none yet"', async ({ page }) => {

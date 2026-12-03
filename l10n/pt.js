@@ -398,6 +398,7 @@ OC.L10N.register(
 	"Open approvals" : "Aprovações pendentes",
 	"Open chat" : "Abrir chat",
 	"Open details" : "Abrir detalhes",
+	"Open in Files" : "Abrir em Ficheiros",
 	"Open source" : "Código aberto",
 	"Open support page" : "Abrir página de suporte",
 	"Open transfer" : "Abrir transferência",
@@ -693,6 +694,7 @@ OC.L10N.register(
 	"active" : "ativo",
 	"add and update; nothing is deleted" : "adicionar e atualizar; nada é eliminado",
 	"applied" : "aplicado",
+	"approved" : "aprovado",
 	"attachments could not be filed — the mail stays held." : "anexos não puderam ser arquivados — o e-mail permanece retido.",
 	"broken — configure" : "avariado — configurar",
 	"cancelled" : "cancelado",
@@ -731,7 +733,9 @@ OC.L10N.register(
 	"steuerberater-eimer.de" : "steuerberater-eimer.de",
 	"to review" : "para revisão",
 	"undo via snapshot" : "anular via snapshot",
+	"void" : "anulado",
 	"waiting on client" : "à espera do cliente",
+	"withdrawn" : "retirado",
 	"will be skipped" : "será ignorado"
 	}
 );

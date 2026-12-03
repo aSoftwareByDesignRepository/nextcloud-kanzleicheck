@@ -124,6 +124,39 @@ class DocumentService
 	}
 
 	/**
+	 * Fileids inside $dir that $uid can actually open in Files — resolved in
+	 * the user's own mount view (share mounts + PERMISSION_READ), never the
+	 * unscoped root view that serves the list itself. Any failure degrades to
+	 * [] so the UI links nothing it cannot prove reachable.
+	 * @return array<int, true>
+	 */
+	public function userReadableFileIds(Folder $dir, string $uid): array
+	{
+		try {
+			$userFolder = $this->rootFolder->getUserFolder($uid);
+			$userDir = null;
+			foreach ($userFolder !== null ? $userFolder->getById($dir->getId()) : [] as $n) {
+				if ($n instanceof Folder) {
+					$userDir = $n;
+					break;
+				}
+			}
+			if ($userDir === null) {
+				return [];
+			}
+			$ids = [];
+			foreach ($userDir->getDirectoryListing() as $node) {
+				if ($node instanceof File && ($node->getPermissions() & \OCP\Constants::PERMISSION_READ) !== 0) {
+					$ids[(int)$node->getId()] = true;
+				}
+			}
+			return $ids;
+		} catch (\Throwable) {
+			return [];
+		}
+	}
+
+	/**
 	 * Confined resolve: file inside the org's Dokumente/ tree or throw
 	 * uniform NOT_FOUND — foreign-org and outside-root ids are identical.
 	 */

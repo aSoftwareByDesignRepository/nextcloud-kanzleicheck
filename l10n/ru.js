@@ -398,6 +398,7 @@ OC.L10N.register(
 	"Open approvals" : "Открытые согласования",
 	"Open chat" : "Открыть чат",
 	"Open details" : "Открыть детали",
+	"Open in Files" : "Открыть в Файлах",
 	"Open source" : "Открытый код",
 	"Open support page" : "Открыть страницу поддержки",
 	"Open transfer" : "Открыть перенос",
@@ -693,6 +694,7 @@ OC.L10N.register(
 	"active" : "активно",
 	"add and update; nothing is deleted" : "добавить и обновить; ничего не удаляется",
 	"applied" : "применено",
+	"approved" : "одобрено",
 	"attachments could not be filed — the mail stays held." : "вложений не удалось разместить — письмо остаётся отложенным.",
 	"broken — configure" : "не работает — настроить",
 	"cancelled" : "отменено",
@@ -731,7 +733,9 @@ OC.L10N.register(
 	"steuerberater-eimer.de" : "steuerberater-eimer.de",
 	"to review" : "на проверку",
 	"undo via snapshot" : "отменить через резервный снимок",
+	"void" : "аннулировано",
 	"waiting on client" : "ожидается клиент",
+	"withdrawn" : "отозвано",
 	"will be skipped" : "будет пропущено"
 	}
 );

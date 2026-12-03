@@ -397,6 +397,7 @@
 		"Open approvals": "Approvazioni in sospeso",
 		"Open chat": "Apri chat",
 		"Open details": "Apri dettagli",
+		"Open in Files": "Apri in File",
 		"Open source": "Open source",
 		"Open support page": "Aprire la pagina di assistenza",
 		"Open transfer": "Apri trasferimento",
@@ -728,6 +729,7 @@
 		"active": "attivo",
 		"add and update; nothing is deleted": "aggiungi e aggiorna; nulla viene eliminato",
 		"applied": "applicato",
+		"approved": "approvato",
 		"attachments could not be filed — the mail stays held.": "allegati non archiviabili — l'e-mail resta sospesa.",
 		"broken — configure": "guasto — configura",
 		"cancelled": "annullato",
@@ -766,7 +768,9 @@
 		"steuerberater-eimer.de": "steuerberater-eimer.de",
 		"to review": "da esaminare",
 		"undo via snapshot": "annulla tramite snapshot",
+		"void": "annullato",
 		"waiting on client": "in attesa del cliente",
+		"withdrawn": "ritirato",
 		"will be skipped": "sarà saltato"
 	}
 }
