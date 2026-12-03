@@ -34,7 +34,7 @@ async function openFirstClient(page) {
 	const firstRow = page.locator('#kzc-orglist .kzc-row').first();
 	await expect(firstRow).toBeVisible();
 	await firstRow.click();
-	await expect(page.locator('#kzc-body .kzc-kvrow').first()).toBeVisible();
+	await expect(page.locator('#kzc-body .kzc-orginfo__fact').first()).toBeVisible();
 }
 
 test.describe('l10n healed cells resolve on rendered surfaces', () => {
@@ -52,9 +52,9 @@ test.describe('l10n healed cells resolve on rendered surfaces', () => {
 			await expect(page.locator('#app-content.kzc-app')).toBeVisible();
 			await openFirstClient(page);
 
-			// "+ Upload link" button is the sibling after #kzc-ulinks (the
-			// list div may be empty → zero-size → never "visible").
-			const ulinkBtn = page.locator('#kzc-ulinks + button');
+			// "+ Upload link" lives in the card's header actions like every
+			// other card (the list div may be empty → zero-size → never "visible").
+			const ulinkBtn = page.locator('.kzc-card:has(#kzc-ulinks) .kzc-card__header-actions .kzc-btn');
 			await expect(ulinkBtn).toBeVisible();
 			await ulinkBtn.click();
 			const dlg = page.locator('dialog.kzc-dialog[open]');
@@ -80,10 +80,10 @@ test.describe('l10n healed cells resolve on rendered surfaces', () => {
 			await expect(page.locator('#app-content.kzc-app')).toBeVisible();
 			await openFirstClient(page);
 
-			// kv rows: Name/Reference/Type/Status/… — Status is index 3.
-			const kvLabels = await page.locator('#kzc-body .kzc-kvrow span').allTextContents();
-			expect(kvLabels[3]).toBe('Estado');
-			expect(kvLabels[3]).not.toBe('Status');
+			// info strip facts: Status/App access/Reference/… — Status is index 0.
+			const factLabels = await page.locator('#kzc-body .kzc-orginfo__fact dt').allTextContents();
+			expect(factLabels[0]).toBe('Estado');
+			expect(factLabels[0]).not.toBe('Status');
 
 			// Settings → license card: t('Status:') → "Estado:". #l-actions
 			// only exists inside the license card after the async fetch.

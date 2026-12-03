@@ -156,7 +156,7 @@ function ask(title,label,okLabel,fields){return new Promise(res=>{
     inner+=f.type==='select'?'<select id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'"'+dis+'>'+(f.options||[]).map(o=>'<option value="'+esc(o[0])+'"'+(f.value===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>'
       :f.type==='textarea'?'<textarea id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" rows="3"'+dis+'>'+(f.value?esc(f.value):'')+'</textarea>'
       :f.type==='itemlist'?'<div class="kzc-itemlist" data-name="'+esc(f.name)+'" data-max="'+(f.max||50)+'"></div>'
-      :'<input id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" type="'+esc(f.type||'text')+'" value="'+esc(f.value==null?'':f.value)+'" '+(f.required?'required':'')+dis+'>';
+      :'<input id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" type="'+esc(f.type||'text')+'" value="'+esc(f.value==null?'':f.value)+'" '+(f.required?'required':'')+(f.min!=null?' min="'+esc(f.min)+'"':'')+(f.max!=null?' max="'+esc(f.max)+'"':'')+dis+'>';
     if(f.hint)inner+='<p class="kzc-field__hint kzc-muted">'+esc(f.hint)+'</p>';
     inner+='</div>';
   });
@@ -1036,7 +1036,10 @@ async function openOrg(id,quiet){
       // failed share revokes leave live oc_share rows — surface, never silently
       const w=h('<p class="kzc-badge kzc-badge--warn kzc-warnbar" role="alert"></p>').firstElementChild;
       w.textContent=n('Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again.','Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again.',wn);
-      body.prepend(w);
+      // refreshOrg() swapped #kzc-body — prepend to the LIVE body, not the
+      // detached pre-refresh element this closure still points at.
+      const liveBody=document.getElementById('kzc-body');
+      if(liveBody)liveBody.prepend(w);
     }else if(rr&&rr.success===false){err(rr.message||t('Error'));}
   }});
   pa(clientActions);
@@ -1270,24 +1273,46 @@ async function openOrg(id,quiet){
   body.appendChild(uc.card);
   const ul=body.querySelector('#kzc-ulinks');
   (r.data.ulinks||[]).forEach(l=>{
-    const row=devRow(l.label+' · '+l.usedFiles+'/'+l.maxFiles+(l.revoked?' '+t('(revoked)'):''));
+    const row=devRow(''),ll=row.querySelector('.kzc-dev__label');
+    ll.appendChild(document.createTextNode(l.label+' · '+l.usedFiles+'/'+l.maxFiles));
+    ll.appendChild(h('<span class="kzc-muted">'+esc(t('until')+' '+new Date(l.expiresAt).toLocaleDateString())+'</span>'));
+    const st=l.revoked?'revoked':(new Date(l.expiresAt)<new Date()?'expired':'active');
+    ll.appendChild(h(badge({active:'success',expired:'warn'}[st]||'neutral',t(st))));
     if(!l.revoked)devAct(row,btn(t('Revoke'),async()=>{await del('/api/portal/ulinks/'+l.id);refreshOrg();},{sm:true}));
     ul.appendChild(row);
   });
   if(!(r.data.ulinks||[]).length)ul.appendChild(h('<p class="kzc-muted">'+esc(t('No links yet.'))+'</p>'));
-  // #kzc-ulinks + button adjacency is an e2e hook (l10n sweep) — keep it.
   const ub=btn(t('Upload link'),async()=>{
     const f=await ask(t('Create upload link'),null,t('Create'),[
       {name:'label',label:t('Label'),required:true},
-      {name:'expiryDays',label:t('Valid (days)'),type:'number'},
-      {name:'maxFiles',label:t('Max. files'),type:'number'},
+      {name:'expiryDays',label:t('Valid (days)'),type:'number',min:1,max:30,value:7,hint:t('1–30 days')},
+      {name:'maxFiles',label:t('Max. files'),type:'number',min:1,max:50,value:20,hint:t('1–50 files')},
     ]);
     if(!f)return;
-    const rr=await post('/api/portal/orgs/'+id+'/ulinks',{label:f.label,expiryDays:+f.expiryDays||7,maxFiles:+f.maxFiles||20});
-    if(rr.success){await ask(t('Link created'),t('URL (visible once):')+' '+rr.data.link.url,t('OK'));}else err(rr.message||t('Error'));
+    // server clamps to 1–30/1–50 — match here so the UI never silently
+    // "corrects" a typed value into something else (negative days created
+    // already-expired links with no hint whatsoever)
+    const rr=await post('/api/portal/orgs/'+id+'/ulinks',{label:f.label,expiryDays:Math.max(1,Math.min(30,Math.round(+f.expiryDays||7))),maxFiles:Math.max(1,Math.min(50,Math.round(+f.maxFiles||20)))});
+    if(!rr.success){err(rr.message||t('Error'));return;}
+    // the token is stored hashed — the URL is shown ONCE and can never be
+    // re-rendered. Readonly auto-selected input + copy button, no default
+    // ask() field (that rendered a pointless empty input next to the URL).
+    const url=rr.data.link.url;
+    const dd=dlgShell(t('Link created'),
+      '<p class="kzc-dialog__text kzc-muted">'+esc(t('Shown only once — save this link now.'))+'</p>'
+      +'<div class="kzc-field"><label class="kzc-label" for="kzc-ulink-url">'+esc(t('URL'))+'</label>'
+      +'<input id="kzc-ulink-url" class="kzc-input" readonly value="'+esc(url)+'"></div>',t('Done'));
+    dd.querySelector('.kzc-dialog__cancel').remove();
+    const uinp=dd.querySelector('#kzc-ulink-url');
+    dd.querySelector('.kzc-dialog__actions').prepend(btn(t('Copy'),async()=>{
+      try{await navigator.clipboard.writeText(url);ok(t('Copied.'));}catch(e){uinp.select();}
+    }));
+    dd.addEventListener('close',()=>dd.remove());
+    document.body.appendChild(dd);dd.showModal();
+    uinp.focus();uinp.select();
     refreshOrg();
-  },{icon:'plus'});
-  ul.parentNode.insertBefore(ub,ul.nextSibling);
+  },{icon:'plus',sm:true});
+  uc.actions.appendChild(ub);
   // intake address (US-P24)
   const ic=card(t('E-mail intake'),t('The client mails files to a generated address — they land in Uploads.'));
   const inRow=h('<div class="kzc-kvrow"><span>'+esc(t('Address'))+'</span><b id="kzc-ina"></b></div>').firstElementChild;

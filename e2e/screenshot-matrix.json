@@ -92,7 +92,7 @@
       "states": [
         "populated"
       ],
-      "readySelector": "#kzc-body .kzc-card"
+      "readySelector": "#kzc-body .kzc-list .kzc-row"
     },
     {
       "id": "staff-holds",
@@ -102,7 +102,7 @@
       "states": [
         "current"
       ],
-      "readySelector": "#kzc-body .kzc-card"
+      "readySelector": "#kzc-body .kzc-list-head"
     },
     {
       "id": "staff-forms",
@@ -112,7 +112,7 @@
       "states": [
         "current"
       ],
-      "readySelector": "#kzc-body .kzc-card"
+      "readySelector": "#kzc-body .kzc-list-head"
     },
     {
       "id": "staff-people",

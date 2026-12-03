@@ -88,6 +88,7 @@ INSERT INTO oc_kzc_form_tpl (name,fields_json,created_by,created_at) VALUES ('${
 DELETE FROM oc_kzc_req WHERE org_id=${orgId};
 DELETE FROM oc_kzc_approval WHERE org_id=${orgId};
 DELETE FROM oc_kzc_task WHERE org_id=${orgId};
+DELETE FROM oc_kzc_ulink WHERE org_id=${orgId};
 DELETE FROM oc_kzc_form_ans WHERE form_id IN (SELECT id FROM oc_kzc_form WHERE org_id=${orgId});
 DELETE FROM oc_kzc_form WHERE org_id=${orgId};
 DELETE FROM oc_kzc_notify WHERE org_id=${orgId};
@@ -561,6 +562,32 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(renamedRow.locator('.kzc-badge--neutral')).toContainText(/disabled|deaktiviert/, { timeout: 15000 });
 		await renamedRow.getByRole('button', { name: /^(Enable|Aktivieren)$/ }).click();
 		await expect(renamedRow.locator('.kzc-badge--success')).toContainText(/active|aktiv/, { timeout: 15000 });
+
+		// Upload links: create button lives in the card header actions like
+		// every other card; numeric fields carry min/max + hints; the created
+		// dialog shows a readonly URL field + Copy (no phantom empty input).
+		const ucard = page.locator('.kzc-card:has(#kzc-ulinks)');
+		await ucard.locator('.kzc-card__header-actions .kzc-btn').click();
+		const udlg = page.locator('dialog[open]');
+		await expect(udlg).toBeVisible();
+		await expect(udlg.locator('input[name="expiryDays"]')).toHaveAttribute('min', '1');
+		await expect(udlg.locator('input[name="expiryDays"]')).toHaveAttribute('max', '30');
+		await expect(udlg.locator('input[name="maxFiles"]')).toHaveAttribute('min', '1');
+		await expect(udlg.locator('input[name="maxFiles"]')).toHaveAttribute('max', '50');
+		await expect(udlg.locator('.kzc-field__hint')).toHaveCount(2);
+		await udlg.locator('input[name="label"]').fill(`E2E link ${TAG}`);
+		await udlg.getByRole('button', { name: /^(Create|Erstellen)$/ }).click();
+		const ldlg = page.locator('dialog[open]:has(#kzc-ulink-url)');
+		await expect(ldlg.locator('#kzc-ulink-url')).toBeVisible({ timeout: 15000 });
+		await expect(ldlg.locator('#kzc-ulink-url')).toHaveAttribute('readonly', '');
+		await expect(ldlg.locator('#kzc-ulink-url')).toHaveValue(/\/portal\/u\//);
+		await expect(ldlg.getByRole('button', { name: /^(Copy|Kopieren)$/ })).toBeVisible();
+		await expect(ldlg.locator('.kzc-input:not(#kzc-ulink-url)')).toHaveCount(0); // no phantom field
+		await ldlg.getByRole('button', { name: /^(Done|Fertig)$/ }).click();
+		const urow = page.locator('#kzc-ulinks .kzc-dev', { hasText: `E2E link ${TAG}` });
+		await expect(urow).toBeVisible({ timeout: 15000 });
+		await expect(urow.locator('.kzc-badge--success')).toContainText(/active|aktiv/);
+		await expect(urow).toContainText(/until|bis|indtil|à|fino/);
 
 		// Deep link: a request row's chevron lands on the client-filtered
 		// requests view — scrolled to and highlighting *that* request's band

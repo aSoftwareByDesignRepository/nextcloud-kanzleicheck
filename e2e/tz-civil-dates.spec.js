@@ -14,7 +14,10 @@ const { hasCreds, creds, BASE } = require('../tests/e2e/helpers/auth.js');
 const APP = '/index.php/apps/kanzleicheck';
 const COMPOSE_ROOT = require('path').resolve(__dirname, '../../..');
 const authed = hasCreds();
-const DAY = '2026-11-30';
+// Far-future civil date — the request deadline must clear the server's
+// "not in the past" validation in ANY container timezone, so compute it
+// rather than hardcoding (a frozen literal time-bombs the spec).
+const DAY = new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10);
 
 function db(sql) {
 	const r = spawnSync('docker', ['compose', 'exec', '-T', 'mariadb', 'mariadb',
@@ -88,13 +91,14 @@ for (const zone of ['Pacific/Kiritimati', 'America/New_York']) {
 
 				// Deadline card: the stored YMD renders verbatim — a Date-parse
 				// surface would shift it ±1 under either of these zones.
-				// (todo payload: request card title = item label, form title = 'Formular')
+				// (todo payload: request card title = item label, form title = template name)
 				const reqCard = page.locator('.kzc-card', { hasText: `TzItem ${tag}` });
 				await reqCard.waitFor({ state: 'visible', timeout: 15000 });
 				await expect(reqCard.locator('.kzc-muted')).toContainText(DAY);
 
 				// Date answer: write through the real input, re-read from the API.
-				const formCard = page.locator('.kzc-card', { hasText: 'Formular' });
+				// (form cards carry the template name as title — locale-free)
+				const formCard = page.locator('.kzc-card', { hasText: `TzTpl ${tag}` });
 				await formCard.locator('.kzc-btn').click();
 				const dayInput = page.locator('input[type="date"]');
 				await dayInput.waitFor({ state: 'visible', timeout: 15000 });

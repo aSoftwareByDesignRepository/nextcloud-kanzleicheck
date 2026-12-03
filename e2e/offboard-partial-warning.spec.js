@@ -56,13 +56,10 @@ test.describe('staff offboard partial-revoke warning (c3)', () => {
 			const rows = page.locator('#kzc-orglist .kzc-row');
 			await expect(rows).toHaveCount(1);
 			await rows.first().click();
-			// the org info card is the one carrying .kzc-kv; its .kzc-actions order
-			// is fixed: [appOn toggle, Offboard, Edit details]
-			const infoCard = page.locator('#kzc-body .kzc-card:has(.kzc-kv)');
-			await infoCard.waitFor({ state: 'visible', timeout: 15000 });
-			const actions = infoCard.locator('.kzc-actions .kzc-btn');
-			await expect(actions).toHaveCount(3);
-			await actions.nth(1).click();
+			// Offboard is the page-actions danger button (locale-safe selector).
+			const ob = page.locator('#kzc-page-actions .kzc-btn--danger');
+			await ob.waitFor({ state: 'visible', timeout: 15000 });
+			await ob.click();
 			// confirmDlg → the dialog's primary button carries value="ok"
 			const dlg = page.locator('dialog.kzc-dialog');
 			await dlg.waitFor({ state: 'visible', timeout: 15000 });
