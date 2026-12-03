@@ -190,24 +190,56 @@ test.describe('requests grouped table', () => {
 	});
 
 	test('mobile card mode keeps rows readable, no horizontal scroll', async ({ page }) => {
-		await page.setViewportSize({ width: 390, height: 844 });
+		await page.setViewportSize({ width: 320, height: 800 });
 		await page.goto('/index.php/apps/kanzleicheck/?view=requests', { waitUntil: 'domcontentloaded' });
 		const table = page.locator('table.kzc-table--reqs');
 		await expect(table.or(page.locator('.kzc-empty-state'))).toBeVisible({ timeout: 20000 });
 		if (await table.isVisible()) {
-			const layout = await page.evaluate(() => {
-				const tr = document.querySelector('.kzc-req-group > tr:not(.kzc-req-group__head)');
-				const before = document.querySelector('.kzc-table--cards td[data-cell]');
-				return {
-					trDisplay: tr ? getComputedStyle(tr).display : null,
-					labelShown: before ? getComputedStyle(before, '::before').content !== 'none' : null,
-					docW: document.documentElement.scrollWidth,
-					winW: window.innerWidth,
-				};
-			});
-			expect(layout.trDisplay).toBe('block'); // card collapse active
-			expect(layout.labelShown).toBe(true);   // data-cell labels present
-			expect(layout.docW).toBeLessThanOrEqual(layout.winW); // no h-scroll
+			for (const width of [320, 375, 768]) {
+				await page.setViewportSize({ width, height: 800 });
+				await page.waitForFunction(() => {
+					const el = document.querySelector('.kzc-req-group__main');
+					return el && getComputedStyle(el).flexBasis === '100%';
+				});
+				const layout = await page.evaluate(() => {
+					const tr = document.querySelector('.kzc-req-group > tr:not(.kzc-req-group__head)');
+					const before = document.querySelector('.kzc-table--cards td[data-cell]');
+					const group = document.querySelector('.kzc-req-group');
+					const rect = (el) => el ? el.getBoundingClientRect() : null;
+					const bar = group && rect(group.querySelector('.kzc-req-group__bar'));
+					const main = group && rect(group.querySelector('.kzc-req-group__main'));
+					const org = group && rect(group.querySelector('.kzc-req-group__org'));
+					const nameEl = group && group.querySelector('.kzc-req-group__name');
+					const name = nameEl && rect(nameEl);
+					const badges = group && rect(group.querySelector('.kzc-req-group__badges'));
+					const actions = group && rect(group.querySelector('.kzc-req-group__actions'));
+					const button = group && rect(group.querySelector('.kzc-req-group__actions .kzc-btn'));
+					return {
+						trDisplay: tr ? getComputedStyle(tr).display : null,
+						labelShown: before ? getComputedStyle(before, '::before').content !== 'none' : null,
+						docW: document.documentElement.scrollWidth,
+						winW: window.innerWidth,
+						bar, main, org, name, badges, actions, button,
+						nameWrap: nameEl ? getComputedStyle(nameEl).overflowWrap : null,
+						nameBreak: nameEl ? getComputedStyle(nameEl).wordBreak : null,
+					};
+				});
+				expect(layout.trDisplay).toBe('block'); // card collapse active
+				expect(layout.labelShown).toBe(true);   // data-cell labels present
+				expect(layout.docW).toBeLessThanOrEqual(layout.winW); // no h-scroll
+				expect(layout.main.width).toBeGreaterThanOrEqual(layout.bar.width - 1);
+				expect(layout.org.width).toBeGreaterThanOrEqual(layout.main.width - 1);
+				expect(layout.name.width).toBeGreaterThanOrEqual(layout.main.width - 1);
+				expect(layout.badges.width).toBeGreaterThanOrEqual(layout.main.width - 1);
+				expect(layout.nameWrap).toBe('break-word');
+				expect(layout.nameBreak).not.toBe('break-all');
+				if (layout.actions && layout.button) {
+					expect(layout.actions.width).toBeGreaterThanOrEqual(layout.main.width - 1);
+					expect(layout.actions.top).toBeGreaterThanOrEqual(layout.main.bottom - 1);
+					expect(layout.button.height).toBeGreaterThanOrEqual(44);
+					expect(layout.button.right).toBeLessThanOrEqual(layout.bar.right + 1);
+				}
+			}
 		}
 	});
 });
