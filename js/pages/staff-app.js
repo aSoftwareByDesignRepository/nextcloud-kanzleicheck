@@ -771,6 +771,12 @@ function wireBoardDnd(wrap){
 async function vRequests(F){
   const seq=++VIEW_SEQ;
   F=F||{};
+  // deep link ?view=requests&client=N (org summary rows) — presets the client
+  // filter and lifts the open-only default so the whole list is reachable
+  if(F.orgId===undefined&&F.state===undefined){
+    const cl=new URLSearchParams(location.search).get('client');
+    if(cl){F.orgId=cl;F.state='';}
+  }
   if(F.state===undefined)F.state='open'; // default: open requests only — finished ones stay findable via the filter
   const body=chrome('requests',t('Document requests'),t('Documents the clients owe you — tracked per item.'));
   pa([{label:t('New request'),icon:'plus',primary:true,onClick:async()=>{
@@ -945,10 +951,10 @@ async function openOrg(id){
   if(seq!==VIEW_SEQ)return; // superseded — never chrome() over a newer view
   // summary lists cap at 10 rows; the rest collapse into a count + a link to
   // the dedicated view (unbounded lists would bury the cards below them)
-  const moreRow=(list,more,viewId)=>{
+  const moreRow=(list,more,viewId,query)=>{
     const row=devRow('');
     row.querySelector('.kzc-dev__label').innerHTML='<span class="kzc-muted">'+esc(n('and 1 more','and %n more',more))+'</span>';
-    if(viewId)devAct(row,btn(t('View all'),()=>{history.pushState({},'',INDEX_PATH+'?view='+viewId);VIEWS[viewId]();},{sm:true,variant:'ghost'}));
+    if(viewId)devAct(row,btn(t('View all'),()=>{history.pushState({},'',INDEX_PATH+'?view='+viewId+(query||''));VIEWS[viewId]();},{sm:true,variant:'ghost'}));
     list.appendChild(row);
   };
   // a failed fetch must never masquerade as an honest "none yet" state
@@ -1004,127 +1010,6 @@ async function openOrg(id){
     [t('Intake'),esc((r.data.intake&&r.data.intake.address)||'—')],
   ].forEach(([k,v])=>idl.appendChild(h('<div class="kzc-orginfo__fact"><dt>'+esc(k)+'</dt><dd>'+v+'</dd></div>').firstElementChild));
   body.appendChild(info);
-  // responsible staff contacts (US-P25)
-  const rc=card(t('Responsible staff'),t('Colleagues assigned to this client — shown in "Only my clients" filters.'));
-  rc.body.appendChild(h('<div id="kzc-resp" class="kzc-list"></div>'));
-  rc.actions.appendChild(btn(t('Set responsible staff'),async()=>{
-    const dlg=dlgShell(t('Set responsible staff'),pickerField('rs-q',t('Responsible staff'),t('Search users…')),t('Save'));
-    document.body.appendChild(dlg);
-    let pk;
-    pk=dirPicker(dlg.querySelector('.kzc-picker'),(r.data.contacts||[]).map(c=>c.user_id||c.userId),'/api/portal/users/search',ids=>{if(ids.length>5){pk.setSelected(pk.getSelected().slice(0,5));warnT(t('Choose up to five colleagues.'));}});
-    dlg.addEventListener('close',async()=>{
-      if(dlg.returnValue!=='ok'){dlg.remove();return;}
-      const uids=pk.getSelected().map(x=>x.id).slice(0,5);
-      const rr=await put('/api/portal/orgs/'+id+'/contacts',{userIds:uids});
-      rr.success||rr.status===204?ok(t('Saved.')):err(rr.message||t('Error'));dlg.remove();openOrg(id);
-    });
-    dlg.showModal();
-  },{sm:true}));
-  body.appendChild(rc.card);
-  const resp=document.getElementById('kzc-resp');
-  (r.data.contacts||[]).forEach(ct=>{
-    resp.appendChild(devRow(ct.user_id||ct.userId));
-  });
-  if(!(r.data.contacts||[]).length)resp.appendChild(h('<p class="kzc-muted">'+esc(t('Nobody assigned yet.'))+'</p>'));
-  const mc=card(t('Contacts'),t('Portal users of this client — they sign in by e-mail code.'));
-  mc.body.appendChild(h('<div id="kzc-members" class="kzc-list"></div>'));
-  mc.actions.appendChild(btn(t('Add contact'),async()=>{
-    const f=await ask(t('Add contact'),null,t('Add'),[{name:'email',label:t('E-mail'),type:'email',required:true},{name:'displayName',label:t('Name')}]);
-    if(!f)return;
-    const rr=await post('/api/portal/orgs/'+id+'/members',{email:f.email,displayName:f.displayName});
-    rr.success?ok(t('Added.')):err(rr.message||t('Error'));if(rr.success)openOrg(id);
-  },{sm:true,icon:'plus'}));
-  body.appendChild(mc.card);
-  const ml=document.getElementById('kzc-members');
-  (r.data.members||[]).forEach(m=>{
-    const row=devRow((m.displayName||m.email)+(m.status!=='active'?' ('+m.status+')':''));
-    if(ME_ADMIN&&m.status==='active'){
-      devAct(row,btn(t('Disable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'disabled'});openOrg(id);},{sm:true}));
-    }else if(ME_ADMIN&&m.status==='disabled'){
-      devAct(row,btn(t('Enable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'active'});openOrg(id);},{sm:true}));
-    }
-    devAct(row,btn(t('Remove'),async()=>{await del('/api/portal/orgs/'+id+'/members/'+m.identityId);openOrg(id);},{sm:true}));
-    ml.appendChild(row);
-  });
-  if(!(r.data.members||[]).length)ml.appendChild(h('<p class="kzc-muted">'+esc(t('No contacts yet.'))+'</p>'));
-  renderSyncSection(id,body,r.data);
-  const uc=card(t('Upload links'),t('Public upload addresses — for files from people without a portal account.'));
-  uc.body.appendChild(h('<div id="kzc-ulinks" class="kzc-list"></div>'));
-  body.appendChild(uc.card);
-  const ul=document.getElementById('kzc-ulinks');
-  (r.data.ulinks||[]).forEach(l=>{
-    const row=devRow(l.label+' · '+l.usedFiles+'/'+l.maxFiles+(l.revoked?' '+t('(revoked)'):''));
-    if(!l.revoked)devAct(row,btn(t('Revoke'),async()=>{await del('/api/portal/ulinks/'+l.id);openOrg(id);},{sm:true}));
-    ul.appendChild(row);
-  });
-  if(!(r.data.ulinks||[]).length)ul.appendChild(h('<p class="kzc-muted">'+esc(t('No links yet.'))+'</p>'));
-  // #kzc-ulinks + button adjacency is an e2e hook (l10n sweep) — keep it.
-  const ub=btn(t('Upload link'),async()=>{
-    const f=await ask(t('Create upload link'),null,t('Create'),[
-      {name:'label',label:t('Label'),required:true},
-      {name:'expiryDays',label:t('Valid (days)'),type:'number'},
-      {name:'maxFiles',label:t('Max. files'),type:'number'},
-    ]);
-    if(!f)return;
-    const rr=await post('/api/portal/orgs/'+id+'/ulinks',{label:f.label,expiryDays:+f.expiryDays||7,maxFiles:+f.maxFiles||20});
-    if(rr.success){await ask(t('Link created'),t('URL (visible once):')+' '+rr.data.link.url,t('OK'));}else err(rr.message||t('Error'));
-    openOrg(id);
-  },{icon:'plus'});
-  ul.parentNode.insertBefore(ub,ul.nextSibling);
-  // client files — the Dokumente folder contents (orgDocuments endpoint)
-  const dc=card(t('Documents'),null);
-  dc.body.appendChild(h('<div id="kzc-orgdocs" class="kzc-list"></div>'));
-  body.appendChild(dc.card);
-  const dl=document.getElementById('kzc-orgdocs');
-  const files=(docsR.data&&docsR.data.files)||[];
-  const fb=n=>{n=+n||0;const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++;}return (i?n.toFixed(n<10?1:0):Math.round(n))+' '+u[i];};
-  if(!docsR.success)failNote(dl);
-  else{files.slice(0,10).forEach(fl2=>{dl.appendChild(devRow(fl2.name+' · '+fb(fl2.size)));});
-  if(!files.length)dl.appendChild(h('<p class="kzc-muted">'+esc(t('No documents yet.'))+'</p>'));
-  else if(files.length>10)moreRow(dl,files.length-10,null);}
-  // intake address (US-P24)
-  const ic=card(t('E-mail intake'),t('The client mails files to a generated address — they land in Uploads.'));
-  const inRow=h('<div class="kzc-kvrow"><span>'+esc(t('Address'))+'</span><b id="kzc-ina"></b></div>').firstElementChild;
-  inRow.querySelector('#kzc-ina').textContent=(r.data.intake&&r.data.intake.address)||t('disabled');
-  ic.body.appendChild(inRow);
-  ic.actions.appendChild(btn(r.data.intake&&r.data.intake.address?t('Disable'):t('Enable'),async()=>{
-    const rr=await put('/api/portal/orgs/'+id+'/intake',{enabled:!(r.data.intake&&r.data.intake.address)});
-    if(rr.success)openOrg(id);else err(rr.message||t('Error'));
-  },{sm:true}));
-  ic.actions.appendChild(btn(t('Rotate address'),async()=>{
-    if(!(await confirmDlg(t('Rotate'),t('The old address stops working immediately. Continue?'))))return;
-    await post('/api/portal/orgs/'+id+'/intake/rotate');openOrg(id);
-  },{sm:true}));
-  body.appendChild(ic.card);
-  // approvals on documents (US-P23)
-  const ac=card(t('Approvals'),t('Documents the client must formally approve or reject.'));
-  ac.body.appendChild(h('<div id="kzc-appr" class="kzc-list"></div>'));
-  ac.actions.appendChild(btn(t('Request approval'),async()=>{
-    const docs=await get('/api/portal/orgs/'+id+'/documents');
-    const files=(docs.data&&docs.data.files)||[];
-    if(!files.length){warnT(t('No documents in this client\'s Dokumente folder yet.'));return;}
-    const f=await ask(t('Request approval'),null,t('Send'),[
-      {name:'fileId',label:t('Document'),type:'select',options:files.map(fl=>[fl.id,fl.name])},
-      {name:'deadline',label:t('Deadline'),type:'date'},
-      {name:'note',label:t('Note'),type:'textarea'},
-    ]);
-    if(!f)return;
-    const rr=await post('/api/portal/orgs/'+id+'/approvals',{fileId:+f.fileId,deadline:f.deadline||null,note:f.note||null});
-    rr.success?ok(t('Sent.')):err(rr.message||t('Error'));if(rr.success)openOrg(id);
-  },{sm:true,icon:'plus'}));
-  body.appendChild(ac.card);
-  const ap=document.getElementById('kzc-appr');
-  const ar=await get('/api/portal/orgs/'+id+'/approvals');
-  if(seq!==VIEW_SEQ)return;
-  if(ar.success&&ar.data){
-    (ar.data.approvals||[]).forEach(a=>{
-      const row=devRow(a.fileName+' · '+a.state+(a.deadline?' · '+a.deadline:''));
-      if(a.state==='pending')devAct(row,btn(t('Withdraw'),async()=>{await post('/api/portal/approvals/'+a.id+'/withdraw');openOrg(id);},{sm:true}));
-      const pf=h('<a class="kzc-btn kzc-btn--sm"></a>').firstElementChild;pf.textContent=t('Proof');pf.href=base+'/api/portal/approvals/'+a.id+'/proof';devAct(row,pf);
-      ap.appendChild(row);
-    });
-    if(!(ar.data.approvals||[]).length)ap.appendChild(h('<p class="kzc-muted">'+esc(t('No approvals yet.'))+'</p>'));
-  }
   // document requests — the client's open/closed deliverables (requests?orgId=)
   const rq=card(t('Requests'),null);
   rq.body.appendChild(h('<div id="kzc-orgreqs" class="kzc-list"></div>'));
@@ -1138,26 +1023,10 @@ async function openOrg(id){
     row.querySelector('.kzc-dev__label').innerHTML=esc(q.title)+' '+badge(q.state==='open'?'info':'neutral',t(q.state))
       +' <span class="kzc-muted">'+esc(q.items.accepted+'/'+q.items.total+(q.deadline?' · '+q.deadline:''))+'</span>'
       +(q.overdue?' '+badge('warn',t('Overdue')):'');
+    devAct(row,btn(t('View'),()=>{history.pushState({},'',INDEX_PATH+'?view=requests&client='+id);vRequests();},{sm:true,icon:'chevron-right',iconOnly:true}));
     rl.appendChild(row);
   });
-  if(reqs.length>10)moreRow(rl,reqs.length-10,'requests');
-  // board tasks scoped to this client (board?orgId=) — status column as badge
-  const tk=card(t('Tasks'),null);
-  tk.body.appendChild(h('<div id="kzc-orgtasks" class="kzc-list"></div>'));
-  body.appendChild(tk.card);
-  const tl=document.getElementById('kzc-orgtasks');
-  const cols=(boardR.data&&boardR.data.columns)||{};
-  const tlist=[];
-  Object.keys(cols).forEach(st=>(cols[st].cards||[]).forEach(cd=>tlist.push({st,cd,label:cols[st].label||st})));
-  if(!boardR.success)failNote(tl);
-  else if(!tlist.length)tl.appendChild(h('<p class="kzc-muted">'+esc(t('No tasks yet.'))+'</p>'));
-  tlist.slice(0,10).forEach(tk2=>{
-    const row=devRow('');
-    row.querySelector('.kzc-dev__label').innerHTML=esc(tk2.cd.title)+' '+badge(tk2.st==='done'?'neutral':'info',tk2.label)
-      +(tk2.cd.dueDate?' <span class="kzc-muted">'+esc(tk2.cd.dueDate)+'</span>':'')+(tk2.cd.overdue?' '+badge('warn',t('Overdue')):'');
-    tl.appendChild(row);
-  });
-  if(tlist.length>10)moreRow(tl,tlist.length-10,'board');
+  if(reqs.length>10)moreRow(rl,reqs.length-10,'requests','&client='+id);
   // send questionnaire — secondary action under approvals/forms workflows
   const qc=card(t('Questionnaires'),t('Send a form for the client to fill in.'));
   qc.body.appendChild(h('<div id="kzc-orgforms" class="kzc-list"></div>'));
@@ -1193,6 +1062,145 @@ async function openOrg(id){
   // the card lists the newest 10; a footer points at the full sent list
   const formsTotal=(formsR.data&&formsR.data.total)||orgForms.length;
   if(formsTotal>orgForms.length)moreRow(fl,formsTotal-orgForms.length,'forms');
+  // approvals on documents (US-P23)
+  const ac=card(t('Approvals'),t('Documents the client must formally approve or reject.'));
+  ac.body.appendChild(h('<div id="kzc-appr" class="kzc-list"></div>'));
+  ac.actions.appendChild(btn(t('Request approval'),async()=>{
+    const docs=await get('/api/portal/orgs/'+id+'/documents');
+    const files=(docs.data&&docs.data.files)||[];
+    if(!files.length){warnT(t('No documents in this client\'s Dokumente folder yet.'));return;}
+    const f=await ask(t('Request approval'),null,t('Send'),[
+      {name:'fileId',label:t('Document'),type:'select',options:files.map(fl=>[fl.id,fl.name])},
+      {name:'deadline',label:t('Deadline'),type:'date'},
+      {name:'note',label:t('Note'),type:'textarea'},
+    ]);
+    if(!f)return;
+    const rr=await post('/api/portal/orgs/'+id+'/approvals',{fileId:+f.fileId,deadline:f.deadline||null,note:f.note||null});
+    rr.success?ok(t('Sent.')):err(rr.message||t('Error'));if(rr.success)openOrg(id);
+  },{sm:true,icon:'plus'}));
+  body.appendChild(ac.card);
+  const ap=document.getElementById('kzc-appr');
+  const ar=await get('/api/portal/orgs/'+id+'/approvals');
+  if(seq!==VIEW_SEQ)return;
+  if(ar.success&&ar.data){
+    (ar.data.approvals||[]).forEach(a=>{
+      const row=devRow(a.fileName+' · '+a.state+(a.deadline?' · '+a.deadline:''));
+      if(a.state==='pending')devAct(row,btn(t('Withdraw'),async()=>{await post('/api/portal/approvals/'+a.id+'/withdraw');openOrg(id);},{sm:true}));
+      const pf=h('<a class="kzc-btn kzc-btn--sm"></a>').firstElementChild;pf.textContent=t('Proof');pf.href=base+'/api/portal/approvals/'+a.id+'/proof';devAct(row,pf);
+      ap.appendChild(row);
+    });
+    if(!(ar.data.approvals||[]).length)ap.appendChild(h('<p class="kzc-muted">'+esc(t('No approvals yet.'))+'</p>'));
+  }
+  // board tasks scoped to this client (board?orgId=) — status column as badge
+  const tk=card(t('Tasks'),null);
+  tk.body.appendChild(h('<div id="kzc-orgtasks" class="kzc-list"></div>'));
+  body.appendChild(tk.card);
+  const tl=document.getElementById('kzc-orgtasks');
+  const cols=(boardR.data&&boardR.data.columns)||{};
+  const tlist=[];
+  Object.keys(cols).forEach(st=>(cols[st].cards||[]).forEach(cd=>tlist.push({st,cd,label:cols[st].label||st})));
+  if(!boardR.success)failNote(tl);
+  else if(!tlist.length)tl.appendChild(h('<p class="kzc-muted">'+esc(t('No tasks yet.'))+'</p>'));
+  tlist.slice(0,10).forEach(tk2=>{
+    const row=devRow('');
+    row.querySelector('.kzc-dev__label').innerHTML=esc(tk2.cd.title)+' '+badge(tk2.st==='done'?'neutral':'info',tk2.label)
+      +(tk2.cd.dueDate?' <span class="kzc-muted">'+esc(tk2.cd.dueDate)+'</span>':'')+(tk2.cd.overdue?' '+badge('warn',t('Overdue')):'');
+    devAct(row,btn(t('Details'),()=>openTaskDetail(tk2.cd.id),{sm:true,icon:'eye',iconOnly:true}));
+    tl.appendChild(row);
+  });
+  if(tlist.length>10)moreRow(tl,tlist.length-10,'board');
+  // client files — the Dokumente folder contents (orgDocuments endpoint)
+  const dc=card(t('Documents'),null);
+  dc.body.appendChild(h('<div id="kzc-orgdocs" class="kzc-list"></div>'));
+  body.appendChild(dc.card);
+  const dl=document.getElementById('kzc-orgdocs');
+  const files=(docsR.data&&docsR.data.files)||[];
+  const fb=n=>{n=+n||0;const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++;}return (i?n.toFixed(n<10?1:0):Math.round(n))+' '+u[i];};
+  if(!docsR.success)failNote(dl);
+  else{files.slice(0,10).forEach(fl2=>{dl.appendChild(devRow(fl2.name+' · '+fb(fl2.size)));});
+  if(!files.length)dl.appendChild(h('<p class="kzc-muted">'+esc(t('No documents yet.'))+'</p>'));
+  else if(files.length>10)moreRow(dl,files.length-10,null);}
+  const mc=card(t('Contacts'),t('Portal users of this client — they sign in by e-mail code.'));
+  mc.body.appendChild(h('<div id="kzc-members" class="kzc-list"></div>'));
+  mc.actions.appendChild(btn(t('Add contact'),async()=>{
+    const f=await ask(t('Add contact'),null,t('Add'),[{name:'email',label:t('E-mail'),type:'email',required:true},{name:'displayName',label:t('Name')}]);
+    if(!f)return;
+    const rr=await post('/api/portal/orgs/'+id+'/members',{email:f.email,displayName:f.displayName});
+    rr.success?ok(t('Added.')):err(rr.message||t('Error'));if(rr.success)openOrg(id);
+  },{sm:true,icon:'plus'}));
+  body.appendChild(mc.card);
+  const ml=document.getElementById('kzc-members');
+  (r.data.members||[]).forEach(m=>{
+    const row=devRow((m.displayName||m.email)+(m.status!=='active'?' ('+m.status+')':''));
+    if(ME_ADMIN&&m.status==='active'){
+      devAct(row,btn(t('Disable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'disabled'});openOrg(id);},{sm:true}));
+    }else if(ME_ADMIN&&m.status==='disabled'){
+      devAct(row,btn(t('Enable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'active'});openOrg(id);},{sm:true}));
+    }
+    devAct(row,btn(t('Remove'),async()=>{await del('/api/portal/orgs/'+id+'/members/'+m.identityId);openOrg(id);},{sm:true}));
+    ml.appendChild(row);
+  });
+  if(!(r.data.members||[]).length)ml.appendChild(h('<p class="kzc-muted">'+esc(t('No contacts yet.'))+'</p>'));
+  // responsible staff contacts (US-P25)
+  const rc=card(t('Responsible staff'),t('Colleagues assigned to this client — shown in "Only my clients" filters.'));
+  rc.body.appendChild(h('<div id="kzc-resp" class="kzc-list"></div>'));
+  rc.actions.appendChild(btn(t('Set responsible staff'),async()=>{
+    const dlg=dlgShell(t('Set responsible staff'),pickerField('rs-q',t('Responsible staff'),t('Search users…')),t('Save'));
+    document.body.appendChild(dlg);
+    let pk;
+    pk=dirPicker(dlg.querySelector('.kzc-picker'),(r.data.contacts||[]).map(c=>c.user_id||c.userId),'/api/portal/users/search',ids=>{if(ids.length>5){pk.setSelected(pk.getSelected().slice(0,5));warnT(t('Choose up to five colleagues.'));}});
+    dlg.addEventListener('close',async()=>{
+      if(dlg.returnValue!=='ok'){dlg.remove();return;}
+      const uids=pk.getSelected().map(x=>x.id).slice(0,5);
+      const rr=await put('/api/portal/orgs/'+id+'/contacts',{userIds:uids});
+      rr.success||rr.status===204?ok(t('Saved.')):err(rr.message||t('Error'));dlg.remove();openOrg(id);
+    });
+    dlg.showModal();
+  },{sm:true}));
+  body.appendChild(rc.card);
+  const resp=document.getElementById('kzc-resp');
+  (r.data.contacts||[]).forEach(ct=>{
+    resp.appendChild(devRow(ct.user_id||ct.userId));
+  });
+  if(!(r.data.contacts||[]).length)resp.appendChild(h('<p class="kzc-muted">'+esc(t('Nobody assigned yet.'))+'</p>'));
+  renderSyncSection(id,body,r.data);
+  const uc=card(t('Upload links'),t('Public upload addresses — for files from people without a portal account.'));
+  uc.body.appendChild(h('<div id="kzc-ulinks" class="kzc-list"></div>'));
+  body.appendChild(uc.card);
+  const ul=document.getElementById('kzc-ulinks');
+  (r.data.ulinks||[]).forEach(l=>{
+    const row=devRow(l.label+' · '+l.usedFiles+'/'+l.maxFiles+(l.revoked?' '+t('(revoked)'):''));
+    if(!l.revoked)devAct(row,btn(t('Revoke'),async()=>{await del('/api/portal/ulinks/'+l.id);openOrg(id);},{sm:true}));
+    ul.appendChild(row);
+  });
+  if(!(r.data.ulinks||[]).length)ul.appendChild(h('<p class="kzc-muted">'+esc(t('No links yet.'))+'</p>'));
+  // #kzc-ulinks + button adjacency is an e2e hook (l10n sweep) — keep it.
+  const ub=btn(t('Upload link'),async()=>{
+    const f=await ask(t('Create upload link'),null,t('Create'),[
+      {name:'label',label:t('Label'),required:true},
+      {name:'expiryDays',label:t('Valid (days)'),type:'number'},
+      {name:'maxFiles',label:t('Max. files'),type:'number'},
+    ]);
+    if(!f)return;
+    const rr=await post('/api/portal/orgs/'+id+'/ulinks',{label:f.label,expiryDays:+f.expiryDays||7,maxFiles:+f.maxFiles||20});
+    if(rr.success){await ask(t('Link created'),t('URL (visible once):')+' '+rr.data.link.url,t('OK'));}else err(rr.message||t('Error'));
+    openOrg(id);
+  },{icon:'plus'});
+  ul.parentNode.insertBefore(ub,ul.nextSibling);
+  // intake address (US-P24)
+  const ic=card(t('E-mail intake'),t('The client mails files to a generated address — they land in Uploads.'));
+  const inRow=h('<div class="kzc-kvrow"><span>'+esc(t('Address'))+'</span><b id="kzc-ina"></b></div>').firstElementChild;
+  inRow.querySelector('#kzc-ina').textContent=(r.data.intake&&r.data.intake.address)||t('disabled');
+  ic.body.appendChild(inRow);
+  ic.actions.appendChild(btn(r.data.intake&&r.data.intake.address?t('Disable'):t('Enable'),async()=>{
+    const rr=await put('/api/portal/orgs/'+id+'/intake',{enabled:!(r.data.intake&&r.data.intake.address)});
+    if(rr.success)openOrg(id);else err(rr.message||t('Error'));
+  },{sm:true}));
+  ic.actions.appendChild(btn(t('Rotate address'),async()=>{
+    if(!(await confirmDlg(t('Rotate'),t('The old address stops working immediately. Continue?'))))return;
+    await post('/api/portal/orgs/'+id+'/intake/rotate');openOrg(id);
+  },{sm:true}));
+  body.appendChild(ic.card);
   // invoices (the invoicing app facade)
   if(r.data.invoiceAvailable){
     const vc=card(t('Invoices'),null);

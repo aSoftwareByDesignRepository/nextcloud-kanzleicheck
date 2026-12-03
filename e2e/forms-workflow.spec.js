@@ -84,7 +84,9 @@ INSERT INTO oc_kzc_form_tpl (name,fields_json,created_by,created_at) VALUES ('${
 
 	test.afterAll(() => {
 		if (orgId > 0) {
-			db(`DELETE FROM oc_kzc_form_ans WHERE form_id IN (SELECT id FROM oc_kzc_form WHERE org_id=${orgId});
+			db(`DELETE FROM oc_kzc_req_item WHERE req_id IN (SELECT id FROM oc_kzc_req WHERE org_id=${orgId});
+DELETE FROM oc_kzc_req WHERE org_id=${orgId};
+DELETE FROM oc_kzc_form_ans WHERE form_id IN (SELECT id FROM oc_kzc_form WHERE org_id=${orgId});
 DELETE FROM oc_kzc_form WHERE org_id=${orgId};
 DELETE FROM oc_kzc_notify WHERE org_id=${orgId};
 DELETE FROM oc_kzc_member WHERE org_id=${orgId};
@@ -425,11 +427,14 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 
 	test('staff: client summary lists the org\'s sent forms plus every section', async ({ page }) => {
 		test.skip(!authed, 'no creds');
-		// one open + one submitted form for this org, seeded directly (earlier
-		// legs may have left their own rows — count against the DB, not a guess)
+		// one open + one submitted form + one open document request for this
+		// org, seeded directly (earlier legs may have left their own rows —
+		// count against the DB, not a guess)
 		db(`INSERT INTO oc_kzc_form (org_id,tpl_id,state,submitted_by,submitted_at,created_at) VALUES
 			(${orgId},${tplId},'open',NULL,NULL,NOW()),
-			(${orgId},${tplId},'submitted','portal:${TAG}',NOW(),NOW());`);
+			(${orgId},${tplId},'submitted','portal:${TAG}',NOW(),NOW());
+			INSERT INTO oc_kzc_req (org_id,title,state,created_by,created_at) VALUES (${orgId},'Req ${TAG}','open','system:test',NOW());
+			INSERT INTO oc_kzc_req_item (req_id,position,label,kind,state) SELECT id,0,'Item ${TAG}','upload','open' FROM oc_kzc_req WHERE org_id=${orgId} AND title='Req ${TAG}';`);
 		const expected = parseInt(db(`SELECT COUNT(*) FROM oc_kzc_form WHERE org_id=${orgId}`), 10);
 
 		const errors = [];
@@ -457,13 +462,29 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 			await expect(fl.getByRole('button', { name: /^(View all|Alle anzeigen)$/ })).toBeVisible();
 		}
 
-		// The rest of the client picture renders too: chat entry point plus
-		// honest empty states where the fixture has no rows.
+		// The rest of the client picture renders too: chat entry point, the
+		// seeded request row, and honest empty states where no rows exist.
 		await expect(page.getByRole('button', { name: /Open chat|Chat öffnen/ })).toBeVisible();
 		const body = page.locator('#kzc-body');
-		await expect(body).toContainText(/No requests yet\.|Noch keine Anfragen\./);
+		const reqRow = page.locator('#kzc-orgreqs .kzc-dev', { hasText: `Req ${TAG}` });
+		await expect(reqRow).toBeVisible();
+		await expect(reqRow.locator('.kzc-badge')).toContainText(/open|offen/i);
 		await expect(body).toContainText(/No tasks yet\.|Noch keine Aufgaben\./);
 		await expect(body).toContainText(/No documents yet\.|Noch keine Dokumente\./);
+
+		// Section order: the client's deliverables lead, admin plumbing trails
+		// (Requests before Contacts — checked by title position).
+		const titles = await page.locator('#kzc-body .kzc-card__title').allTextContents();
+		const idx = (s) => titles.findIndex((t) => t === s);
+		expect(idx('Requests')).toBeGreaterThanOrEqual(0);
+		expect(idx('Requests')).toBeLessThan(idx('Contacts'));
+		expect(idx('Questionnaires')).toBeLessThan(idx('Contacts'));
+
+		// Deep link: a request row's chevron lands on the client-filtered
+		// requests view with the same request visible (all states lifted).
+		await reqRow.getByRole('button', { name: /^(View|Ansehen)$/ }).click();
+		await expect(page).toHaveURL(/view=requests&client=/);
+		await expect(page.locator('#kzc-body', { hasText: `Req ${TAG}` })).toBeVisible({ timeout: 15000 });
 		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
 	});
 
