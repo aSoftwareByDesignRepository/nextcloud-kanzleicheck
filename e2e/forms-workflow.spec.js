@@ -496,9 +496,14 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(overdueRow.getByRole('button', { name: /Withdraw|Zurückziehen/ })).toBeVisible();
 
 		// Task detail opened from the summary returns to the summary on save —
-		// not to the board (context retention).
+		// not to the board — and the re-render keeps the reader's scroll offset.
 		const taskRow = page.locator('#kzc-orgtasks .kzc-dev', { hasText: `Task ${TAG}` });
 		await expect(taskRow).toBeVisible();
+		// scroll into view first: the refresh must restore this exact offset —
+		// capture after scrolling, not before the click auto-scrolls
+		await taskRow.scrollIntoViewIfNeeded();
+		const sc = () => page.evaluate(() => document.getElementById('app-content').scrollTop);
+		const scrollBefore = await sc();
 		await taskRow.getByRole('button', { name: /^(Details)$/ }).click();
 		const dlg = page.locator('dialog[open]');
 		await expect(dlg).toBeVisible();
@@ -506,6 +511,7 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(dlg).toBeHidden({ timeout: 10000 });
 		await expect(page.locator('#kzc-orgtasks .kzc-dev', { hasText: `Task ${TAG}` })).toBeVisible({ timeout: 15000 });
 		await expect(page.locator('.kzc-orginfo')).toBeVisible(); // still the org detail, not the board
+		expect(Math.abs(await sc() - scrollBefore), 'scroll offset drifted on task save').toBeLessThanOrEqual(2);
 
 		// Section order: the client's deliverables lead, admin plumbing trails
 		// (Requests before Contacts — checked by title position).

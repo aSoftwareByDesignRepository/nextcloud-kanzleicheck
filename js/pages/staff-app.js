@@ -675,13 +675,22 @@ async function boardMove(card,newStatus,focusEl){
  * fresh CAS revision. CONFLICT on save refetches + repopulates instead of
  * clobbering the colleague's write; NOT_FOUND means the task is gone →
  * close + reload. Field errors render via the shared pack (name= hooks). */
+/* Re-render the current view keeping the reader's scroll — #app-content is
+ * the scroll container, and chrome()'s Loading skeleton would collapse the
+ * height, clamp the scroll, and strand the user at a wrong offset after the
+ * repaint. Fresh navigations (list -> detail) keep the natural top-of-page. */
+async function refreshView(fn,keepTop){const sc=document.getElementById('app-content');const top=keepTop!==undefined?keepTop:(sc?sc.scrollTop:0);await fn();if(sc)sc.scrollTop=top;}
 async function openTaskDetail(taskId,afterSave){
   // exit destination: board by default; callers embedding the dialog in
-  // another view (org summary) pass their own re-render to keep context
-  const back=typeof afterSave==='function'?afterSave:vBoard;
+  // another view (org summary) pass their own re-render to keep context.
+  // pageScroll is captured at open time — the modal page cannot scroll, but
+  // Chrome's focus-restoration can move it between close() and back(), so a
+  // capture taken at exit time would restore a wrong offset.
+  const pageScroll=document.getElementById('app-content')?.scrollTop??0;
+  const back=typeof afterSave==='function'?afterSave:(top)=>refreshView(vBoard,top);
   const r=await get('/api/portal/tasks/'+taskId);
   if(!r.success||!r.data||!r.data.task){
-    if(r.error==='NOT_FOUND'){err(t('This task no longer exists.'));back();return;}
+    if(r.error==='NOT_FOUND'){err(t('This task no longer exists.'));back(pageScroll);return;}
     err(r.message||t('Error'));return;
   }
   const body='<p class="kzc-muted" data-kzc-td-meta></p>'
@@ -722,12 +731,12 @@ async function openTaskDetail(taskId,afterSave){
       assignee:dlg.querySelector('#td-assignee').value.trim(), // '' clears — isset() skips null server-side
       revision:rev,
     });
-    if(rr.success){ok(t('Saved.'));dlg.close('saved');back();return;}
+    if(rr.success){ok(t('Saved.'));dlg.close('saved');back(pageScroll);return;}
     if(rr.error==='CONFLICT'){
       warnT(t('Changed in the meantime — reloaded.'));
       const fresh=await get('/api/portal/tasks/'+taskId);
       if(fresh.success&&fresh.data&&fresh.data.task){fill(fresh.data.task);okBtn.disabled=false;return;} // stays open on fresh data
-      dlg.close('');back();return; // task vanished mid-edit
+      dlg.close('');back(pageScroll);return; // task vanished mid-edit
     }
     if(rr.fields&&window.CheckFieldErrors)CheckFieldErrors.markValidationFields(rr.fields);
     err(rr.message||t('Error'));okBtn.disabled=false;
@@ -962,6 +971,8 @@ async function openOrg(id){
   };
   // a failed fetch must never masquerade as an honest "none yet" state
   const failNote=(list)=>list.appendChild(h('<p class="kzc-muted">'+esc(t('Could not load this list.'))+'</p>'));
+  // every mutation on this detail re-renders it — keep the reader's place
+  const refreshOrg=(keepTop)=>refreshView(()=>openOrg(id),keepTop);
   if(!r.success){err(t('Not found.'));return;}
   const o=r.data.org,body=chrome('orgs',t('Client')+': '+o.name);
   // all client verbs live in the page-header action row — the wrapper card
@@ -979,18 +990,18 @@ async function openOrg(id){
       if(!f)return;
       const rr=await put('/api/portal/orgs/'+id,{name:f.name,ref:f.ref||null,bookUrl:f.bookUrl||null,pcCustId:f.pcCustId!==''?+f.pcCustId:null});
       if(!rr.success){err(rr.message||t('Invalid input'));return;}
-      openOrg(id);
+      refreshOrg();
     }},
     {label:o.appOn?t('Deactivate app'):t('Activate app'),primary:!o.appOn,onClick:async()=>{
       const rr=await put('/api/portal/orgs/'+id,{appOn:o.appOn?false:true});
-      if(rr.success)openOrg(id);else if(rr.error==='NO_PORTAL_SLOT')err(t('No free app slot (license).'));else err(rr.message||t('Error'));
+      if(rr.success)refreshOrg();else if(rr.error==='NO_PORTAL_SLOT')err(t('No free app slot (license).'));else err(rr.message||t('Error'));
     }},
   ];
   if(o.state==='active')clientActions.push({label:t('Offboard'),danger:true,onClick:async()=>{
     if(!(await confirmDlg(t('Offboard'),t('Chat will be archived and members lose access. Continue?'))))return;
     const rr=await post('/api/portal/orgs/'+id+'/offboard');
     const wn=rr&&rr.data&&rr.data.partialWarning==='sync_revoke_failed'?(rr.data.failed||0):0;
-    await openOrg(id);
+    await refreshOrg();
     if(wn>0){
       // failed share revokes leave live oc_share rows — surface, never silently
       const w=h('<p class="kzc-badge kzc-badge--warn kzc-warnbar" role="alert"></p>').firstElementChild;
@@ -1055,7 +1066,7 @@ async function openOrg(id){
       +(f.submittedAt?' <span class="kzc-muted">'+esc(new Date(f.submittedAt).toLocaleDateString())+'</span>':'');
     if(f.state==='submitted')devAct(row,btn(t('View'),()=>openForm(f.id),{sm:true,icon:'eye',iconOnly:true}));
     if(f.state==='open')devAct(row,btn(t('Remind'),async()=>{const rr=await post('/api/portal/forms/'+f.id+'/remind');rr.success?ok(t('Reminder sent.')):err(rr.message||t('Error'));},{sm:true,icon:'bell',iconOnly:true}));
-    if(f.state==='submitted')devAct(row,btn(t('Reopen'),async()=>{await post('/api/portal/forms/'+f.id+'/reopen');openOrg(id);},{sm:true,icon:'redo',iconOnly:true}));
+    if(f.state==='submitted')devAct(row,btn(t('Reopen'),async()=>{await post('/api/portal/forms/'+f.id+'/reopen');refreshOrg();},{sm:true,icon:'redo',iconOnly:true}));
     const csv=h('<a class="kzc-btn kzc-btn--sm kzc-icon-btn"></a>').firstElementChild;
     csv.href=base+'/api/portal/forms/'+f.id+'/export.csv';
     csv.setAttribute('aria-label',t('Export CSV'));csv.title=t('Export CSV');csv.innerHTML=icon('download');
@@ -1079,7 +1090,7 @@ async function openOrg(id){
     ]);
     if(!f)return;
     const rr=await post('/api/portal/orgs/'+id+'/approvals',{fileId:+f.fileId,deadline:f.deadline||null,note:f.note||null});
-    rr.success?ok(t('Sent.')):err(rr.message||t('Error'));if(rr.success)openOrg(id);
+    rr.success?ok(t('Sent.')):err(rr.message||t('Error'));if(rr.success)refreshOrg();
   },{sm:true,icon:'plus'}));
   body.appendChild(ac.card);
   const ap=document.getElementById('kzc-appr');
@@ -1096,7 +1107,7 @@ async function openOrg(id){
       row.querySelector('.kzc-dev__label').innerHTML=esc(a.fileName)+' '+badge(asv[a.state]||'neutral',asl[a.state]||a.state)
         +(a.deadline?' <span class="kzc-muted">'+esc(a.deadline)+'</span>':'')
         +(a.state==='pending'&&a.deadline&&a.deadline<today?' '+badge('warn',t('Overdue')):'');
-      if(a.state==='pending')devAct(row,btn(t('Withdraw'),async()=>{await post('/api/portal/approvals/'+a.id+'/withdraw');openOrg(id);},{sm:true}));
+      if(a.state==='pending')devAct(row,btn(t('Withdraw'),async()=>{await post('/api/portal/approvals/'+a.id+'/withdraw');refreshOrg();},{sm:true}));
       const pf=h('<a class="kzc-btn kzc-btn--sm"></a>').firstElementChild;pf.textContent=t('Proof');pf.href=base+'/api/portal/approvals/'+a.id+'/proof';devAct(row,pf);
       ap.appendChild(row);
     });
@@ -1117,7 +1128,7 @@ async function openOrg(id){
     const row=devRow('');
     row.querySelector('.kzc-dev__label').innerHTML=esc(tk2.cd.title)+' '+badge(tk2.st==='done'?'neutral':'info',tk2.label)
       +(tk2.cd.dueDate?' <span class="kzc-muted">'+esc(tk2.cd.dueDate)+'</span>':'')+(tk2.cd.overdue?' '+badge('warn',t('Overdue')):'');
-    devAct(row,btn(t('Details'),()=>openTaskDetail(tk2.cd.id,()=>openOrg(id)),{sm:true,icon:'eye',iconOnly:true}));
+    devAct(row,btn(t('Details'),()=>openTaskDetail(tk2.cd.id,refreshOrg),{sm:true,icon:'eye',iconOnly:true}));
     tl.appendChild(row);
   });
   if(tlist.length>10)moreRow(tl,tlist.length-10,'board');
@@ -1152,18 +1163,18 @@ async function openOrg(id){
     const f=await ask(t('Add contact'),null,t('Add'),[{name:'email',label:t('E-mail'),type:'email',required:true},{name:'displayName',label:t('Name')}]);
     if(!f)return;
     const rr=await post('/api/portal/orgs/'+id+'/members',{email:f.email,displayName:f.displayName});
-    rr.success?ok(t('Added.')):err(rr.message||t('Error'));if(rr.success)openOrg(id);
+    rr.success?ok(t('Added.')):err(rr.message||t('Error'));if(rr.success)refreshOrg();
   },{sm:true,icon:'plus'}));
   body.appendChild(mc.card);
   const ml=document.getElementById('kzc-members');
   (r.data.members||[]).forEach(m=>{
     const row=devRow((m.displayName||m.email)+(m.status!=='active'?' ('+m.status+')':''));
     if(ME_ADMIN&&m.status==='active'){
-      devAct(row,btn(t('Disable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'disabled'});openOrg(id);},{sm:true}));
+      devAct(row,btn(t('Disable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'disabled'});refreshOrg();},{sm:true}));
     }else if(ME_ADMIN&&m.status==='disabled'){
-      devAct(row,btn(t('Enable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'active'});openOrg(id);},{sm:true}));
+      devAct(row,btn(t('Enable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'active'});refreshOrg();},{sm:true}));
     }
-    devAct(row,btn(t('Remove'),async()=>{await del('/api/portal/orgs/'+id+'/members/'+m.identityId);openOrg(id);},{sm:true}));
+    devAct(row,btn(t('Remove'),async()=>{await del('/api/portal/orgs/'+id+'/members/'+m.identityId);refreshOrg();},{sm:true}));
     ml.appendChild(row);
   });
   if(!(r.data.members||[]).length)ml.appendChild(h('<p class="kzc-muted">'+esc(t('No contacts yet.'))+'</p>'));
@@ -1179,7 +1190,7 @@ async function openOrg(id){
       if(dlg.returnValue!=='ok'){dlg.remove();return;}
       const uids=pk.getSelected().map(x=>x.id).slice(0,5);
       const rr=await put('/api/portal/orgs/'+id+'/contacts',{userIds:uids});
-      rr.success||rr.status===204?ok(t('Saved.')):err(rr.message||t('Error'));dlg.remove();openOrg(id);
+      rr.success||rr.status===204?ok(t('Saved.')):err(rr.message||t('Error'));dlg.remove();refreshOrg();
     });
     dlg.showModal();
   },{sm:true}));
@@ -1196,7 +1207,7 @@ async function openOrg(id){
   const ul=document.getElementById('kzc-ulinks');
   (r.data.ulinks||[]).forEach(l=>{
     const row=devRow(l.label+' · '+l.usedFiles+'/'+l.maxFiles+(l.revoked?' '+t('(revoked)'):''));
-    if(!l.revoked)devAct(row,btn(t('Revoke'),async()=>{await del('/api/portal/ulinks/'+l.id);openOrg(id);},{sm:true}));
+    if(!l.revoked)devAct(row,btn(t('Revoke'),async()=>{await del('/api/portal/ulinks/'+l.id);refreshOrg();},{sm:true}));
     ul.appendChild(row);
   });
   if(!(r.data.ulinks||[]).length)ul.appendChild(h('<p class="kzc-muted">'+esc(t('No links yet.'))+'</p>'));
@@ -1210,7 +1221,7 @@ async function openOrg(id){
     if(!f)return;
     const rr=await post('/api/portal/orgs/'+id+'/ulinks',{label:f.label,expiryDays:+f.expiryDays||7,maxFiles:+f.maxFiles||20});
     if(rr.success){await ask(t('Link created'),t('URL (visible once):')+' '+rr.data.link.url,t('OK'));}else err(rr.message||t('Error'));
-    openOrg(id);
+    refreshOrg();
   },{icon:'plus'});
   ul.parentNode.insertBefore(ub,ul.nextSibling);
   // intake address (US-P24)
@@ -1220,11 +1231,11 @@ async function openOrg(id){
   ic.body.appendChild(inRow);
   ic.actions.appendChild(btn(r.data.intake&&r.data.intake.address?t('Disable'):t('Enable'),async()=>{
     const rr=await put('/api/portal/orgs/'+id+'/intake',{enabled:!(r.data.intake&&r.data.intake.address)});
-    if(rr.success)openOrg(id);else err(rr.message||t('Error'));
+    if(rr.success)refreshOrg();else err(rr.message||t('Error'));
   },{sm:true}));
   ic.actions.appendChild(btn(t('Rotate address'),async()=>{
     if(!(await confirmDlg(t('Rotate'),t('The old address stops working immediately. Continue?'))))return;
-    await post('/api/portal/orgs/'+id+'/intake/rotate');openOrg(id);
+    await post('/api/portal/orgs/'+id+'/intake/rotate');refreshOrg();
   },{sm:true}));
   body.appendChild(ic.card);
   // invoices (the invoicing app facade)
@@ -1263,7 +1274,7 @@ async function syncSetupDialog(orgId,member){
   if(s.data.ncUid){
     // already bound (AC-3): show the bound account + inline unbind escape
     const u=await confirmDlg(t('Already linked'),t('This person is linked to Nextcloud account')+' "'+s.data.ncUid+'". '+t('Unlink now?'));
-    if(u){const rr=await api('/api/portal/identities/'+member.identityId+'/nc-bind',{method:'DELETE'});rr.success?ok(t('Unlinked.')):err(rr.message||t('Error'));openOrg(orgId);}
+    if(u){const rr=await api('/api/portal/identities/'+member.identityId+'/nc-bind',{method:'DELETE'});rr.success?ok(t('Unlinked.')):err(rr.message||t('Error'));refreshView(()=>openOrg(orgId));}
     return;
   }
   const dlg=dlgShell(t('Set up desktop sync'),
@@ -1317,7 +1328,7 @@ async function syncSetupDialog(orgId,member){
     const msg={ok:t('Desktop sync enabled.'),SYNC_UID_UNKNOWN:t('Account not found.'),SYNC_UID_IS_STAFF:t('Staff accounts cannot be linked'),SYNC_UID_DISABLED:t('Activate the account in user administration first.'),SYNC_ALREADY_BOUND:t('Already linked — unlink first.'),SYNC_NOT_BOUND:t('Link the account first.'),SYNC_ORG_OFFBOARDED:t('Client is offboarded.'),SYNC_DOOR_OPEN:t('Desktop sync requires a restricted access door.'),NO_SHARE_PERM:t('Check share permission on the documents folder.'),NO_DOCS_ROOT:t('Documents root is not configured.'),aborted:t('Cancelled.')}[out]||t('Error');
     out==='ok'?ok(msg):out==='aborted'?status(msg):err(msg);
     dlg.remove();
-    openOrg(orgId);
+    refreshView(()=>openOrg(orgId));
   });
   dlg.showModal();
 }
@@ -1343,12 +1354,12 @@ function renderSyncSection(orgId,body,data){
       wrap.appendChild(syncChip(b.state));
       if(m.ncUidMismatch){const w=h('<span class="kzc-badge kzc-chip kzc-badge--warn"></span>').firstElementChild;w.textContent=t('e-mail differs');wrap.appendChild(w);}
       if(ME_ADMIN&&['broken_share','broken_perms'].includes(b.state)){
-        const rp=btn(t('Repair'),async()=>{const rr=await post('/api/portal/sync/'+b.bindingId+'/repair',{});rr.success?ok(t('Repaired.')):err(rr.message||t('Error'));openOrg(orgId);},{variant:'primary',sm:true});wrap.appendChild(rp);
+        const rp=btn(t('Repair'),async()=>{const rr=await post('/api/portal/sync/'+b.bindingId+'/repair',{});rr.success?ok(t('Repaired.')):err(rr.message||t('Error'));refreshView(()=>openOrg(orgId));},{variant:'primary',sm:true});wrap.appendChild(rp);
       }
       if(ME_ADMIN){
         const tog=btn(t('Off'),async()=>{
           if(!(await confirmDlg(t('Turn off sync'),t('The client loses folder access via their Nextcloud account. Continue?'))))return;
-          const rr=await api('/api/portal/sync/'+b.bindingId,{method:'DELETE'});rr.success?ok(t('Sync off.')):err(rr.message||t('Error'));openOrg(orgId);
+          const rr=await api('/api/portal/sync/'+b.bindingId,{method:'DELETE'});rr.success?ok(t('Sync off.')):err(rr.message||t('Error'));refreshView(()=>openOrg(orgId));
         },{sm:true});wrap.appendChild(tog);
       }
     }else if(ME_ADMIN){
