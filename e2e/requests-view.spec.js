@@ -87,7 +87,7 @@ test.describe('requests grouped table', () => {
 		expect(seen.some(u => /[?&]mine=1/.test(u))).toBe(true);
 		// values carry the raw enum; labels are real (non-empty) text
 		const pairs = await page.evaluate(() => [...document.querySelectorAll('#kzc-f-state option')].map(o => [o.value, o.textContent.trim()]));
-		expect(pairs.map(p => p[0])).toEqual(['', 'open', 'complete', 'closed', 'cancelled']);
+		expect(pairs.map(p => p[0])).toEqual(['', 'open', 'complete', 'closed']);
 		expect(pairs.every(p => p[1].length > 0)).toBe(true);
 	});
 
@@ -102,11 +102,13 @@ test.describe('requests grouped table', () => {
 		expect(seen.every(u => /[?&]state=open/.test(u))).toBe(true);
 		expect(await page.evaluate(() => document.querySelector('#kzc-f-state').value)).toBe('open');
 		const groups0 = await page.evaluate(() => [...document.querySelectorAll('.kzc-req-group__badges .kzc-badge__label')].map(b => b.textContent.trim()));
-		expect(groups0.every(s => !/^(complete|closed|cancelled|abgeschlossen|geschlossen|storniert)$/i.test(s))).toBe(true);
-		// opting into a terminal state must still work
-		await page.selectOption('#kzc-f-state', 'closed');
-		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
-		expect(seen.some(u => /[?&]state=closed/.test(u))).toBe(true);
+		expect(groups0.every(s => !/^(complete|closed|abgeschlossen|geschlossen)$/i.test(s))).toBe(true);
+		// every terminal enum option must still work
+		for (const state of ['complete', 'closed']) {
+			await page.selectOption('#kzc-f-state', state);
+			await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
+			expect(seen.some(u => new RegExp('[?&]state=' + state + '([&#]|$)').test(u))).toBe(true);
+		}
 		// and "All states" lifts the filter entirely
 		await page.selectOption('#kzc-f-state', '');
 		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });

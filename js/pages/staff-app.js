@@ -56,7 +56,7 @@ const badge=(v,text)=>'<span class="kzc-badge kzc-badge--'+v+'"><span class="kzc
 /* Enum → label map: every DB state/kind/priority rendered on a user surface
  * goes through t() on a literal msgid — never badge(*, *.state) raw. Covers
  * approvals (pending/approved/rejected/withdrawn/void), requests
- * (open/closed/complete/cancelled), request items (open/delivered/accepted/
+ * (open/closed/complete), request items (open/delivered/accepted/
  * rejected), org state (active/offboarded), org kind (company/private/object/
  * other), task priority (low/normal/high/urgent), board-status fallback
  * (new/in_progress/waiting/done), intake holds (held/accepted/discarded),
@@ -65,7 +65,7 @@ const badge=(v,text)=>'<span class="kzc-badge kzc-badge--'+v+'"><span class="kzc
  * integration invoice statuses (draft…written_off). */
 const STATE_LABEL={
  pending:()=>t('pending'),approved:()=>t('approved'),rejected:()=>t('rejected'),withdrawn:()=>t('withdrawn'),void:()=>t('void'),
- open:()=>t('open'),closed:()=>t('closed'),complete:()=>t('complete'),cancelled:()=>t('cancelled'),
+ open:()=>t('open'),closed:()=>t('closed'),complete:()=>t('complete'),
  delivered:()=>t('delivered'),accepted:()=>t('accepted'),
  active:()=>t('active'),offboarded:()=>t('offboarded'),
  company:()=>t('company'),private:()=>t('private'),object:()=>t('object'),other:()=>t('other'),
@@ -632,7 +632,7 @@ async function vRequests(F){
     const r=await post('/api/portal/requests',{orgId:+f.orgId,title:f.title,deadline:f.deadline||null,items});
     r.success?ok(t('Created.')):err(r.message||t('Error'));if(r.success)vRequests();
   }}]);
-  const flt=h('<div class="kzc-filter-grid kzc-req-filters"><div class="kzc-field"><label class="kzc-label" for="kzc-f-client">'+esc(t('Client'))+'</label><select class="kzc-input" id="kzc-f-client"><option value="">'+esc(t('All clients'))+'</option></select></div><div class="kzc-field"><label class="kzc-label" for="kzc-f-state">'+esc(t('State'))+'</label><select class="kzc-input" id="kzc-f-state"><option value="">'+esc(t('All states'))+'</option>'+['open','complete','closed','cancelled'].map(s=>'<option value="'+s+'">'+esc(t(s))+'</option>').join('')+'</select></div><div class="kzc-field"><span class="kzc-label" aria-hidden="true">&nbsp;</span><label class="kzc-checkbox-row"><input type="checkbox" id="kzc-mine"> '+esc(t('Only my clients'))+'</label></div></div>').firstElementChild;
+  const flt=h('<div class="kzc-filter-grid kzc-req-filters"><div class="kzc-field"><label class="kzc-label" for="kzc-f-client">'+esc(t('Client'))+'</label><select class="kzc-input" id="kzc-f-client"><option value="">'+esc(t('All clients'))+'</option></select></div><div class="kzc-field"><label class="kzc-label" for="kzc-f-state">'+esc(t('State'))+'</label><select class="kzc-input" id="kzc-f-state"><option value="">'+esc(t('All states'))+'</option>'+['open','complete','closed'].map(s=>'<option value="'+s+'">'+esc(t(s))+'</option>').join('')+'</select></div><div class="kzc-field"><span class="kzc-label" aria-hidden="true">&nbsp;</span><label class="kzc-checkbox-row"><input type="checkbox" id="kzc-mine"> '+esc(t('Only my clients'))+'</label></div></div>').firstElementChild;
   const orgSel=flt.querySelector('#kzc-f-client'),stateSel=flt.querySelector('#kzc-f-state');
   stateSel.value=F.state||'';
   flt.querySelector('#kzc-mine').checked=!!F.mine;
@@ -666,7 +666,7 @@ async function vRequests(F){
 function reqsTable(reqs,F){
   const wrap=h('<div class="kzc-table-wrap"><table class="kzc-table kzc-table--cards kzc-table--reqs"><thead><tr><th scope="col">'+esc(t('Item'))+'</th><th scope="col">'+esc(t('State'))+'</th><th scope="col">'+esc(t('Delivered'))+'</th><th scope="col">'+esc(t('Files'))+'</th><th scope="col" class="kzc-table-actions-col"><span class="kzc-sr-only">'+esc(t('Actions'))+'</span></th></tr></thead></table></div>').firstElementChild;
   const tableEl=wrap.querySelector('table');
-  const sv={open:'info',complete:'success',closed:'success',cancelled:'neutral'};
+  const sv={open:'info',complete:'success',closed:'success'};
   const isv={delivered:'info',accepted:'success',rejected:'danger',open:'neutral'};
   const kinds={upload:t('Upload'),confirm:t('Confirm'),form:t('Form')};
   reqs.forEach(rq=>{
