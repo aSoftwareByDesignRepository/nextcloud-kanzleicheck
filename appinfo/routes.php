@@ -36,6 +36,7 @@ return [
 		['name' => 'staffApi#orgDetail', 'url' => '/api/portal/orgs/{id}', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
 		['name' => 'staffApi#addMember', 'url' => '/api/portal/orgs/{id}/members', 'verb' => 'POST', 'requirements' => ['id' => '\d+']],
 		['name' => 'staffApi#removeMember', 'url' => '/api/portal/orgs/{id}/members/{identityId}', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+', 'identityId' => '\d+']],
+		['name' => 'staffApi#updateMember', 'url' => '/api/portal/orgs/{id}/members/{identityId}', 'verb' => 'PUT', 'requirements' => ['id' => '\d+', 'identityId' => '\d+']],
 		['name' => 'staffApi#offboardOrg', 'url' => '/api/portal/orgs/{id}/offboard', 'verb' => 'POST', 'requirements' => ['id' => '\d+']],
 		['name' => 'staffApi#uploads', 'url' => '/api/portal/uploads', 'verb' => 'GET'],
 		['name' => 'staffApi#reviewUpload', 'url' => '/api/portal/uploads/{id}/review', 'verb' => 'PUT', 'requirements' => ['id' => '\d+']],

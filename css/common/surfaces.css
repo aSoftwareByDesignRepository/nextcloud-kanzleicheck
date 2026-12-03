@@ -698,6 +698,15 @@
 	overflow-y: auto;
 }
 
+/* Inside dialogs the absolute dropdown gets clipped — dialog and __body are
+ * overflow contexts, so the floating list is cut at the body edge. Render
+ * results in flow instead: they expand under the input, take the full
+ * dialog width, and scroll with the body when needed. */
+dialog.kzc-dialog .kzc-picker__results {
+	position: static;
+	max-height: 12rem;
+}
+
 :is(#app-content.kzc-app, .kzc-dialog) .kzc-picker__result {
 	padding: var(--kzc-space-2) var(--kzc-space-3);
 	min-height: var(--kzc-touch);

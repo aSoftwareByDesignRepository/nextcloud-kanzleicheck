@@ -194,6 +194,7 @@ OC.L10N.register(
 	"E-mail intake" : "E-Mail-Eingang",
 	"E-mail notifications" : "E-Mail-Benachrichtigungen",
 	"Edit" : "Bearbeiten",
+	"Edit contact" : "Kontakt bearbeiten",
 	"Edit details" : "Details bearbeiten",
 	"Edit template" : "Vorlage bearbeiten",
 	"Email is best-effort — no reply SLA. Need booked help? Use Support & us." : "E-Mail ohne Antwort-SLA. Nutzen Sie für gebuchte Hilfe „Hilfe & Support“.",

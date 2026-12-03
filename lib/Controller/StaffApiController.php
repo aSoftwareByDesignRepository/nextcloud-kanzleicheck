@@ -600,6 +600,37 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	}
 
 	#[NoAdminRequired] #[NoCSRFRequired]
+	public function updateMember(int $id, int $identityId): JSONResponse
+	{
+		$this->org($id);
+		// org-scoped on purpose: staff may only touch identities that are
+		// members of THIS client — a bare /identities/{id} route would allow
+		// cross-org edits of people the caller cannot even list
+		if (!$this->identities->isMember($identityId, $id)) {
+			throw new NotFoundException();
+		}
+		$identity = $this->identityMapper->find($identityId);
+		if ($identity === null || $identity->getStatus() === 'erased') {
+			throw new NotFoundException();
+		}
+		$email = \OCA\KanzleiCheck\Service\IdentityService::normalizeEmail($this->strParam('email', ''));
+		if (!\OCA\KanzleiCheck\Service\IdentityService::isValidEmail($email)) {
+			throw new ValidationException('VALIDATION_FAILED', ['email' => 'invalid']);
+		}
+		$clash = $this->identityMapper->findByEmail($email);
+		if ($clash !== null && (int)$clash->getId() !== $identityId) {
+			throw new ValidationException('VALIDATION_FAILED', ['email' => 'taken']);
+		}
+		$name = $this->strParam('displayName', '');
+		$identity->setEmail($email);
+		$identity->setDisplayName(mb_substr(trim($name) !== '' ? $name : $email, 0, 190));
+		$this->identityMapper->update($identity);
+		\OCP\Server::get(\OCA\KanzleiCheck\Service\AuditService::class)
+			->log($this->staffUid, 'identity.edit', 'identity', $identityId);
+		return $this->ok(['member' => ['identityId' => $identityId, 'email' => $email, 'displayName' => $identity->getDisplayName()]]);
+	}
+
+	#[NoAdminRequired] #[NoCSRFRequired]
 	public function offboardOrg(int $id): JSONResponse
 	{
 		$this->org($id);

@@ -529,13 +529,29 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		expect(await page.evaluate(() => document.getElementById('kzc-body') === window.__cancelProbe),
 			'cancel re-rendered the page').toBe(true);
 
-		// Section order: the client's deliverables lead, admin plumbing trails
-		// (Requests before Contacts — checked by title position).
+		// Section order: Requests first, Tasks second — then questionnaires,
+		// approvals+documents adjacent, admin plumbing trails.
 		const titles = await page.locator('#kzc-body .kzc-card__title').allTextContents();
 		const idx = (s) => titles.findIndex((t) => t === s);
 		expect(idx('Requests')).toBeGreaterThanOrEqual(0);
-		expect(idx('Requests')).toBeLessThan(idx('Contacts'));
+		expect(idx('Tasks')).toBe(idx('Requests') + 1);
+		expect(idx('Questionnaires')).toBe(idx('Tasks') + 1);
 		expect(idx('Questionnaires')).toBeLessThan(idx('Contacts'));
+
+		// Contacts: the e-mail stays inspectable after creation, and Edit
+		// corrects it in place (PUT member route) — no remove+re-add dance.
+		const memberRow = page.locator('#kzc-members .kzc-dev', { hasText: `Forms E2E ${TAG}` });
+		await expect(memberRow).toBeVisible();
+		await expect(memberRow).toContainText(CLIENT_EMAIL);
+		await memberRow.getByRole('button', { name: /Edit contact|Kontakt bearbeiten/ }).click();
+		const cdlg = page.locator('dialog[open]');
+		await expect(cdlg).toBeVisible();
+		const nameInput = cdlg.locator('input[name="displayName"]');
+		await expect(nameInput).toHaveValue(`Forms E2E ${TAG}`);
+		await nameInput.fill(`Forms Renamed ${TAG}`);
+		await cdlg.getByRole('button', { name: /^(Save|Speichern)$/ }).click();
+		await expect(page.locator('#kzc-members .kzc-dev', { hasText: `Forms Renamed ${TAG}` })).toBeVisible({ timeout: 15000 });
+		await expect(page.locator('#kzc-members .kzc-dev', { hasText: `Forms Renamed ${TAG}` })).toContainText(CLIENT_EMAIL);
 
 		// Deep link: a request row's chevron lands on the client-filtered
 		// requests view — scrolled to and highlighting *that* request's band
@@ -591,11 +607,12 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		const apprLocked = page.locator('#kzc-appr .kzc-dev', { hasText: `Locked ${TAG}.pdf` });
 		await expect(apprLocked.locator('a[href*="fileid="]')).toHaveCount(0);
 
-		// adjacency: Approvals sits directly above Documents, both before Tasks
+		// adjacency: Requests→Tasks second slot; Approvals directly above
+		// Documents (workflow over inventory)
 		const cardIds = await page.locator('#kzc-body .kzc-list[id]').evaluateAll((els) => els.map((e) => e.id));
+		expect(cardIds.indexOf('kzc-orgtasks')).toBe(cardIds.indexOf('kzc-orgreqs') + 1);
 		expect(cardIds.indexOf('kzc-appr')).toBeGreaterThanOrEqual(0);
 		expect(cardIds.indexOf('kzc-orgdocs')).toBe(cardIds.indexOf('kzc-appr') + 1);
-		expect(cardIds.indexOf('kzc-orgtasks')).toBe(cardIds.indexOf('kzc-orgdocs') + 1);
 
 		await page.unroute(`**/api/portal/orgs/${orgId}/documents`);
 		await page.unroute(`**/api/portal/orgs/${orgId}/approvals`);

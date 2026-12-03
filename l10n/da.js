@@ -194,6 +194,7 @@ OC.L10N.register(
 	"E-mail intake" : "E-mail-intake",
 	"E-mail notifications" : "E-mail-notifikationer",
 	"Edit" : "Redigér",
+	"Edit contact" : "Edit contact",
 	"Edit details" : "Redigér detaljer",
 	"Edit template" : "Redigér skabelon",
 	"Email is best-effort — no reply SLA. Need booked help? Use Support & us." : "E-mail uden svar-SLA. Brug for booket hjælp? Brug siden Support og os.",

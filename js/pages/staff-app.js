@@ -1071,6 +1071,24 @@ async function openOrg(id,quiet){
     rl.appendChild(row);
   });
   if(reqs.length>10)moreRow(rl,reqs.length-10,'requests','&client='+id);
+  // board tasks scoped to this client (board?orgId=) — status column as badge
+  const tk=card(t('Tasks'),null);
+  tk.body.appendChild(h('<div id="kzc-orgtasks" class="kzc-list"></div>'));
+  body.appendChild(tk.card);
+  const tl=body.querySelector('#kzc-orgtasks');
+  const cols=(boardR.data&&boardR.data.columns)||{};
+  const tlist=[];
+  Object.keys(cols).forEach(st=>(cols[st].cards||[]).forEach(cd=>tlist.push({st,cd,label:cols[st].label||st})));
+  if(!boardR.success)failNote(tl);
+  else if(!tlist.length)tl.appendChild(h('<p class="kzc-muted">'+esc(t('No tasks yet.'))+'</p>'));
+  tlist.slice(0,10).forEach(tk2=>{
+    const row=devRow('');
+    row.querySelector('.kzc-dev__label').innerHTML=esc(tk2.cd.title)+' '+badge(tk2.st==='done'?'neutral':'info',tk2.label)
+      +(tk2.cd.dueDate?' <span class="kzc-muted">'+esc(tk2.cd.dueDate)+'</span>':'')+(tk2.cd.overdue?' '+badge('warn',t('Overdue')):'');
+    devAct(row,btn(t('Details'),()=>openTaskDetail(tk2.cd.id,refreshOrg),{sm:true,icon:'eye',iconOnly:true}));
+    tl.appendChild(row);
+  });
+  if(tlist.length>10)moreRow(tl,tlist.length-10,'board');
   // send questionnaire — secondary action under approvals/forms workflows
   const qc=card(t('Questionnaires'),t('Send a form for the client to fill in.'));
   qc.body.appendChild(h('<div id="kzc-orgforms" class="kzc-list"></div>'));
@@ -1189,24 +1207,6 @@ async function openOrg(id,quiet){
     if(!files.length)dl.appendChild(h('<p class="kzc-muted">'+esc(t('No documents yet.'))+'</p>'));
     else if(files.length>10)moreRow(dl,files.length-10,null);
   }
-  // board tasks scoped to this client (board?orgId=) — status column as badge
-  const tk=card(t('Tasks'),null);
-  tk.body.appendChild(h('<div id="kzc-orgtasks" class="kzc-list"></div>'));
-  body.appendChild(tk.card);
-  const tl=body.querySelector('#kzc-orgtasks');
-  const cols=(boardR.data&&boardR.data.columns)||{};
-  const tlist=[];
-  Object.keys(cols).forEach(st=>(cols[st].cards||[]).forEach(cd=>tlist.push({st,cd,label:cols[st].label||st})));
-  if(!boardR.success)failNote(tl);
-  else if(!tlist.length)tl.appendChild(h('<p class="kzc-muted">'+esc(t('No tasks yet.'))+'</p>'));
-  tlist.slice(0,10).forEach(tk2=>{
-    const row=devRow('');
-    row.querySelector('.kzc-dev__label').innerHTML=esc(tk2.cd.title)+' '+badge(tk2.st==='done'?'neutral':'info',tk2.label)
-      +(tk2.cd.dueDate?' <span class="kzc-muted">'+esc(tk2.cd.dueDate)+'</span>':'')+(tk2.cd.overdue?' '+badge('warn',t('Overdue')):'');
-    devAct(row,btn(t('Details'),()=>openTaskDetail(tk2.cd.id,refreshOrg),{sm:true,icon:'eye',iconOnly:true}));
-    tl.appendChild(row);
-  });
-  if(tlist.length>10)moreRow(tl,tlist.length-10,'board');
   const mc=card(t('Contacts'),t('Portal users of this client — they sign in by e-mail code.'));
   mc.body.appendChild(h('<div id="kzc-members" class="kzc-list"></div>'));
   mc.actions.appendChild(btn(t('Add contact'),async()=>{
@@ -1218,7 +1218,21 @@ async function openOrg(id,quiet){
   body.appendChild(mc.card);
   const ml=body.querySelector('#kzc-members');
   (r.data.members||[]).forEach(m=>{
-    const row=devRow((m.displayName||m.email)+(m.status!=='active'?' ('+m.status+')':''));
+    const row=devRow(''),lbl=row.querySelector('.kzc-dev__label');
+    lbl.appendChild(document.createTextNode(m.displayName||m.email));
+    // the e-mail is the portal login — always inspectable: a typo made at
+    // setup would otherwise be invisible and uncorrectable forever
+    if(m.email&&m.email!==m.displayName)lbl.appendChild(h('<span class="kzc-muted">'+esc(m.email)+'</span>'));
+    if(m.status!=='active')lbl.appendChild(h('<span class="kzc-muted">('+esc(m.status)+')</span>'));
+    devAct(row,btn(t('Edit contact'),async()=>{
+      const f=await ask(t('Edit contact'),null,t('Save'),[
+        {name:'email',label:t('E-mail'),type:'email',required:true,value:m.email},
+        {name:'displayName',label:t('Name'),value:m.displayName},
+      ]);
+      if(!f)return;
+      const rr=await put('/api/portal/orgs/'+id+'/members/'+m.identityId,{email:f.email,displayName:f.displayName});
+      rr.success?ok(t('Saved.')):err(rr.message||t('Error'));if(rr.success)refreshOrg();
+    },{sm:true,icon:'edit',iconOnly:true}));
     if(ME_ADMIN&&m.status==='active'){
       devAct(row,btn(t('Disable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'disabled'});refreshOrg();},{sm:true}));
     }else if(ME_ADMIN&&m.status==='disabled'){
