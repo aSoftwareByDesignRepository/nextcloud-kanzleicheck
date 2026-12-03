@@ -152,7 +152,7 @@ test.describe('requests grouped table', () => {
 		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
 		const posted = [];
 		page.on('request', r => { if (r.method() === 'POST' && /\/api\/portal\/requests$/.test(r.url())) posted.push(r.postDataJSON()); });
-		await page.getByRole('button', { name: /Neue Anfrage|New request/ }).click();
+		await page.locator('#kzc-page-actions .kzc-btn--primary').click();
 		const dlg = page.locator('dialog.kzc-dialog[open]');
 		await expect(dlg).toBeVisible();
 		const list = dlg.locator('.kzc-itemlist');
@@ -180,7 +180,7 @@ test.describe('requests grouped table', () => {
 		const labels = await page.evaluate(() => [...document.querySelectorAll('dialog .kzc-itemlist input')].map(i => i.getAttribute('aria-label')));
 		expect(labels).toEqual(['Document 1', 'Document 2', 'Document 3']);
 		// submit — every typed row must reach the API as its own item
-		await dlg.getByRole('button', { name: /Erstellen|Create/ }).click();
+		await dlg.locator('.kzc-dialog__actions .kzc-btn--primary').click();
 		await expect(dlg).toBeHidden({ timeout: 10000 });
 		expect(posted.length).toBe(1);
 		const items = (posted[0].items || []).map(i => i.label);
