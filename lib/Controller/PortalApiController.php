@@ -109,6 +109,14 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 		return ActorResolver::portal((int)$this->portalIdentity->getId());
 	}
 
+	private function presetLang(): string
+	{
+		return $this->presets->resolveLabelLang(
+			$this->request->getHeader('Accept-Language'),
+			$this->portalIdentity->getLocale()
+		);
+	}
+
 	#[PublicPage] #[NoCSRFRequired]
 	public function orgs(): JSONResponse
 	{
@@ -173,7 +181,7 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 	public function tasks(int $orgId): JSONResponse
 	{
 		$this->org($orgId);
-		$p = $this->presets->get($this->settings->get('preset'));
+		$p = $this->presets->get($this->settings->get('preset'), $this->presetLang());
 		$out = array_map(fn($t) => [
 			'id' => (int)$t->getId(), 'title' => $t->getTitle(),
 			'statusKey' => $t->getStatus(), 'statusLabel' => $p['board'][$t->getStatus()] ?? $t->getStatus(),

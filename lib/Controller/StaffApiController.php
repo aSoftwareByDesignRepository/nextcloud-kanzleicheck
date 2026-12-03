@@ -66,6 +66,17 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		$this->staffIsAdmin = $isAppAdmin;
 	}
 
+	/** Preset presentation labels are chrome, not fixture data: resolve them
+	 * in the staff member's own core language. The catalog currently ships
+	 * de/en; every other active locale falls back to English rather than
+	 * leaking German beside non-German chrome. Enum keys stay server-stable. */
+	private function presetLang(): string
+	{
+		$user = $this->staffUid !== '' ? $this->userManager->get($this->staffUid) : null;
+		$lang = strtolower($this->l10nFactory->getUserLanguage($user));
+		return str_starts_with($lang, 'de') ? 'de' : 'en';
+	}
+
 	public function __construct(
 		string $appName,
 		IRequest $request,
@@ -105,6 +116,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		private readonly IURLGenerator $urls,
 		private readonly IUserManager $userManager,
 		private readonly IGroupManager $groupManager,
+		private readonly \OCP\L10N\IFactory $l10nFactory,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -229,7 +241,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	{
 		$filters = ['orgId' => $this->strictId($this->request->getParam('orgId')), 'priority' => $this->request->getParam('priority') ?: null, 'due' => $this->request->getParam('due') ?: null, 'assignee' => $this->request->getParam('mine') === '1' ? $this->staffUid : ($this->request->getParam('assignee') ?: null)];
 		$tasks = $this->taskMapper->boardQuery(array_filter($filters));
-		$p = $this->presets->get($this->settings->get('preset'));
+		$p = $this->presets->get($this->settings->get('preset'), $this->presetLang());
 		$cols = [];
 		foreach (TaskService::STATUSES as $s) {
 			$cols[$s] = ['label' => $p['board'][$s] ?? $s, 'cards' => []];
@@ -255,7 +267,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		if ($task === null) {
 			throw new NotFoundException();
 		}
-		$p = $this->presets->get($this->settings->get('preset'));
+		$p = $this->presets->get($this->settings->get('preset'), $this->presetLang());
 		$org = $this->orgs->find((int)$task->getOrgId());
 		$today = new \DateTimeImmutable('today');
 		return $this->ok(['task' => [
