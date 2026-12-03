@@ -232,6 +232,38 @@
 			results.innerHTML = '';
 			results.hidden = true;
 			input.setAttribute('aria-expanded', 'false');
+			unanchorResults();
+		}
+
+		/* Inside a <dialog> the absolute dropdown is clipped by the dialog's
+		   own overflow + max-height — it can only be *scrolled* into view,
+		   never shown whole. Render it position:fixed against the viewport
+		   instead (top layer escapes every overflow ancestor), anchored to
+		   the picker's bottom edge; re-anchor while open on scroll/resize. */
+		var dlg = input.closest('dialog');
+		function anchorResults() {
+			if (!dlg) return;
+			var r = results.parentElement.getBoundingClientRect();
+			results.style.position = 'fixed';
+			results.style.left = r.left + 'px';
+			results.style.right = 'auto';
+			results.style.width = r.width + 'px';
+			results.style.top = r.bottom + 'px';
+			results.style.maxHeight = Math.max(96, window.innerHeight - r.bottom - 8) + 'px';
+			document.addEventListener('scroll', anchorResults, true);
+			window.addEventListener('resize', anchorResults);
+		}
+		function unanchorResults() {
+			if (!dlg) return;
+			results.style.position = results.style.left = results.style.right =
+				results.style.width = results.style.top = results.style.maxHeight = '';
+			document.removeEventListener('scroll', anchorResults, true);
+			window.removeEventListener('resize', anchorResults);
+		}
+		function showResults() {
+			results.hidden = false;
+			input.setAttribute('aria-expanded', 'true');
+			anchorResults();
 		}
 
 		function choose(item) {
@@ -274,8 +306,7 @@
 						text: cfg.emptyText || t('No matches')
 					}));
 				}
-				results.hidden = false;
-				input.setAttribute('aria-expanded', 'true');
+				showResults();
 			}).catch(function (e) {
 				if (e && e.name === 'AbortError') return;
 				results.innerHTML = '';
@@ -284,8 +315,7 @@
 					'aria-disabled': 'true', tabindex: '-1',
 					text: cfg.errorText || t('Search failed')
 				}));
-				results.hidden = false;
-				input.setAttribute('aria-expanded', 'true');
+				showResults();
 			});
 		}, 250);
 

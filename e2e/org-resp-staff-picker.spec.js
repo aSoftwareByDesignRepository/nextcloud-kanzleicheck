@@ -77,6 +77,14 @@ test('resp-staff picker — save persists, escape/cancel write nothing',async({p
     await search.fill(staffUid);
     const hit=dlg.locator('.kzc-picker__results:not([hidden]) .kzc-picker__result').filter({hasText:staffUid}).first();
     await hit.waitFor({timeout:8000});
+    // Dropdown must overlay the dialog (position:fixed vs the clipped
+    // in-flow fallback) and land fully inside the viewport — options are
+    // visible without scrolling the dialog body.
+    const resultsEl=dlg.locator('.kzc-picker__results:not([hidden])');
+    expect(await resultsEl.evaluate(el=>getComputedStyle(el).position)).toBe('fixed');
+    const rb=await resultsEl.boundingBox(),vh=await page.evaluate(()=>window.innerHeight);
+    expect(rb).not.toBeNull();
+    expect(rb.y+rb.height).toBeLessThanOrEqual(vh);
     const picked=await hit.textContent();
     await hit.click();
     await expect(dlg.locator('.kzc-chip')).toHaveCount(chipsBefore+1);
