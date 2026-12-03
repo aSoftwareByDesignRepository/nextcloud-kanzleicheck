@@ -1106,6 +1106,8 @@ async function openOrg(id,quiet){
   // the card lists the newest 10; a footer points at the full sent list
   const formsTotal=(formsR.data&&formsR.data.total)||orgForms.length;
   if(formsTotal>orgForms.length)moreRow(fl,formsTotal-orgForms.length,'forms');
+  // fileid deep link into the Files app — shared by document and approval rows
+  const fileUrl=fid=>(window.OC&&typeof OC.generateUrl==='function'?OC.generateUrl('/apps/files/?fileid='+fid):'/apps/files/?fileid='+fid);
   // approvals on documents (US-P23)
   const ac=card(t('Approvals'),t('Documents the client must formally approve or reject.'));
   ac.body.appendChild(h('<div id="kzc-appr" class="kzc-list"></div>'));
@@ -1126,15 +1128,16 @@ async function openOrg(id,quiet){
   const ap=body.querySelector('#kzc-appr');
   const ar=await get('/api/portal/orgs/'+id+'/approvals');
   if(seq!==VIEW_SEQ)return;
+  const aList=ar.success?(ar.data.approvals||[]):[];
+  const asv={pending:'warn',approved:'success',rejected:'danger',withdrawn:'neutral',void:'neutral'};
+  const asl={pending:t('pending'),approved:t('approved'),rejected:t('rejected'),withdrawn:t('withdrawn'),void:t('void')};
   if(!ar.success)failNote(ap);
   else{
-    const aList=ar.data.approvals||[];
-    const asv={pending:'warn',approved:'success',rejected:'danger',withdrawn:'neutral',void:'neutral'};
-    const asl={pending:t('pending'),approved:t('approved'),rejected:t('rejected'),withdrawn:t('withdrawn'),void:t('void')};
     const today=new Date().toISOString().slice(0,10);
     aList.slice(0,10).forEach(a=>{
       const row=devRow('');
-      row.querySelector('.kzc-dev__label').innerHTML=esc(a.fileName)+' '+badge(asv[a.state]||'neutral',asl[a.state]||a.state)
+      const fileCell=a.accessible?'<a href="'+esc(fileUrl(a.fileId))+'" target="_blank" rel="noopener">'+esc(a.fileName)+'</a>':esc(a.fileName);
+      row.querySelector('.kzc-dev__label').innerHTML=fileCell+' '+badge(asv[a.state]||'neutral',asl[a.state]||a.state)
         +(a.deadline?' <span class="kzc-muted">'+esc(a.deadline)+'</span>':'')
         +(a.state==='pending'&&a.deadline&&a.deadline<today?' '+badge('warn',t('Overdue')):'');
       if(a.state==='pending')devAct(row,btn(t('Withdraw'),async()=>{await post('/api/portal/approvals/'+a.id+'/withdraw');refreshOrg();},{sm:true}));
@@ -1143,6 +1146,48 @@ async function openOrg(id,quiet){
     });
     if(!aList.length)ap.appendChild(h('<p class="kzc-muted">'+esc(t('No approvals yet.'))+'</p>'));
     else if(aList.length>10)moreRow(ap,aList.length-10,null);
+  }
+  // client files — the Dokumente folder contents (orgDocuments endpoint);
+  // sits right under Approvals: same files, workflow layer above inventory
+  const dc=card(t('Documents'),t('Files in the client\'s Dokumente folder.'));
+  dc.body.appendChild(h('<div id="kzc-orgdocs" class="kzc-list"></div>'));
+  body.appendChild(dc.card);
+  const dl=body.querySelector('#kzc-orgdocs');
+  const files=(docsR.data&&docsR.data.files)||[];
+  const fb=n=>{n=+n||0;const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++;}return (i?n.toFixed(n<10?1:0):Math.round(n))+' '+u[i];};
+  // live-workflow signal: the newest approval per file (max id) — pending,
+  // approved and rejected are file states worth showing; withdrawn/void mean
+  // the workflow died, so the file is just a file again
+  const latestAppr={};aList.forEach(a=>{if(!latestAppr[a.fileId]||a.id>latestAppr[a.fileId].id)latestAppr[a.fileId]=a;});
+  if(!docsR.success)failNote(dl);
+  else{
+    // the server only marks a file accessible when it resolves in the staff
+    // member's own Files view — a missing flag means plain text, never a
+    // link that lands on a share the user cannot open
+    files.slice(0,10).forEach(fl2=>{
+      const row=devRow(''),lbl=row.querySelector('.kzc-dev__label');
+      if(fl2.accessible){
+        const a=h('<a class="kzc-doclink" target="_blank" rel="noopener"></a>').firstElementChild;
+        a.href=fileUrl(fl2.id);a.title=t('Open in Files');a.textContent=fl2.name;lbl.appendChild(a);
+      }else lbl.appendChild(document.createTextNode(fl2.name));
+      const la=latestAppr[fl2.id];
+      if(la&&(la.state==='pending'||la.state==='approved'||la.state==='rejected'))lbl.insertAdjacentHTML('beforeend',' '+badge(asv[la.state]||'neutral',asl[la.state]||la.state));
+      lbl.appendChild(h('<span class="kzc-muted"> · '+esc(fb(fl2.size))+'</span>').firstElementChild);
+      // request approval for THIS file — the Freigaben-card action makes the
+      // user re-pick it from a select; the doc row is the natural verb site
+      if(fl2.accessible)devAct(row,btn(t('Request approval'),async()=>{
+        const f=await ask(t('Request approval'),esc(fl2.name),t('Send'),[
+          {name:'deadline',label:t('Deadline'),type:'date'},
+          {name:'note',label:t('Note'),type:'textarea'},
+        ]);
+        if(!f)return;
+        const rr=await post('/api/portal/orgs/'+id+'/approvals',{fileId:fl2.id,deadline:f.deadline||null,note:f.note||null});
+        rr.success?ok(t('Sent.')):err(rr.message||t('Error'));if(rr.success)refreshOrg();
+      },{sm:true,icon:'file-check',iconOnly:true}));
+      dl.appendChild(row);
+    });
+    if(!files.length)dl.appendChild(h('<p class="kzc-muted">'+esc(t('No documents yet.'))+'</p>'));
+    else if(files.length>10)moreRow(dl,files.length-10,null);
   }
   // board tasks scoped to this client (board?orgId=) — status column as badge
   const tk=card(t('Tasks'),null);
@@ -1162,31 +1207,6 @@ async function openOrg(id,quiet){
     tl.appendChild(row);
   });
   if(tlist.length>10)moreRow(tl,tlist.length-10,'board');
-  // client files — the Dokumente folder contents (orgDocuments endpoint)
-  const dc=card(t('Documents'),null);
-  dc.body.appendChild(h('<div id="kzc-orgdocs" class="kzc-list"></div>'));
-  body.appendChild(dc.card);
-  const dl=body.querySelector('#kzc-orgdocs');
-  const files=(docsR.data&&docsR.data.files)||[];
-  const fb=n=>{n=+n||0;const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++;}return (i?n.toFixed(n<10?1:0):Math.round(n))+' '+u[i];};
-  if(!docsR.success)failNote(dl);
-  else{
-    // the server only marks a file accessible when it resolves in the staff
-    // member's own Files view — a missing flag means plain text, never a
-    // link that lands on a share the user cannot open
-    const fileUrl=fid=>(window.OC&&typeof OC.generateUrl==='function'?OC.generateUrl('/apps/files/?fileid='+fid):'/apps/files/?fileid='+fid);
-    files.slice(0,10).forEach(fl2=>{
-      const row=devRow(''),lbl=row.querySelector('.kzc-dev__label');
-      if(fl2.accessible){
-        const a=h('<a class="kzc-doclink" target="_blank" rel="noopener"></a>').firstElementChild;
-        a.href=fileUrl(fl2.id);a.title=t('Open in Files');a.textContent=fl2.name;lbl.appendChild(a);
-      }else lbl.appendChild(document.createTextNode(fl2.name));
-      lbl.appendChild(h('<span class="kzc-muted"> · '+esc(fb(fl2.size))+'</span>').firstElementChild);
-      dl.appendChild(row);
-    });
-    if(!files.length)dl.appendChild(h('<p class="kzc-muted">'+esc(t('No documents yet.'))+'</p>'));
-    else if(files.length>10)moreRow(dl,files.length-10,null);
-  }
   const mc=card(t('Contacts'),t('Portal users of this client — they sign in by e-mail code.'));
   mc.body.appendChild(h('<div id="kzc-members" class="kzc-list"></div>'));
   mc.actions.appendChild(btn(t('Add contact'),async()=>{

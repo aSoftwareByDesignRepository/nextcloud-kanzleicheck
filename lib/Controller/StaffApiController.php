@@ -878,12 +878,22 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	public function approvals(int $orgId): JSONResponse
 	{
 		$this->org($orgId);
-		$out = array_map(function ($a) {
+		// approvals are confined to files inside the org's Dokumente folder —
+		// reuse the orgDocuments reachability check so the UI can link a row's
+		// file only when it resolves in the caller's own mount view
+		$docs = \OCP\Server::get(\OCA\KanzleiCheck\Service\DocumentService::class);
+		$org = $this->orgs->find($orgId);
+		$folder = $org !== null ? $docs->orgFolder($orgId, (string)$org->getName(), $org->getFolderId(), $org->getFolderPath()) : null;
+		$dir = $folder !== null ? $docs->subFolder($folder, \OCA\KanzleiCheck\Service\DocumentService::DIR_DOCS) : null;
+		$readable = $dir !== null ? $docs->userReadableFileIds($dir, $this->staffUid) : [];
+		$out = array_map(function ($a) use ($readable) {
 			$this->approvals->checkVoid($a);
-			return ['id' => (int)$a->getId(), 'fileName' => $a->getFileName(), 'state' => $a->getState(),
+			$fid = (int)$a->getFileId();
+			return ['id' => (int)$a->getId(), 'fileId' => $fid, 'fileName' => $a->getFileName(), 'state' => $a->getState(),
 				'deadline' => $a->getDeadline()?->format('Y-m-d'), 'requestedAt' => $a->getRequestedAt()->format('c'),
 				'decidedBy' => $a->getDecidedBy() !== null ? $this->actors->displayName($a->getDecidedBy()) : null,
-				'decidedAt' => $a->getDecidedAt()?->format('c'), 'sha' => $a->getFileSha256()];
+				'decidedAt' => $a->getDecidedAt()?->format('c'), 'sha' => $a->getFileSha256(),
+				'accessible' => isset($readable[$fid])];
 		}, $this->approvalMapper->findByOrg($orgId));
 		return $this->ok(['approvals' => $out]);
 	}

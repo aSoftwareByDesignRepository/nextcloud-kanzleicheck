@@ -224,6 +224,7 @@ OC.L10N.register(
 	"Files clients or upload-link visitors sent you — review, file or publish." : "Fichiers envoyés par des clients ou visiteurs de lien d'envoi — à examiner, classer ou publier.",
 	"Files clients or upload-link visitors sent you — review, file or share." : "Fichiers envoyés par des clients ou visiteurs de lien d'envoi — à examiner, classer ou partager.",
 	"Files from portal uploads, upload links and e-mail intake show up here." : "Les fichiers des envois du portail, des liens d'envoi et de l'admission e-mail apparaissent ici.",
+	"Files in the client's Dokumente folder." : "Files in the client's Dokumente folder.",
 	"Files you filed or shared with the client show up here." : "Les fichiers que vous avez classés ou partagés avec le client apparaissent ici.",
 	"Files you have looked at but not processed yet show up here." : "Les fichiers que vous avez consultés mais pas encore traités apparaissent ici.",
 	"Files you send land in the office inbox right away." : "Vos fichiers arrivent directement dans la boîte de réception du cabinet.",

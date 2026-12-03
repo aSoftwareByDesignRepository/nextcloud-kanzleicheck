@@ -224,6 +224,7 @@ OC.L10N.register(
 	"Files clients or upload-link visitors sent you — review, file or publish." : "Bestanden van cliënten of uploadlink-bezoekers — beoordelen, archiveren of publiceren.",
 	"Files clients or upload-link visitors sent you — review, file or share." : "Bestanden van cliënten of uploadlink-bezoekers — beoordelen, archiveren of delen.",
 	"Files from portal uploads, upload links and e-mail intake show up here." : "Bestanden uit portaluploads, uploadlinks en e-mailintake verschijnen hier.",
+	"Files in the client's Dokumente folder." : "Files in the client's Dokumente folder.",
 	"Files you filed or shared with the client show up here." : "Bestanden die u hebt gearchiveerd of met de cliënt gedeeld, verschijnen hier.",
 	"Files you have looked at but not processed yet show up here." : "Bestanden die u hebt bekeken maar nog niet verwerkt, verschijnen hier.",
 	"Files you send land in the office inbox right away." : "Uw bestanden landen direct in de kantoorinbox.",

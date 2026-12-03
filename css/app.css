@@ -826,6 +826,10 @@ dialog .kzc-icon-btn > svg,
 /* Flat rows (member/dev lists inside .kzc-list containers) — divider list, block div. */
 .kzc-dev{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--kzc-space-2,8px);padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);border:0;border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));border-radius:0;background:transparent;}
 .kzc-dev__label{flex:1;min-width:0;overflow-wrap:anywhere;display:inline-flex;align-items:center;gap:var(--kzc-space-2,8px);}
+/* filename deep links into Files (documents + approvals rows) — must read
+   as clickable: same bold + hover/focus underline the upfile links use */
+.kzc-doclink,.kzc-dev__label a{color:var(--color-main-text);font-weight:600;text-decoration:none;}
+.kzc-doclink:hover,.kzc-doclink:focus-visible,.kzc-dev__label a:hover,.kzc-dev__label a:focus-visible{text-decoration:underline;text-underline-offset:0.15em;color:var(--color-primary-element,#0082c9);}
 .kzc-dev .kzc-actions{margin-top:0;flex:0 0 auto;}
 
 /* .kzc-row is a <button> — same NC core repaint the .kzc-btn armor above

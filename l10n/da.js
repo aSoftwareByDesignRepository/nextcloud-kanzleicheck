@@ -224,6 +224,7 @@ OC.L10N.register(
 	"Files clients or upload-link visitors sent you — review, file or publish." : "Filer fra klienter eller uploadlink-besøgende — gennemse, arkivér eller publicér.",
 	"Files clients or upload-link visitors sent you — review, file or share." : "Filer fra klienter eller uploadlink-besøgende — gennemse, arkivér eller del.",
 	"Files from portal uploads, upload links and e-mail intake show up here." : "Filer fra portaluploads, uploadlinks og e-mailindtag vises her.",
+	"Files in the client's Dokumente folder." : "Files in the client's Dokumente folder.",
 	"Files you filed or shared with the client show up here." : "Filer, du har arkiveret eller delt med klienten, vises her.",
 	"Files you have looked at but not processed yet show up here." : "Filer, du har set, men endnu ikke behandlet, vises her.",
 	"Files you send land in the office inbox right away." : "Dine filer lander straks i kontogets indbakke.",

@@ -224,6 +224,7 @@ OC.L10N.register(
 	"Files clients or upload-link visitors sent you — review, file or publish." : "客戶或上傳連結訪客傳送給您的檔案 — 審查、歸檔或釋出。",
 	"Files clients or upload-link visitors sent you — review, file or share." : "客戶或上傳連結訪客傳送給您的檔案 — 審查、歸檔或分享。",
 	"Files from portal uploads, upload links and e-mail intake show up here." : "來自門戶上傳、上傳連結和電子郵件接收的檔案顯示在此處。",
+	"Files in the client's Dokumente folder." : "Files in the client's Dokumente folder.",
 	"Files you filed or shared with the client show up here." : "您已歸檔或分享給客戶的檔案顯示在這裡。",
 	"Files you have looked at but not processed yet show up here." : "您已檢視但尚未處理的檔案顯示在這裡。",
 	"Files you send land in the office inbox right away." : "您傳送的檔案會立即到達事務所收件箱。",

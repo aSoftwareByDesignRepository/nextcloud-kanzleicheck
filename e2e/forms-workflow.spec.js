@@ -560,6 +560,13 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 				{ id: 424243, name: `Locked ${TAG}.pdf`, size: 100, accessible: false },
 			] } }),
 		}));
+		await page.route(`**/api/portal/orgs/${orgId}/approvals`, (route) => route.fulfill({
+			status: 200, contentType: 'application/json',
+			body: JSON.stringify({ success: true, data: { approvals: [
+				{ id: 910001, fileId: 424242, fileName: `Open ${TAG}.pdf`, state: 'pending', deadline: null, requestedAt: '2026-01-01T00:00:00Z', decidedBy: null, decidedAt: null, sha: 'aa', accessible: true },
+				{ id: 910002, fileId: 424243, fileName: `Locked ${TAG}.pdf`, state: 'approved', deadline: null, requestedAt: '2026-01-01T00:00:00Z', decidedBy: 'Client', decidedAt: '2026-01-02T00:00:00Z', sha: 'bb', accessible: false },
+			] } }),
+		}));
 		await page.goto(`${APP}/?view=orgs`, { waitUntil: 'domcontentloaded' });
 		await page.locator('.kzc-row', { hasText: ORG_NAME }).first().click();
 		const dl = page.locator('#kzc-orgdocs');
@@ -572,7 +579,26 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(locked).toBeVisible();
 		await expect(locked.locator('a')).toHaveCount(0);
 		await expect(dl).toContainText('2.0 KB'); // size column still renders for locked rows
+
+		// cross-link: a doc row with a live approval carries its state badge,
+		// and the approval row's filename links into Files under the same gate
+		const openRow = dl.locator('.kzc-dev', { hasText: `Open ${TAG}.pdf` });
+		await expect(openRow.locator('.kzc-badge')).toContainText(/pending|offen|ausstehend/i);
+		await expect(openRow.getByRole('button', { name: /Request approval|Freigabe/ })).toBeVisible();
+		await expect(locked.getByRole('button', { name: /Request approval|Freigabe/ })).toHaveCount(0);
+		const apprRow = page.locator('#kzc-appr .kzc-dev', { hasText: `Open ${TAG}.pdf` });
+		await expect(apprRow.locator('a[href*="fileid="]')).toHaveAttribute('href', /apps\/files\/\?fileid=424242/);
+		const apprLocked = page.locator('#kzc-appr .kzc-dev', { hasText: `Locked ${TAG}.pdf` });
+		await expect(apprLocked.locator('a[href*="fileid="]')).toHaveCount(0);
+
+		// adjacency: Approvals sits directly above Documents, both before Tasks
+		const cardIds = await page.locator('#kzc-body .kzc-list[id]').evaluateAll((els) => els.map((e) => e.id));
+		expect(cardIds.indexOf('kzc-appr')).toBeGreaterThanOrEqual(0);
+		expect(cardIds.indexOf('kzc-orgdocs')).toBe(cardIds.indexOf('kzc-appr') + 1);
+		expect(cardIds.indexOf('kzc-orgtasks')).toBe(cardIds.indexOf('kzc-orgdocs') + 1);
+
 		await page.unroute(`**/api/portal/orgs/${orgId}/documents`);
+		await page.unroute(`**/api/portal/orgs/${orgId}/approvals`);
 	});
 
 	test('staff: a failed list fetch shows an error note, never a fake "none yet"', async ({ page }) => {

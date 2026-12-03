@@ -224,6 +224,7 @@ OC.L10N.register(
 	"Files clients or upload-link visitors sent you — review, file or publish." : "Файлы от клиентов или посетителей по ссылке для загрузки — проверьте, разместите или опубликуйте.",
 	"Files clients or upload-link visitors sent you — review, file or share." : "Файлы от клиентов или посетителей по ссылке для загрузки — проверьте, разместите или поделитесь.",
 	"Files from portal uploads, upload links and e-mail intake show up here." : "Сюда попадают файлы из загрузок портала, ссылок для загрузки и приёма эл. почты.",
+	"Files in the client's Dokumente folder." : "Files in the client's Dokumente folder.",
 	"Files you filed or shared with the client show up here." : "Здесь отображаются файлы, которые вы отложили или передали клиенту.",
 	"Files you have looked at but not processed yet show up here." : "Здесь отображаются файлы, которые вы просмотрели, но ещё не обработали.",
 	"Files you send land in the office inbox right away." : "Отправленные вами файлы сразу попадают во входящие офиса.",
