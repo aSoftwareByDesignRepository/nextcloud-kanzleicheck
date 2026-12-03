@@ -137,9 +137,13 @@ let ORG_SEQ=0,PQ_SEQ=0,VIEW_SEQ=0;
    .kzc-dialog anatomy: __head (__title + __close) → __body → __actions. */
 function dlgShell(title,bodyHtml,okLabel){
   const dlg=document.createElement('dialog');dlg.className='kzc-dialog';
-  dlg.innerHTML='<form method="dialog" class="kzc-dialog__form"><div class="kzc-dialog__head"><h2 class="kzc-dialog__title"></h2><button type="button" class="kzc-dialog__close" value="" aria-label="'+esc(t('Close'))+'">'+icon('x')+'</button></div><div class="kzc-dialog__body">'+bodyHtml+'</div><div class="kzc-dialog__actions kzc-actions"><button value="" class="kzc-btn" formnovalidate>'+esc(t('Cancel'))+'</button><button value="ok" class="kzc-btn kzc-btn--primary"></button></div></form>';
+  dlg.innerHTML='<form method="dialog" class="kzc-dialog__form"><div class="kzc-dialog__head"><h2 class="kzc-dialog__title"></h2><button type="button" class="kzc-dialog__close" value="" aria-label="'+esc(t('Close'))+'">'+icon('x')+'</button></div><div class="kzc-dialog__body">'+bodyHtml+'</div><div class="kzc-dialog__actions kzc-actions"><button type="button" value="" class="kzc-btn kzc-dialog__cancel">'+esc(t('Cancel'))+'</button><button value="ok" class="kzc-btn kzc-btn--primary"></button></div></form>';
   dlg.querySelector('.kzc-dialog__title').textContent=title;
   dlg.querySelector('.kzc-btn--primary').textContent=okLabel;
+  // Cancel is a plain button, never a submitter — inside method="dialog" a
+  // submit-styled Cancel fires 'submit' and would be rerouted to Save by
+  // dialogs that intercept submission for Enter-to-save (fake saves).
+  dlg.querySelector('.kzc-dialog__cancel').addEventListener('click',()=>dlg.close(''));
   dlg.querySelector('.kzc-dialog__close').addEventListener('click',()=>dlg.close(''));
   dlg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dlg.close('');}});
   return dlg;
@@ -404,7 +408,7 @@ function markNav(active){
     if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   });
 }
-function chrome(active,title,lead,iconName){
+function chrome(active,title,lead,iconName,quiet){
   const pt=document.getElementById('kzc-page-title');if(pt)pt.textContent=title;
   const pi=document.querySelector('.kzc-page-header__icon');
   if(pi)pi.innerHTML=icon(iconName||PAGE_ICONS[active]||'layout-grid','kzc-page-header__icon-svg');
@@ -432,6 +436,10 @@ function chrome(active,title,lead,iconName){
     }
   }
   markNav(active);
+  // quiet refresh: hand back a DETACHED body — the old paint stays while the
+  // view rebuilds off-DOM, then commitBody() swaps atomically. No skeleton
+  // collapse, no scroll clamp, no header-action flicker (pa replaces anyway).
+  if(quiet)return h('<div id="kzc-body"></div>').firstElementChild;
   pa([]); // clear page-header actions — each view mounts its own
   el.innerHTML='<div id="kzc-live" role="status" aria-live="polite" class="kzc-status"></div><div id="kzc-body"><p class="kzc-muted" id="kzc-loading" role="status"></p></div>';
   const ld=document.getElementById('kzc-loading');ld.textContent=t('Loading…');
@@ -442,6 +450,17 @@ function chrome(active,title,lead,iconName){
   let cleared=false;
   body.appendChild=n=>{if(!cleared){cleared=true;ld.remove();}return orig(n);};
   return body;
+}
+/* Quiet-mode chrome() returns a DETACHED #kzc-body — the old paint stays in
+   place while the view rebuilds off-DOM, so the page never collapses to a
+   Loading skeleton (the collapse is what flickered and clamped the scroll).
+   Swap it in atomically at render end. seq guards the swap: a render that
+   was superseded mid-flight must never paint stale content over a newer view. */
+function commitBody(body,seq){
+  if(seq!==VIEW_SEQ)return;
+  const old=el.querySelector('#kzc-body');
+  if(old===body)return; // skeleton path — body is already live
+  if(old)el.replaceChild(body,old);else el.appendChild(body);
 }
 
 /* ── Overview ── */
@@ -575,11 +594,11 @@ async function pullConv(gen){
 /* ── Task board ── */
 let BOARD_MOVE_IN_FLIGHT=false; // one CAS move at a time — drop/select during a write is ignored
 let BOARD_DRAG=null;            // card element mid-drag (may outlive its column if the board re-renders)
-async function vBoard(){
+async function vBoard(quiet){
   const seq=++VIEW_SEQ;
   const r=await get('/api/portal/board');
   if(seq!==VIEW_SEQ)return; // superseded — never chrome() over a newer view
-  const body=chrome('board',t('Tasks'));
+  const body=chrome('board',t('Tasks'),null,null,quiet);
   pa([{label:t('New task'),icon:'plus',primary:true,onClick:async()=>{
     const orgs=(await get('/api/portal/orgs')).data.orgs;
     const f=await ask(t('New task'),null,t('Create'),[
@@ -591,9 +610,9 @@ async function vBoard(){
     ]);
     if(!f)return;
     const rr=await post('/api/portal/tasks',{orgId:+f.orgId,title:f.title,note:f.note||null,priority:f.priority,dueDate:f.dueDate||null});
-    rr.success?ok(t('Created.')):err(rr.message||t('Error'));if(rr.success)vBoard();
+    rr.success?ok(t('Created.')):err(rr.message||t('Error'));if(rr.success)vBoard(true);
   }}]);
-  if(!r.success){body.appendChild(emptyErr(t('Could not load the board.'),r.message||t('Please try again.')));return;}
+  if(!r.success){body.appendChild(emptyErr(t('Could not load the board.'),r.message||t('Please try again.')));commitBody(body,seq);return;}
   const cols=r.data.columns||{};
   const wrap=h('<div class="kzc-board"></div>').firstElementChild;
   Object.entries(cols).forEach(([key,col])=>{
@@ -607,6 +626,7 @@ async function vBoard(){
   });
   wireBoardDnd(wrap);
   body.appendChild(wrap);
+  commitBody(body,seq);
 }
 function taskCard(it,status,cols){
   const c=h('<div class="kzc-card2" data-task-id="" data-status="" data-revision=""><div class="kzc-card2__head"><span class="kzc-card2__statuswrap"></span><span class="kzc-card2__tools"><button type="button" class="kzc-card2__vis" data-kzc-visibility-toggle></button><button type="button" class="kzc-card2__drag" draggable="true"></button></span></div><button type="button" class="kzc-card2__title"></button><div class="kzc-muted kzc-card2__org"></div><div class="kzc-cardmeta"></div></div>').firstElementChild;
@@ -631,7 +651,7 @@ function taskCard(it,status,cols){
   vis.addEventListener('click',async()=>{
     vis.disabled=true;
     const r=await put('/api/portal/tasks/'+it.id,{portalVisibility:visOn?'none':'status',revision:+c.dataset.revision||0});
-    if(r.success)vBoard();else{vis.disabled=false;if(r.error==='CONFLICT')vBoard();else err(r.message||t('Error'));}
+    if(r.success)vBoard(true);else{vis.disabled=false;if(r.error==='CONFLICT')vBoard(true);else err(r.message||t('Error'));}
   });
   const meta=c.querySelector('.kzc-cardmeta');
   const pv={low:'neutral',normal:'info',high:'warning',urgent:'danger'}[it.priority]||'neutral';
@@ -658,8 +678,8 @@ async function boardMove(card,newStatus,focusEl){
   if(sel)sel.disabled=true;
   try{
     const r=await put('/api/portal/tasks/'+taskId+'/move',{status:newStatus,revision:+card.dataset.revision||0});
-    if(r.success){ok(t('Saved.'));await vBoard();}
-    else if(r.error==='CONFLICT'){warnT(t('Changed in the meantime — reloaded.'));await vBoard();}
+    if(r.success){ok(t('Saved.'));await vBoard(true);}
+    else if(r.error==='CONFLICT'){warnT(t('Changed in the meantime — reloaded.'));await vBoard(true);}
     else{err(r.message||t('Error'));if(sel)sel.value=prev;if(focusEl)focusEl.focus();}
     if(r.success||r.error==='CONFLICT')document.querySelector('[data-task-id="'+taskId+'"] [data-kzc-status-select]')?.focus();
   }finally{
@@ -687,7 +707,7 @@ async function openTaskDetail(taskId,afterSave){
   // Chrome's focus-restoration can move it between close() and back(), so a
   // capture taken at exit time would restore a wrong offset.
   const pageScroll=document.getElementById('app-content')?.scrollTop??0;
-  const back=typeof afterSave==='function'?afterSave:(top)=>refreshView(vBoard,top);
+  const back=typeof afterSave==='function'?afterSave:(top)=>refreshView(()=>vBoard(true),top);
   const r=await get('/api/portal/tasks/'+taskId);
   if(!r.success||!r.data||!r.data.task){
     if(r.error==='NOT_FOUND'){err(t('This task no longer exists.'));back(pageScroll);return;}
@@ -946,7 +966,7 @@ async function vOrgs(){
     });
   }
 }
-async function openOrg(id){
+async function openOrg(id,quiet){
   const seq=++VIEW_SEQ;
   // The summary must carry everything the dedicated views know about this
   // client — orgDetail alone only covers the admin half (members, links,
@@ -972,9 +992,9 @@ async function openOrg(id){
   // a failed fetch must never masquerade as an honest "none yet" state
   const failNote=(list)=>list.appendChild(h('<p class="kzc-muted">'+esc(t('Could not load this list.'))+'</p>'));
   // every mutation on this detail re-renders it — keep the reader's place
-  const refreshOrg=(keepTop)=>refreshView(()=>openOrg(id),keepTop);
+  const refreshOrg=(keepTop)=>refreshView(()=>openOrg(id,true),keepTop);
   if(!r.success){err(t('Not found.'));return;}
-  const o=r.data.org,body=chrome('orgs',t('Client')+': '+o.name);
+  const o=r.data.org,body=chrome('orgs',t('Client')+': '+o.name,null,null,quiet);
   // all client verbs live in the page-header action row — the wrapper card
   // they used to sit in duplicated the title and ate a full screen band
   const clientActions=[
@@ -1006,7 +1026,7 @@ async function openOrg(id){
       // failed share revokes leave live oc_share rows — surface, never silently
       const w=h('<p class="kzc-badge kzc-badge--warn kzc-warnbar" role="alert"></p>').firstElementChild;
       w.textContent=n('Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again.','Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again.',wn);
-      const pb=document.getElementById('kzc-body');if(pb)pb.prepend(w);
+      body.prepend(w);
     }else if(rr&&rr.success===false){err(rr.message||t('Error'));}
   }});
   pa(clientActions);
@@ -1028,7 +1048,7 @@ async function openOrg(id){
   const rq=card(t('Requests'),null);
   rq.body.appendChild(h('<div id="kzc-orgreqs" class="kzc-list"></div>'));
   body.appendChild(rq.card);
-  const rl=document.getElementById('kzc-orgreqs');
+  const rl=body.querySelector('#kzc-orgreqs');
   const reqs=(reqsR.data&&reqsR.data.requests)||[];
   if(!reqsR.success)failNote(rl);
   else if(!reqs.length)rl.appendChild(h('<p class="kzc-muted">'+esc(t('No requests yet.'))+'</p>'));
@@ -1055,7 +1075,7 @@ async function openOrg(id){
   },{sm:true,icon:'plus'}));
   body.appendChild(qc.card);
   // the client's sent forms — the list the dedicated view shows, scoped here
-  const fl=document.getElementById('kzc-orgforms');
+  const fl=body.querySelector('#kzc-orgforms');
   const tplNames={};((tplsR.data&&tplsR.data.templates)||[]).forEach(tp=>{tplNames[tp.id]=tp.name;});
   const orgForms=(formsR.data&&formsR.data.forms)||[];
   if(!formsR.success)failNote(fl);
@@ -1093,7 +1113,7 @@ async function openOrg(id){
     rr.success?ok(t('Sent.')):err(rr.message||t('Error'));if(rr.success)refreshOrg();
   },{sm:true,icon:'plus'}));
   body.appendChild(ac.card);
-  const ap=document.getElementById('kzc-appr');
+  const ap=body.querySelector('#kzc-appr');
   const ar=await get('/api/portal/orgs/'+id+'/approvals');
   if(seq!==VIEW_SEQ)return;
   if(!ar.success)failNote(ap);
@@ -1118,7 +1138,7 @@ async function openOrg(id){
   const tk=card(t('Tasks'),null);
   tk.body.appendChild(h('<div id="kzc-orgtasks" class="kzc-list"></div>'));
   body.appendChild(tk.card);
-  const tl=document.getElementById('kzc-orgtasks');
+  const tl=body.querySelector('#kzc-orgtasks');
   const cols=(boardR.data&&boardR.data.columns)||{};
   const tlist=[];
   Object.keys(cols).forEach(st=>(cols[st].cards||[]).forEach(cd=>tlist.push({st,cd,label:cols[st].label||st})));
@@ -1136,7 +1156,7 @@ async function openOrg(id){
   const dc=card(t('Documents'),null);
   dc.body.appendChild(h('<div id="kzc-orgdocs" class="kzc-list"></div>'));
   body.appendChild(dc.card);
-  const dl=document.getElementById('kzc-orgdocs');
+  const dl=body.querySelector('#kzc-orgdocs');
   const files=(docsR.data&&docsR.data.files)||[];
   const fb=n=>{n=+n||0;const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++;}return (i?n.toFixed(n<10?1:0):Math.round(n))+' '+u[i];};
   if(!docsR.success)failNote(dl);
@@ -1166,7 +1186,7 @@ async function openOrg(id){
     rr.success?ok(t('Added.')):err(rr.message||t('Error'));if(rr.success)refreshOrg();
   },{sm:true,icon:'plus'}));
   body.appendChild(mc.card);
-  const ml=document.getElementById('kzc-members');
+  const ml=body.querySelector('#kzc-members');
   (r.data.members||[]).forEach(m=>{
     const row=devRow((m.displayName||m.email)+(m.status!=='active'?' ('+m.status+')':''));
     if(ME_ADMIN&&m.status==='active'){
@@ -1195,7 +1215,7 @@ async function openOrg(id){
     dlg.showModal();
   },{sm:true}));
   body.appendChild(rc.card);
-  const resp=document.getElementById('kzc-resp');
+  const resp=body.querySelector('#kzc-resp');
   (r.data.contacts||[]).forEach(ct=>{
     resp.appendChild(devRow(ct.user_id||ct.userId));
   });
@@ -1204,7 +1224,7 @@ async function openOrg(id){
   const uc=card(t('Upload links'),t('Public upload addresses — for files from people without a portal account.'));
   uc.body.appendChild(h('<div id="kzc-ulinks" class="kzc-list"></div>'));
   body.appendChild(uc.card);
-  const ul=document.getElementById('kzc-ulinks');
+  const ul=body.querySelector('#kzc-ulinks');
   (r.data.ulinks||[]).forEach(l=>{
     const row=devRow(l.label+' · '+l.usedFiles+'/'+l.maxFiles+(l.revoked?' '+t('(revoked)'):''));
     if(!l.revoked)devAct(row,btn(t('Revoke'),async()=>{await del('/api/portal/ulinks/'+l.id);refreshOrg();},{sm:true}));
@@ -1246,6 +1266,7 @@ async function openOrg(id){
     else vc.body.appendChild(h('<div>'+inv.map(i=>'<div class="kzc-kvrow"><span>'+esc(i.ref||('#'+i.id))+(i.overdue?' ⚠':'')+'</span><b>'+esc(i.status)+'</b></div>').join('')+'</div>'));
     body.appendChild(vc.card);
   }
+  commitBody(body,seq);
 }
 
 /* ── Desktop-Sync (nc-user-binding §7) ──
@@ -1274,7 +1295,7 @@ async function syncSetupDialog(orgId,member){
   if(s.data.ncUid){
     // already bound (AC-3): show the bound account + inline unbind escape
     const u=await confirmDlg(t('Already linked'),t('This person is linked to Nextcloud account')+' "'+s.data.ncUid+'". '+t('Unlink now?'));
-    if(u){const rr=await api('/api/portal/identities/'+member.identityId+'/nc-bind',{method:'DELETE'});rr.success?ok(t('Unlinked.')):err(rr.message||t('Error'));refreshView(()=>openOrg(orgId));}
+    if(u){const rr=await api('/api/portal/identities/'+member.identityId+'/nc-bind',{method:'DELETE'});rr.success?ok(t('Unlinked.')):err(rr.message||t('Error'));refreshView(()=>openOrg(orgId,true));}
     return;
   }
   const dlg=dlgShell(t('Set up desktop sync'),
@@ -1328,7 +1349,7 @@ async function syncSetupDialog(orgId,member){
     const msg={ok:t('Desktop sync enabled.'),SYNC_UID_UNKNOWN:t('Account not found.'),SYNC_UID_IS_STAFF:t('Staff accounts cannot be linked'),SYNC_UID_DISABLED:t('Activate the account in user administration first.'),SYNC_ALREADY_BOUND:t('Already linked — unlink first.'),SYNC_NOT_BOUND:t('Link the account first.'),SYNC_ORG_OFFBOARDED:t('Client is offboarded.'),SYNC_DOOR_OPEN:t('Desktop sync requires a restricted access door.'),NO_SHARE_PERM:t('Check share permission on the documents folder.'),NO_DOCS_ROOT:t('Documents root is not configured.'),aborted:t('Cancelled.')}[out]||t('Error');
     out==='ok'?ok(msg):out==='aborted'?status(msg):err(msg);
     dlg.remove();
-    refreshView(()=>openOrg(orgId));
+    refreshView(()=>openOrg(orgId,true));
   });
   dlg.showModal();
 }
@@ -1354,12 +1375,12 @@ function renderSyncSection(orgId,body,data){
       wrap.appendChild(syncChip(b.state));
       if(m.ncUidMismatch){const w=h('<span class="kzc-badge kzc-chip kzc-badge--warn"></span>').firstElementChild;w.textContent=t('e-mail differs');wrap.appendChild(w);}
       if(ME_ADMIN&&['broken_share','broken_perms'].includes(b.state)){
-        const rp=btn(t('Repair'),async()=>{const rr=await post('/api/portal/sync/'+b.bindingId+'/repair',{});rr.success?ok(t('Repaired.')):err(rr.message||t('Error'));refreshView(()=>openOrg(orgId));},{variant:'primary',sm:true});wrap.appendChild(rp);
+        const rp=btn(t('Repair'),async()=>{const rr=await post('/api/portal/sync/'+b.bindingId+'/repair',{});rr.success?ok(t('Repaired.')):err(rr.message||t('Error'));refreshView(()=>openOrg(orgId,true));},{variant:'primary',sm:true});wrap.appendChild(rp);
       }
       if(ME_ADMIN){
         const tog=btn(t('Off'),async()=>{
           if(!(await confirmDlg(t('Turn off sync'),t('The client loses folder access via their Nextcloud account. Continue?'))))return;
-          const rr=await api('/api/portal/sync/'+b.bindingId,{method:'DELETE'});rr.success?ok(t('Sync off.')):err(rr.message||t('Error'));refreshView(()=>openOrg(orgId));
+          const rr=await api('/api/portal/sync/'+b.bindingId,{method:'DELETE'});rr.success?ok(t('Sync off.')):err(rr.message||t('Error'));refreshView(()=>openOrg(orgId,true));
         },{sm:true});wrap.appendChild(tog);
       }
     }else if(ME_ADMIN){

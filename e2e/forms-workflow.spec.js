@@ -513,6 +513,22 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(page.locator('.kzc-orginfo')).toBeVisible(); // still the org detail, not the board
 		expect(Math.abs(await sc() - scrollBefore), 'scroll offset drifted on task save').toBeLessThanOrEqual(2);
 
+		// Cancel must not save or re-render: Abbrechen closes the dialog
+		// without firing the task PUT, without a 'Saved.' toast, and leaves
+		// the painted #kzc-body node untouched (no skeleton collapse/flicker).
+		const taskPuts = [];
+		page.on('request', (rq) => { if (rq.method() === 'PUT' && /\/api\/portal\/tasks\//.test(rq.url())) taskPuts.push(rq.url()); });
+		await taskRow.getByRole('button', { name: /^(Details)$/ }).click();
+		await expect(dlg).toBeVisible();
+		await page.evaluate(() => { window.__cancelProbe = document.getElementById('kzc-body'); });
+		await dlg.getByRole('button', { name: /^(Cancel|Abbrechen)$/ }).click();
+		await expect(dlg).toBeHidden({ timeout: 10000 });
+		await page.waitForTimeout(800);
+		expect(taskPuts, 'cancel fired a task PUT').toEqual([]);
+		await expect(page.locator('#kzc-toasts .kzc-toast', { hasText: /Saved|Gespeichert/ })).toHaveCount(0);
+		expect(await page.evaluate(() => document.getElementById('kzc-body') === window.__cancelProbe),
+			'cancel re-rendered the page').toBe(true);
+
 		// Section order: the client's deliverables lead, admin plumbing trails
 		// (Requests before Contacts — checked by title position).
 		const titles = await page.locator('#kzc-body .kzc-card__title').allTextContents();
