@@ -411,8 +411,9 @@ async function viewMore(){
   el.innerHTML='<h1>'+esc(t('More'))+'</h1><div id="kzc-live" role="status" aria-live="polite" class="kzc-status"></div>';
   if(ir.success&&ir.data&&ir.data.address){
     const ic=card('mail',t('Send documents by e-mail'),t('Attachments to this address land in your inbox for review:'));
-    const code=h('<code class="kzc-mono"></code>').firstElementChild;
+    const code=h('<a class="kzc-mono kzc-link"></a>').firstElementChild;
     code.textContent=ir.data.address;
+    code.href='mailto:'+ir.data.address;
     ic.body.appendChild(code);
     el.appendChild(ic.card);
   }

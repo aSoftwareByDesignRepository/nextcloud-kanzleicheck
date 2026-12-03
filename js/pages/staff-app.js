@@ -1323,15 +1323,28 @@ async function openOrg(id,quiet){
   const ub=btn(t('Upload link'),()=>createUlink(null),{icon:'plus',sm:true});
   uc.actions.appendChild(ub);
   // intake address (US-P24)
+  const ik=(r.data.intake)||{};
   const ic=card(t('E-mail intake'),t('The client mails files to a generated address — they land in Uploads.'));
-  const inRow=h('<div class="kzc-kvrow"><span>'+esc(t('Address'))+'</span><b id="kzc-ina"></b></div>').firstElementChild;
-  inRow.querySelector('#kzc-ina').textContent=(r.data.intake&&r.data.intake.address)||t('disabled');
-  ic.body.appendChild(inRow);
-  ic.actions.appendChild(btn(r.data.intake&&r.data.intake.address?t('Disable'):t('Enable'),async()=>{
-    const rr=await put('/api/portal/orgs/'+id+'/intake',{enabled:!(r.data.intake&&r.data.intake.address)});
+  const stRow=h('<div class="kzc-kvrow"><span>'+esc(t('Status'))+'</span><b></b></div>').firstElementChild;
+  stRow.querySelector('b').innerHTML=ik.address?badge('success',t('active')):(ik.enabled?badge('warn',t('Waiting for setup')):badge('neutral',t('disabled')));
+  ic.body.appendChild(stRow);
+  if(ik.address){
+    const inRow=h('<div class="kzc-kvrow"><span>'+esc(t('Address'))+'</span><b><code class="kzc-mono"></code></b></div>').firstElementChild;
+    inRow.querySelector('code').textContent=ik.address;
+    const cp=btn(t('Copy'),async()=>{try{await navigator.clipboard.writeText(ik.address);ok(t('Copied.'));}catch(e){}},{sm:true});
+    const bEl=inRow.querySelector('b');
+    bEl.appendChild(document.createTextNode(' '));
+    bEl.appendChild(cp);
+    ic.body.appendChild(inRow);
+  }else if(ik.enabled&&!ik.configured){
+    ic.body.appendChild(h('<p class="kzc-badge kzc-badge--warn kzc-warnbar" role="alert">'+esc(t('Set the intake local part and domain under Settings → E-mail to activate the address.'))+' <a class="kzc-link" href="'+esc(base+'/settings/mail')+'">'+esc(t('Open e-mail settings'))+'</a></p>'));
+  }
+  ic.actions.appendChild(btn(ik.enabled?t('Disable'):t('Enable'),async()=>{
+    if(ik.enabled&&!(await confirmDlg(t('Disable'),t('Incoming mail to this address is dropped silently. Continue?'))))return;
+    const rr=await put('/api/portal/orgs/'+id+'/intake',{enabled:!ik.enabled});
     if(rr.success)refreshOrg();else err(rr.message||t('Error'));
   },{sm:true}));
-  ic.actions.appendChild(btn(t('Rotate address'),async()=>{
+  if(ik.address)ic.actions.appendChild(btn(t('Rotate address'),async()=>{
     if(!(await confirmDlg(t('Rotate'),t('The old address stops working immediately. Continue?'))))return;
     await post('/api/portal/orgs/'+id+'/intake/rotate');refreshOrg();
   },{sm:true}));
@@ -1508,7 +1521,7 @@ async function vUploads(){
     const rowsHtml=ups.map((u,i)=>{
       const fileCell='<td data-cell="'+esc(t('File'))+'"><a class="kzc-upfile" href="'+esc(base+'/api/portal/uploads/'+u.id+'/file')+'">'+esc(u.fileName)+'</a></td>';
       const common='<td data-cell="'+esc(t('Client'))+'">'+esc(u.orgName)+'</td><td data-cell="'+esc(t('From'))+'">'+esc(u.uploader+' · '+u.source)+'</td><td data-cell="'+esc(t('Received'))+'">'+esc(new Date(u.createdAt).toLocaleString())+'</td>';
-      const dup=u.duplicate?badge('warning',t('DUPLICATE')):'';
+      const dup=u.duplicate?badge('warn',t('DUPLICATE')):'';
       if(isDone)return '<tr data-i="'+i+'">'+fileCell+common+'<td data-cell="'+esc(t('Processed'))+'">'+stateCell(u)+dup+reviewedCell(u)+'</td></tr>';
       return '<tr data-i="'+i+'">'+fileCell+common+'<td data-cell="'+esc(t('State'))+'">'+stateCell(u)+dup+(u.state==='eingesehen'?reviewedCell(u):'')+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions" data-i="'+i+'"></div></td></tr>';
     }).join('');
@@ -1595,7 +1608,7 @@ async function vSettings(section){
   }else if(sec==='mail'){
     const inb=(s.inbound)||{};
     const mc=card(t('Inbound e-mail'),t('Poll an IMAP mailbox — client attachments land in Uploads.'));
-    const mail=h('<div>'+checkField('m-en',t('Poll an IMAP mailbox for client e-mail'))+field('m-host',t('IMAP host'),'text',inb.host)+field('m-port',t('Port'),'number',inb.port)+field('m-user',t('IMAP user'),'text',inb.user)+field('m-pass',t('IMAP password (leave empty to keep)'),'password','')+field('m-local',t('Intake address local part'),'text',inb.local)+field('m-domain',t('Intake domain'),'text',inb.domain)+'<div class="kzc-actions"></div></div>').firstElementChild;
+    const mail=h('<div>'+checkField('m-en',t('Poll an IMAP mailbox for client e-mail'))+field('m-host',t('IMAP host'),'text',inb.host)+field('m-port',t('Port'),'number',inb.port)+field('m-user',t('IMAP user'),'text',inb.user)+field('m-pass',t('IMAP password (leave empty to keep)'),'password','')+field('m-local',t('Intake address local part'),'text',inb.local)+field('m-domain',t('Intake domain'),'text',inb.domain,t('Both are required — client addresses look like localpart+in-…@domain.'))+'<div class="kzc-actions"></div></div>').firstElementChild;
     mail.querySelector('#m-en').checked=!!inb.enabled;
     saveBtn(mail,()=>({inbound:{enabled:mail.querySelector('#m-en').checked,host:mail.querySelector('#m-host').value,port:+mail.querySelector('#m-port').value,user:mail.querySelector('#m-user').value,pass:mail.querySelector('#m-pass').value,local:mail.querySelector('#m-local').value,domain:mail.querySelector('#m-domain').value}}));
     mc.body.appendChild(mail);
@@ -1625,7 +1638,7 @@ async function vSettings(section){
         const list=h('<div class="kzc-list"></div>').firstElementChild;
         if(!sr.data.seats.length){sc.body.appendChild(empty('users',t('No seats assigned.'),t('Assign a seat so staff can use the companion app.')));}
         sr.data.seats.forEach(srow=>{
-          const row=h('<div class="kzc-card2"><div class="kzc-card2__head"><b class="kzc-card2__title"></b>'+(srow.withinLimit?badge('success',t('active')):badge('warning',t('over limit')))+'</div><div class="kzc-muted"></div><div class="kzc-actions"></div></div>').firstElementChild;
+          const row=h('<div class="kzc-card2"><div class="kzc-card2__head"><b class="kzc-card2__title"></b>'+(srow.withinLimit?badge('success',t('active')):badge('warn',t('over limit')))+'</div><div class="kzc-muted"></div><div class="kzc-actions"></div></div>').firstElementChild;
           row.querySelector('.kzc-card2__title').textContent=srow.displayName+' ('+srow.uid+')';
           row.querySelector('.kzc-muted').textContent=(srow.assignedAt?t('Assigned:')+' '+new Date(srow.assignedAt).toLocaleDateString():'')+(srow.assignedBy?' · '+srow.assignedBy:'');
           row.querySelector('.kzc-actions').appendChild(btn(t('Remove'),async()=>{

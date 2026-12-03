@@ -565,7 +565,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		return $this->ok(['org' => [
 			'id' => $id, 'name' => $o->getName(), 'ref' => $o->getRef(), 'kind' => $o->getKind(),
 			'state' => $o->getState(), 'appOn' => (bool)$o->getAppOn(), 'bookUrl' => $o->getBookUrl(),
-		], 'members' => $members, 'intake' => ['enabled' => true, 'address' => $this->intake->addressFor($id)],
+		], 'members' => $members, 'intake' => ['enabled' => $this->intake->isEnabled($id), 'address' => $this->intake->addressFor($id), 'configured' => $this->intake->configured()],
 		'ulinks' => array_values(array_filter(array_map(fn($l) => (int)$l->getOrgId() === $id ? ['id' => (int)$l->getId(), 'label' => $l->getLabel(), 'expiresAt' => $l->getExpiresAt()->format('c'), 'createdAt' => $l->getCreatedAt()->format('c'), 'usedFiles' => (int)$l->getUsedFiles(), 'maxFiles' => (int)$l->getMaxFiles(), 'maxBytes' => (int)$l->getMaxBytes(), 'showOrg' => (bool)$l->getShowOrg(), 'revoked' => $l->getRevokedAt() !== null] : null, $this->ulinkMapper->findAllOrdered('id', 'DESC')))),
 		'invoices' => $o->getPcCustId() !== null ? $this->integrations->invoicesForOrg((int)$o->getPcCustId()) : [],
 		'invoiceAvailable' => $this->integrations->invoiceAvailable() && $o->getPcCustId() !== null,
@@ -1018,7 +1018,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	{
 		$this->org($orgId);
 		$this->intake->setEnabled($this->staffUid, $orgId, $this->boolParam('enabled'));
-		return $this->ok(['address' => $this->intake->addressFor($orgId)]);
+		return $this->ok(['enabled' => $this->intake->isEnabled($orgId), 'address' => $this->intake->addressFor($orgId), 'configured' => $this->intake->configured()]);
 	}
 
 	#[NoAdminRequired] #[NoCSRFRequired]
@@ -1026,7 +1026,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	{
 		$this->org($orgId);
 		$this->intake->rotate($this->staffUid, $orgId);
-		return $this->ok(['address' => $this->intake->addressFor($orgId)]);
+		return $this->ok(['enabled' => $this->intake->isEnabled($orgId), 'address' => $this->intake->addressFor($orgId), 'configured' => $this->intake->configured()]);
 	}
 
 	// ── request templates ────────────────────────────────────────────

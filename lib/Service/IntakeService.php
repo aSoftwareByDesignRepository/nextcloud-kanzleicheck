@@ -82,8 +82,15 @@ class IntakeService
 	public function rotate(string $actor, int $orgId): void
 	{
 		// new nonce → new address token; the old address is dead from now on
-		$this->intake->upsert($orgId, true, $this->freshNonce());
+		$row = $this->intake->find($orgId);
+		$this->intake->upsert($orgId, $row !== null && (int)$row['enabled'] === 1, $this->freshNonce());
 		$this->audit->log($actor, 'intake.rotate', 'org', $orgId);
+	}
+
+	/** Instance intake addressing is usable only with both parts configured. */
+	public function configured(): bool
+	{
+		return $this->settings->get('inbound_local') !== '' && $this->settings->get('inbound_domain') !== '';
 	}
 
 	public function isEnabled(int $orgId): bool

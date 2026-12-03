@@ -89,6 +89,7 @@ DELETE FROM oc_kzc_req WHERE org_id=${orgId};
 DELETE FROM oc_kzc_approval WHERE org_id=${orgId};
 DELETE FROM oc_kzc_task WHERE org_id=${orgId};
 DELETE FROM oc_kzc_ulink WHERE org_id=${orgId};
+DELETE FROM oc_kzc_intake WHERE org_id=${orgId};
 DELETE FROM oc_kzc_form_ans WHERE form_id IN (SELECT id FROM oc_kzc_form WHERE org_id=${orgId});
 DELETE FROM oc_kzc_form WHERE org_id=${orgId};
 DELETE FROM oc_kzc_notify WHERE org_id=${orgId};
@@ -616,6 +617,46 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(sdlg.locator('input[name="maxFiles"]')).toHaveValue('20');
 		await expect(sdlg.locator('input[name="showOrg"]')).toBeChecked();
 		await sdlg.press('Escape');
+
+		// E-mail intake: Enable without instance config must NOT look dead —
+		// the card shows "waiting for setup" + a pointer to Settings → E-mail.
+		const putInbound = (local, domain) => page.evaluate(async (cfg) => {
+			const r = await fetch(OC.generateUrl('/apps/kanzleicheck/api/portal/settings'), { method: 'PUT', headers: { 'requesttoken': OC.requestToken, 'OCS-APIREQUEST': 'true', 'Content-Type': 'application/json' }, body: JSON.stringify({ inbound: cfg }) });
+			if (!r.ok) throw new Error('settings save failed: ' + r.status);
+		}, { local, domain });
+		await putInbound('', ''); // deterministic: instance starts unconfigured
+		await page.goto(`${APP}/?view=orgs`, { waitUntil: 'domcontentloaded' });
+		await page.locator('.kzc-row', { hasText: ORG_NAME }).first().click();
+		const icard = page.locator('.kzc-card', { hasText: /E-mail intake|E-Mail-Eingang/ });
+		await expect(icard.locator('.kzc-badge--neutral')).toContainText(/disabled|deaktiviert/i, { timeout: 15000 });
+		await icard.getByRole('button', { name: /^(Enable|Aktivieren)$/ }).click();
+		await expect(icard.locator('.kzc-kvrow .kzc-badge--warn')).toContainText(/Waiting for setup|Wartet auf/i, { timeout: 15000 });
+		await expect(icard.locator('.kzc-warnbar')).toContainText(/Settings|Einstellungen/);
+		await expect(icard.getByRole('button', { name: /^(Rotate|Rotieren)/ })).toHaveCount(0); // rotate needs an address
+		await icard.getByRole('button', { name: /^(Disable|Deaktivieren)$/ }).click();
+		const ddlg = page.locator('dialog[open]');
+		await expect(ddlg).toContainText(/dropped silently|verworfen/i);
+		await ddlg.getByRole('button', { name: /^(Confirm|Bestätigen)$/ }).click();
+		await expect(icard.locator('.kzc-badge--neutral')).toContainText(/disabled|deaktiviert/i, { timeout: 15000 });
+
+		// With intake addressing configured the same Enable produces a real
+		// copyable address; rotate regenerates it; disable returns to neutral.
+		await putInbound('intake', 'e2e.invalid');
+		await icard.getByRole('button', { name: /^(Enable|Aktivieren)$/ }).click();
+		const addrEl = icard.locator('code.kzc-mono');
+		await expect(addrEl).toBeVisible({ timeout: 15000 });
+		await expect(addrEl).toContainText(/^intake\+in-\d+-.+@e2e\.invalid$/);
+		await expect(icard.getByRole('button', { name: /^(Copy|Kopieren)$/ })).toBeVisible();
+		await expect(icard.locator('.kzc-badge--success')).toContainText(/active|aktiv/i);
+		const addr1 = await addrEl.textContent();
+		await icard.getByRole('button', { name: /^(Rotate|Rotieren)/ }).click();
+		await page.locator('dialog[open]').getByRole('button', { name: /^(Confirm|Bestätigen)$/ }).click();
+		await expect(addrEl).not.toHaveText(addr1, { timeout: 15000 });
+		await icard.getByRole('button', { name: /^(Disable|Deaktivieren)$/ }).click();
+		await page.locator('dialog[open]').getByRole('button', { name: /^(Confirm|Bestätigen)$/ }).click();
+		await expect(icard.locator('.kzc-badge--neutral')).toContainText(/disabled|deaktiviert/i, { timeout: 15000 });
+		await expect(addrEl).toHaveCount(0);
+		await putInbound('', ''); // leave the instance unconfigured for other runs
 
 		// Deep link: a request row's chevron lands on the client-filtered
 		// requests view — scrolled to and highlighting *that* request's band
