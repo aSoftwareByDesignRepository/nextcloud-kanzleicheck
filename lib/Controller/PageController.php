@@ -6,6 +6,7 @@ namespace OCA\KanzleiCheck\Controller;
 
 use OCA\KanzleiCheck\AppInfo\Application;
 use OCA\KanzleiCheck\ConfigTransfer\TransferReceiptStore;
+use OCA\KanzleiCheck\Settings\SettingsSectionCatalog;
 use OCA\KanzleiCheck\Support\AssetRegistrar;
 use OCA\KanzleiCheck\Support\SupportUsLinks;
 use OCP\AppFramework\Controller;
@@ -42,19 +43,9 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 		'people' => 'users',
 	];
 
-	/** Settings sections — one URL per topic (/settings/{section}).
-	 * 'transfer' and 'about' are server-rendered; the rest mount the SPA. */
-	private const SETTINGS_SECTIONS = [
-		'access' => 'lock',
-		'general' => 'settings',
-		'documents' => 'file-text',
-		'mail' => 'inbox',
-		'license' => 'file-check',
-		'diagnostics' => 'activity',
-		'transfer' => 'download',
-		'about' => 'info',
-	];
-	private const SETTINGS_DEFAULT = 'general';
+	/** Live settings pages. Catalog: SettingsSectionCatalog.
+	 * 'transfer' and 'about' are server-rendered; the rest mount the SPA.
+	 * documents and diagnostics are retired URLs that redirect to general. */
 
 	public function setStaffContext(string $uid, bool $isAppAdmin): void
 	{
@@ -90,10 +81,16 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 	#[NoCSRFRequired]
 	public function settings(string $section = ''): TemplateResponse|RedirectResponse
 	{
-		if ($section === '' || !isset(self::SETTINGS_SECTIONS[$section])) {
-			return new RedirectResponse(
-				$this->urlGenerator->linkToRoute('kanzleicheck.page.settings', ['section' => self::SETTINGS_DEFAULT])
-			);
+		$generalUrl = $this->urlGenerator->linkToRoute(
+			'kanzleicheck.page.settings',
+			['section' => SettingsSectionCatalog::DEFAULT_SECTION]
+		);
+		$retired = SettingsSectionCatalog::retiredLocation($generalUrl, $section);
+		if ($retired !== null) {
+			return new RedirectResponse($retired);
+		}
+		if ($section === '' || !SettingsSectionCatalog::isLive($section)) {
+			return new RedirectResponse($generalUrl);
 		}
 		$isAdmin = $this->staffIsAdmin;
 		if ($section === 'transfer' && $isAdmin) {
@@ -109,6 +106,7 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 				'params' => [
 					'isSystemAdmin' => $uid !== '' && $this->groupManager->isAdmin($uid),
 					'transferLastReceipt' => $this->transferReceipts->lastReceipt(),
+					'pageHelp' => $this->l->t('Download all settings, catalogues and business data as one encrypted file — then import it on your production instance.'),
 				],
 			]);
 		}
@@ -118,6 +116,7 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 				'settingsSection' => $section,
 				'pageScript' => '',
 				'params' => [
+					'pageHelp' => $this->l->t('The people who made this app possible.'),
 					'supportUsLinks' => new SupportUsLinks(
 						'KanzleiCheck',
 						true,
@@ -128,7 +127,7 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 		}
 		// SPA-rendered settings sections — the SPA boots into this section and
 		// shows its no-access card for non-admins (requireAdmin stays on the API).
-		return $this->page('settings', $this->sectionLabel($section), self::SETTINGS_SECTIONS[$section], [
+		return $this->page('settings', $this->sectionLabel($section), SettingsSectionCatalog::SECTIONS[$section], [
 			'settingsSection' => $section,
 			'spaView' => 'settings',
 		]);
@@ -171,7 +170,7 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 	{
 		return match ($section) {
 			'access' => $this->l->t('Access'),
-			'general' => $this->l->t('Appearance & preset'),
+			'general' => $this->l->t('General'),
 			'documents' => $this->l->t('Documents'),
 			'mail' => $this->l->t('Inbound e-mail'),
 			'license' => $this->l->t('License'),
@@ -236,7 +235,7 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 		$settingsNav = [];
 		$settingsSectionLabels = [];
 		$settingsSectionUrls = [];
-		foreach (self::SETTINGS_SECTIONS as $sec => $secIcon) {
+		foreach (SettingsSectionCatalog::SECTIONS as $sec => $secIcon) {
 			if (!$this->staffIsAdmin && $sec !== 'about') {
 				continue;
 			}

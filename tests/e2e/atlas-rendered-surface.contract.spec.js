@@ -45,7 +45,7 @@ test.describe('Rendered-surface contract', () => {
 		await page.locator('#app-navigation .kzc-nav__link').first().waitFor({ state: 'visible', timeout: 20000 });
 		await page.locator('#kzc-staff-view #kzc-body').waitFor({ state: 'visible', timeout: 20000 });
 		await page.goto(`${APP}/settings/general`, { waitUntil: 'domcontentloaded' });
-		await page.locator('#kzc-body .kzc-card').first().waitFor({ state: 'visible', timeout: 15000 });
+		await page.locator('#kzc-settings-appearance').waitFor({ state: 'visible', timeout: 15000 });
 		await assertAtlasRenderedSurface(page, {
 			content: '#kzc-staff-view',
 			navExclude: '.kzc-nav, nav, #app-navigation',

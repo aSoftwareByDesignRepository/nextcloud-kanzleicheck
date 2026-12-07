@@ -144,7 +144,7 @@
     },
     {
       "id": "staff-settings-documents",
-      "path": "/settings/documents",
+      "path": "/settings/general#kzc-settings-documents",
       "staff": true,
       "states": [
         "current"
@@ -171,7 +171,7 @@
     },
     {
       "id": "staff-settings-diagnostics",
-      "path": "/settings/diagnostics",
+      "path": "/settings/general#kzc-settings-diagnostics",
       "staff": true,
       "states": [
         "current"
