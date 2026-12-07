@@ -214,6 +214,7 @@
 		"Entries per page": "Poster per sida",
 		"Erase": "Radera",
 		"Erase person": "Radera person",
+		"Erased": "Raderade",
 		"Error": "Fel",
 		"Export": "Exportera",
 		"Export CSV": "Exportera CSV",
@@ -383,6 +384,7 @@
 		"No tasks yet.": "Inga uppgifter ännu.",
 		"No templates.": "Inga mallar.",
 		"Nobody assigned yet.": "Ingen tilldelad ännu.",
+		"Nobody has been erased.": "Ingen har raderats.",
 		"None sent yet.": "Inget skickat ännu.",
 		"Normal": "Normal",
 		"Not found": "Hittades inte",
@@ -610,6 +612,7 @@
 		"The people who made this app possible.": "Människorna som gjorde den här appen möjlig.",
 		"The preview expired — pick the file and enter the passphrase again.": "Förhandsvisningen har gått ut — välj filen och ange lösenfrasen igen.",
 		"There is nothing here (any more).": "Det finns (inte längre) något här.",
+		"They stay here as a record, without their personal data.": "De stannar här som en post, utan personuppgifter.",
 		"This account is already linked to another person. Link anyway?": "Det här kontot är redan kopplat till en annan person. Koppla ändå?",
 		"This account is not linked to a portal. If you expected access, contact the organisation that invited you — they can resend your sign-in link.": "Det här kontot är inte kopplat till någon portal. Om du förväntade dig åtkomst, kontakta organisationen som bjöd in dig — de kan skicka din inloggningslänk igen.",
 		"This file is older than the last import on this instance.": "Den här filen är äldre än den senaste importen på den här instansen.",
@@ -795,7 +798,7 @@
 		"until": "till",
 		"void": "ogiltig",
 		"waiting on client": "väntar på klient",
-		"withdrawn": "tillbakadraget",
-		"will be skipped": "hoppas över"
+		"will be skipped": "hoppas över",
+		"withdrawn": "tillbakadraget"
 	}
 }

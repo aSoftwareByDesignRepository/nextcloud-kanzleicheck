@@ -215,6 +215,7 @@ OC.L10N.register(
 	"Entries per page" : "Items per pagina",
 	"Erase" : "Wissen",
 	"Erase person" : "Persoon wissen",
+	"Erased" : "Gewist",
 	"Error" : "Fout",
 	"Export" : "Exporteren",
 	"Export CSV" : "CSV exporteren",
@@ -384,6 +385,7 @@ OC.L10N.register(
 	"No tasks yet." : "Nog geen taken.",
 	"No templates." : "Geen sjablonen.",
 	"Nobody assigned yet." : "Nog niemand toegewezen.",
+	"Nobody has been erased." : "Er is nog niemand gewist.",
 	"None sent yet." : "Nog niets verzonden.",
 	"Normal" : "Normaal",
 	"Not found" : "Niet gevonden",
@@ -611,6 +613,7 @@ OC.L10N.register(
 	"The people who made this app possible." : "De mensen die deze app mogelijk maakten.",
 	"The preview expired — pick the file and enter the passphrase again." : "Het voorbeeld is verlopen — kies het bestand en voer de wachtwoordzin opnieuw in.",
 	"There is nothing here (any more)." : "Hier is (meer) niets.",
+	"They stay here as a record, without their personal data." : "Ze blijven hier als aantekening, zonder persoonsgegevens.",
 	"This account is already linked to another person. Link anyway?" : "Dit account is al aan een andere persoon gekoppeld. Toch koppelen?",
 	"This account is not linked to a portal. If you expected access, contact the organisation that invited you — they can resend your sign-in link." : "Dit account is niet gekoppeld aan een portaal. Verwachtte u toegang, neem dan contact op met de organisatie die u heeft uitgenodigd — zij kunnen uw aanmeldlink opnieuw versturen.",
 	"This file is older than the last import on this instance." : "Dit bestand is ouder dan de laatste import op deze instantie.",
@@ -760,7 +763,7 @@ OC.L10N.register(
 	"until" : "tot",
 	"void" : "ongeldig",
 	"waiting on client" : "wacht op cliënt",
-	"withdrawn" : "ingetrokken",
-	"will be skipped" : "wordt overgeslagen"
+	"will be skipped" : "wordt overgeslagen",
+	"withdrawn" : "ingetrokken"
 	}
 );

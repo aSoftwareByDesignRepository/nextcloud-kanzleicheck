@@ -215,6 +215,7 @@
 		"Entries per page": "",
 		"Erase": "刪除",
 		"Erase person": "刪除人員",
+		"Erased": "已清除",
 		"Error": "錯誤",
 		"Export": "匯出",
 		"Export CSV": " CSV",
@@ -384,6 +385,7 @@
 		"No tasks yet.": "暫無任務。",
 		"No templates.": "暫無模板。",
 		"Nobody assigned yet.": "尚未分配任何人。",
+		"Nobody has been erased.": "尚未有人被清除。",
 		"None sent yet.": "尚未傳送。",
 		"Normal": "普通",
 		"Not found": "未找到",
@@ -611,6 +613,7 @@
 		"The people who made this app possible.": "讓這款應用成為可能的人們。",
 		"The preview expired — pick the file and enter the passphrase again.": "預覽已過期——請重新選擇檔案並輸入密碼。",
 		"There is nothing here (any more).": "這裡（已）沒有任何內容。",
+		"They stay here as a record, without their personal data.": "他們會作為紀錄留在這裡，不含個人資料。",
 		"This account is already linked to another person. Link anyway?": "此帳號已關聯到另一個人。仍要關聯？",
 		"This account is not linked to a portal. If you expected access, contact the organisation that invited you — they can resend your sign-in link.": "此帳號未關聯到門戶。如果您本應擁有存取權限，請聯絡邀請您的組織——他們可以重新發送登入連結。",
 		"This file is older than the last import on this instance.": "此檔案早於此執行個體上的上次匯入。",
@@ -785,7 +788,7 @@
 		"until": "至",
 		"void": "已作廢",
 		"waiting on client": "等待客戶",
-		"withdrawn": "已撤回",
-		"will be skipped": "將被跳過"
+		"will be skipped": "將被跳過",
+		"withdrawn": "已撤回"
 	}
 }

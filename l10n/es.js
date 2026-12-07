@@ -215,6 +215,7 @@ OC.L10N.register(
 	"Entries per page" : "Entradas por página",
 	"Erase" : "Borrar",
 	"Erase person" : "Borrar persona",
+	"Erased" : "Borradas",
 	"Error" : "Error",
 	"Export" : "Exportar",
 	"Export CSV" : "Exportar CSV",
@@ -384,6 +385,7 @@ OC.L10N.register(
 	"No tasks yet." : "Sin tareas aún.",
 	"No templates." : "Sin plantillas.",
 	"Nobody assigned yet." : "Nadie asignado aún.",
+	"Nobody has been erased." : "Nadie ha sido borrado.",
 	"None sent yet." : "Nada enviado aún.",
 	"Normal" : "Normal",
 	"Not found" : "No encontrado",
@@ -611,6 +613,7 @@ OC.L10N.register(
 	"The people who made this app possible." : "Las personas que hicieron posible esta aplicación.",
 	"The preview expired — pick the file and enter the passphrase again." : "La vista previa caducó — elija el archivo e introduzca la frase de contraseña de nuevo.",
 	"There is nothing here (any more)." : "Aquí no hay nada (ya).",
+	"They stay here as a record, without their personal data." : "Siguen aquí como registro, sin datos personales.",
 	"This account is already linked to another person. Link anyway?" : "Esta cuenta ya está vinculada a otra persona. ¿Vincular de todos modos?",
 	"This account is not linked to a portal. If you expected access, contact the organisation that invited you — they can resend your sign-in link." : "Esta cuenta no está vinculada a ningún portal. Si esperaba acceso, contacte con la organización que le invitó — pueden reenviarle su enlace de acceso.",
 	"This file is older than the last import on this instance." : "Este archivo es más antiguo que la última importación en esta instancia.",
@@ -760,7 +763,7 @@ OC.L10N.register(
 	"until" : "hasta",
 	"void" : "anulado",
 	"waiting on client" : "esperando al cliente",
-	"withdrawn" : "retirado",
-	"will be skipped" : "se omitirá"
+	"will be skipped" : "se omitirá",
+	"withdrawn" : "retirado"
 	}
 );

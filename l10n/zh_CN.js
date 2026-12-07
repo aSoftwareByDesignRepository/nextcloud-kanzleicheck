@@ -215,6 +215,7 @@ OC.L10N.register(
 	"Entries per page" : "",
 	"Erase" : "删除",
 	"Erase person" : "删除人员",
+	"Erased" : "已清除",
 	"Error" : "错误",
 	"Export" : "导出",
 	"Export CSV" : " CSV",
@@ -384,6 +385,7 @@ OC.L10N.register(
 	"No tasks yet." : "暂无任务。",
 	"No templates." : "暂无模板。",
 	"Nobody assigned yet." : "尚未分配任何人。",
+	"Nobody has been erased." : "还没有被清除的人。",
 	"None sent yet." : "尚未发送。",
 	"Normal" : "普通",
 	"Not found" : "未找到",
@@ -611,6 +613,7 @@ OC.L10N.register(
 	"The people who made this app possible." : "让这款应用成为可能的人们。",
 	"The preview expired — pick the file and enter the passphrase again." : "预览已过期——请重新选择文件并输入密码。",
 	"There is nothing here (any more)." : "这里（已）没有任何内容。",
+	"They stay here as a record, without their personal data." : "他们会作为记录留在这里，不含个人数据。",
 	"This account is already linked to another person. Link anyway?" : "此账号已关联到另一个人。仍要关联？",
 	"This account is not linked to a portal. If you expected access, contact the organisation that invited you — they can resend your sign-in link." : "此账号未关联到门户。如果您本应拥有访问权限，请联系邀请您的组织——他们可以重新发送登录链接。",
 	"This file is older than the last import on this instance." : "此文件早于此实例上的上次导入。",
@@ -760,7 +763,7 @@ OC.L10N.register(
 	"until" : "至",
 	"void" : "已作废",
 	"waiting on client" : "等待客户",
-	"withdrawn" : "已撤回",
-	"will be skipped" : "将被跳过"
+	"will be skipped" : "将被跳过",
+	"withdrawn" : "已撤回"
 	}
 );

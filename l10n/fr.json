@@ -214,6 +214,7 @@
 		"Entries per page": "Éléments par page",
 		"Erase": "Effacer",
 		"Erase person": "Effacer la personne",
+		"Erased": "Effacées",
 		"Error": "Erreur",
 		"Export": "Exporter",
 		"Export CSV": "Exporter en CSV",
@@ -383,6 +384,7 @@
 		"No tasks yet.": "Aucune tâche pour le moment.",
 		"No templates.": "Aucun modèle.",
 		"Nobody assigned yet.": "Personne n'est encore affecté.",
+		"Nobody has been erased.": "Personne n'a encore été effacée.",
 		"None sent yet.": "Rien d’envoyé pour le moment.",
 		"Normal": "Normale",
 		"Not found": "Introuvable",
@@ -610,6 +612,7 @@
 		"The people who made this app possible.": "Les personnes qui ont rendu cette application possible.",
 		"The preview expired — pick the file and enter the passphrase again.": "L’aperçu a expiré — rechoisissez le fichier et saisissez à nouveau la phrase secrète.",
 		"There is nothing here (any more).": "Il n'y a (plus) rien ici.",
+		"They stay here as a record, without their personal data.": "Elles restent ici comme trace, sans données personnelles.",
 		"This account is already linked to another person. Link anyway?": "Ce compte est déjà associé à une autre personne. Associer quand même ?",
 		"This account is not linked to a portal. If you expected access, contact the organisation that invited you — they can resend your sign-in link.": "Ce compte n'est lié à aucun portail. Si vous attendiez un accès, contactez l'organisation qui vous a invité — elle pourra vous renvoyer votre lien de connexion.",
 		"This file is older than the last import on this instance.": "Ce fichier est plus ancien que le dernier import sur cette instance.",
@@ -795,7 +798,7 @@
 		"until": "jusqu'à",
 		"void": "annulé",
 		"waiting on client": "en attente du client",
-		"withdrawn": "retiré",
-		"will be skipped": "sera ignoré"
+		"will be skipped": "sera ignoré",
+		"withdrawn": "retiré"
 	}
 }

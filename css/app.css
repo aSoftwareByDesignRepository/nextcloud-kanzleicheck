@@ -707,6 +707,31 @@ dialog .kzc-btn--primary:active,
 /* SPA mount inside #kzc-main-content (check-shell page-start). Full-width
  * like TicketCheck's standard shell — content scales with the page. */
 .kzc-actions{display:flex;gap:var(--kzc-space-2,8px);flex-wrap:wrap;margin-top:var(--kzc-space-3,12px);}
+#app-content.kzc-app #kzc-ppager .kzc-actions{align-items:center;}
+#app-content.kzc-app .kzc-people-pager__status{margin:0;}
+@media (max-width: 480px) {
+	#app-content.kzc-app #kzc-plist .kzc-dev__label { flex-basis: 100%; }
+	#app-content.kzc-app #kzc-plist .kzc-dev .kzc-actions { margin-top: var(--kzc-space-2, 8px); }
+}
+/* #app-content .kzc-filter (the pack) beats .kzc-filter[aria-pressed], so a
+   selected pill painted like an idle one. These rules win that contest. */
+#app-content.kzc-app .kzc-filter:hover {
+	background: var(--color-background-hover);
+}
+#app-content.kzc-app .kzc-filter:focus-visible {
+	outline: 3px solid color-mix(in srgb, var(--color-primary-element, #0082c9) 55%, transparent);
+	outline-offset: 2px;
+}
+#app-content.kzc-app .kzc-filter[aria-pressed='true'],
+#app-content.kzc-app .kzc-filter[aria-current='true'] {
+	background: var(--kzc-tint-info, var(--color-primary-element-light));
+	border-color: var(--color-primary-element);
+	font-weight: 600;
+}
+#app-content.kzc-app .kzc-filter[aria-pressed='true']:hover,
+#app-content.kzc-app .kzc-filter[aria-current='true']:hover {
+	background: var(--kzc-tint-info, var(--color-primary-element-light));
+}
 .kzc-status{min-height:1.4em;font-size:var(--kzc-fs-sm,.875rem);color:var(--color-text-maxcontrast);}
 
 /* Kanban board (tasks). */

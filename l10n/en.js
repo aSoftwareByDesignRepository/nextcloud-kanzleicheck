@@ -215,6 +215,7 @@ OC.L10N.register(
 	"Entries per page" : "Entries per page",
 	"Erase" : "Erase",
 	"Erase person" : "Erase person",
+	"Erased" : "Erased",
 	"Error" : "Error",
 	"Export" : "Export",
 	"Export CSV" : "Export CSV",
@@ -384,6 +385,7 @@ OC.L10N.register(
 	"No tasks yet." : "No tasks yet.",
 	"No templates." : "No templates.",
 	"Nobody assigned yet." : "Nobody assigned yet.",
+	"Nobody has been erased." : "Nobody has been erased.",
 	"None sent yet." : "None sent yet.",
 	"Normal" : "Normal",
 	"Not found" : "Not found",
@@ -611,6 +613,7 @@ OC.L10N.register(
 	"The people who made this app possible." : "The people who made this app possible.",
 	"The preview expired — pick the file and enter the passphrase again." : "The preview expired — pick the file and enter the passphrase again.",
 	"There is nothing here (any more)." : "There is nothing here (any more).",
+	"They stay here as a record, without their personal data." : "They stay here as a record, without their personal data.",
 	"This account is already linked to another person. Link anyway?" : "This account is already linked to another person. Link anyway?",
 	"This account is not linked to a portal. If you expected access, contact the organisation that invited you — they can resend your sign-in link." : "This account is not linked to a portal. If you expected access, contact the organisation that invited you — they can resend your sign-in link.",
 	"This file is older than the last import on this instance." : "This file is older than the last import on this instance.",
@@ -760,7 +763,7 @@ OC.L10N.register(
 	"until" : "until",
 	"void" : "void",
 	"waiting on client" : "waiting on client",
-	"withdrawn" : "withdrawn",
-	"will be skipped" : "will be skipped"
+	"will be skipped" : "will be skipped",
+	"withdrawn" : "withdrawn"
 	}
 );

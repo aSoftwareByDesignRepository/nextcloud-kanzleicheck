@@ -135,9 +135,17 @@
 	color: var(--color-warning-text, var(--color-warning, #8a6d00));
 }
 
+#app-content.kzc-app .kzc-badge--warn .kzc-badge__dot {
+	background: var(--color-warning-text, var(--color-warning, #8a6d00));
+}
+
 #app-content.kzc-app .kzc-badge--danger {
 	background: var(--kzc-tint-danger);
 	color: var(--color-error-text, var(--color-error));
+}
+
+#app-content.kzc-app .kzc-badge--danger .kzc-badge__dot {
+	background: var(--color-error-text, var(--color-error));
 }
 
 /* ── Buttons (variants beyond shared primary/secondary/danger/ghost/sm) ── */

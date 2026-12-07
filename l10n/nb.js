@@ -215,6 +215,7 @@ OC.L10N.register(
 	"Entries per page" : "Oppføringer per side",
 	"Erase" : "Slett",
 	"Erase person" : "Slett person",
+	"Erased" : "Slettet",
 	"Error" : "Feil",
 	"Export" : "Eksporter",
 	"Export CSV" : "Eksporter CSV",
@@ -384,6 +385,7 @@ OC.L10N.register(
 	"No tasks yet." : "Ingen oppgaver ennå.",
 	"No templates." : "Ingen maler.",
 	"Nobody assigned yet." : "Ingen tilordnet ennå.",
+	"Nobody has been erased." : "Ingen er slettet ennå.",
 	"None sent yet." : "Ingenting sendt ennå.",
 	"Normal" : "Normal",
 	"Not found" : "Ikke funnet",
@@ -611,6 +613,7 @@ OC.L10N.register(
 	"The people who made this app possible." : "Menneskene som gjorde denne appen mulig.",
 	"The preview expired — pick the file and enter the passphrase again." : "Forhåndsvisningen utløp — velg filen og skriv inn passordfrasen på nytt.",
 	"There is nothing here (any more)." : "Det er (ikke lenger) noe her.",
+	"They stay here as a record, without their personal data." : "De blir her som en registrering, uten personopplysninger.",
 	"This account is already linked to another person. Link anyway?" : "Denne kontoen er allerede knyttet til en annen person. Knytt likevel?",
 	"This account is not linked to a portal. If you expected access, contact the organisation that invited you — they can resend your sign-in link." : "Denne kontoen er ikke knyttet til noen portal. Forventet du tilgang, kontakt organisasjonen som inviterte deg — de kan sende innloggingslenken din på nytt.",
 	"This file is older than the last import on this instance." : "Denne filen er eldre enn siste import på denne instansen.",
@@ -760,7 +763,7 @@ OC.L10N.register(
 	"until" : "til",
 	"void" : "ugyldig",
 	"waiting on client" : "venter på klient",
-	"withdrawn" : "trukket tilbake",
-	"will be skipped" : "hoppes over"
+	"will be skipped" : "hoppes over",
+	"withdrawn" : "trukket tilbake"
 	}
 );

@@ -631,7 +631,9 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(icard.locator('.kzc-badge--neutral')).toContainText(/disabled|deaktiviert/i, { timeout: 15000 });
 		await icard.getByRole('button', { name: /^(Enable|Aktivieren)$/ }).click();
 		await expect(icard.locator('.kzc-kvrow .kzc-badge--warn')).toContainText(/Waiting for setup|Wartet auf/i, { timeout: 15000 });
-		await expect(icard.locator('.kzc-warnbar')).toContainText(/Settings|Einstellungen/);
+		const setupHint = icard.locator('p.kzc-muted', { hasText: /Settings|Einstellungen/ });
+		await expect(setupHint).toBeVisible();
+		await expect(setupHint).not.toHaveClass(/kzc-badge/);
 		await expect(icard.getByRole('button', { name: /^(Rotate|Rotieren)/ })).toHaveCount(0); // rotate needs an address
 		await icard.getByRole('button', { name: /^(Disable|Deaktivieren)$/ }).click();
 		const ddlg = page.locator('dialog[open]');
