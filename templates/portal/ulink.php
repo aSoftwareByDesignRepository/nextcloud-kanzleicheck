@@ -6,6 +6,7 @@ style($appId, 'app');
 style($appId, 'portal');
 script($appId, 'portal-ulink');
 ?>
+<div class="kzc-stripe" aria-hidden="true"></div>
 <div class="kzc-portal">
 	<main class="kzc-card">
 		<h1 class="kzc-title"><?php p($l->t('Upload a file')); ?></h1>

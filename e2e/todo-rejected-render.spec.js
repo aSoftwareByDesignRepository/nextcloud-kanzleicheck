@@ -99,7 +99,7 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		}
 	});
 
-	test('cards render + reject reason visible + zero page errors', async ({ page, request }) => {
+	test('table renders + reject reason visible + zero page errors', async ({ page, request }) => {
 		test.skip(!authed, 'no creds');
 		const { username, password } = creds();
 		const clientEmail = CLIENT_EMAIL;
@@ -145,19 +145,19 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		// The picker mounts async after the orgs API returns — wait for either
 		// branch (picker or direct To-do) before deciding.
 		const pick = page.locator('.kzc-orgpick__btn', { hasText: orgName });
-		await page.locator('.kzc-orgpick, .kzc-stack').first().waitFor({ state: 'visible', timeout: 15000 });
+		await page.locator('.kzc-orgpick, #kzc-todo').first().waitFor({ state: 'visible', timeout: 15000 });
 		if (await pick.count()) {
 			await pick.first().click();
 		}
 
-		// To-do stack must mount with at least one card. Structural selectors —
+		// To-do table must mount with at least one row. Structural selectors —
 		// locale-safe (no EN|DE visible-text match); the reason string is
 		// seeded fixture data, not translated chrome.
-		const card = page.locator('.kzc-stack .kzc-card');
-		await expect(card.first()).toBeVisible({ timeout: 15000 });
-		expect(await card.count()).toBeGreaterThanOrEqual(1);
+		const row = page.locator('#kzc-todo tbody tr');
+		await expect(row.first()).toBeVisible({ timeout: 15000 });
+		expect(await row.count()).toBeGreaterThanOrEqual(1);
 
-		const err = page.locator('.kzc-card .kzc-field-error', { hasText: REASON });
+		const err = page.locator('#kzc-todo .kzc-field-error', { hasText: REASON });
 		await expect(err.first()).toBeVisible();
 
 		await page.screenshot({ path: path.join(OUT, 'todo-rejected-render.png'), fullPage: false });

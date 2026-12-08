@@ -743,6 +743,7 @@
 		"This file is older than the last import on this instance.": "This file is older than the last import on this instance.",
 		"This file was exported from a newer app version. Update this app first.": "This file was exported from a newer app version. Update this app first.",
 		"This file was exported from this instance.": "This file was exported from this instance.",
+		"This item needs a file. Confirm only is for items that ask you to confirm, without uploading a file.": "This item needs a file. Confirm only is for items that ask you to confirm, without uploading a file.",
 		"This link is no longer valid.": "This link is no longer valid.",
 		"This person can no longer sign in with the app. Continue?": "This person can no longer sign in with the app. Continue?",
 		"This person is linked to Nextcloud account": "This person is linked to Nextcloud account",

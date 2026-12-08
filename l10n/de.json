@@ -743,6 +743,7 @@
 		"This file is older than the last import on this instance.": "Diese Datei ist älter als der letzte Import auf dieser Instanz.",
 		"This file was exported from a newer app version. Update this app first.": "Diese Datei wurde aus einer neueren App-Version exportiert. Aktualisieren Sie diese App zuerst.",
 		"This file was exported from this instance.": "Diese Datei wurde von dieser Instanz exportiert.",
+		"This item needs a file. Confirm only is for items that ask you to confirm, without uploading a file.": "Für diesen Punkt wird eine Datei benötigt. Nur bestätigen gilt für Punkte, bei denen Sie nur bestätigen, ohne eine Datei hochzuladen.",
 		"This link is no longer valid.": "Dieser Link ist nicht mehr gültig.",
 		"This person can no longer sign in with the app. Continue?": "Diese Person kann sich dann nicht mehr mit der App anmelden. Fortfahren?",
 		"This person is linked to Nextcloud account": "Diese Person ist mit dem Nextcloud-Konto verknüpft",

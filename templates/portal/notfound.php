@@ -4,6 +4,7 @@ style($appId, 'common/tokens');
 style($appId, 'app');
 style($appId, 'portal');
 ?>
+<div class="kzc-stripe" aria-hidden="true"></div>
 <div class="kzc-portal">
 	<main class="kzc-card">
 		<h1 class="kzc-title"><?php p($l->t('Not found')); ?></h1>

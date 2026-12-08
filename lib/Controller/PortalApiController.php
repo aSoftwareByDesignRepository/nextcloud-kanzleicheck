@@ -17,6 +17,7 @@ use OCA\KanzleiCheck\Db\TaskMapper;
 use OCA\KanzleiCheck\Db\UploadMapper;
 use OCA\KanzleiCheck\Exception\ApiException;
 use OCA\KanzleiCheck\Exception\NotFoundException;
+use OCA\KanzleiCheck\Portal\ClientTodoRow;
 use OCA\KanzleiCheck\Service\ActorResolver;
 use OCA\KanzleiCheck\Service\ApprovalService;
 use OCA\KanzleiCheck\Service\ChatService;
@@ -326,9 +327,7 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 		foreach ($this->requestMapper->findByOrg($orgId, 'open') as $r) {
 			$open = array_filter($this->items->findByReq((int)$r->getId()), fn($i) => $i->getState() !== 'accepted');
 			foreach ($open as $i) {
-				$todo[] = ['kind' => 'request', 'id' => (int)$r->getId(), 'itemId' => (int)$i->getId(),
-					'title' => $i->getLabel(), 'state' => $i->getState(), 'rejectReason' => $i->getRejectReason(),
-					'deadline' => $r->getDeadline()?->format('Y-m-d'), 'overdue' => $this->requests->overdue($r)];
+				$todo[] = ClientTodoRow::requestItem($r, $i, $this->requests->overdue($r));
 			}
 		}
 		foreach ($this->approvalMapper->findByOrg($orgId, 'pending') as $a) {

@@ -19,6 +19,7 @@ use OCA\KanzleiCheck\Db\UploadMapper;
 use OCA\KanzleiCheck\Exception\ApiException;
 use OCA\KanzleiCheck\Exception\NotFoundException;
 use OCA\KanzleiCheck\Exception\ValidationException;
+use OCA\KanzleiCheck\Portal\ClientTodoRow;
 use OCP\DB\Exception as DbException;
 use OCP\IDBConnection;
 
@@ -257,9 +258,7 @@ class RequestService
 			throw new ApiException(409, 'REQUEST_CLOSED', 'request closed');
 		}
 		$i = $this->mustGetItemInReq($reqId, $itemId);
-		if ($i->getKind() !== 'confirm') {
-			throw new NotFoundException();
-		}
+		ClientTodoRow::assertConfirmable($i);
 		$i->setState('delivered');
 		$i->setDeliveredBy($actor);
 		$i->setDeliveredAt(new \DateTimeImmutable());

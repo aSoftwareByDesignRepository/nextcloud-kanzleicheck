@@ -8,6 +8,7 @@ style($appId, 'app');
 style($appId, 'portal');
 script($appId, 'portal-login');
 ?>
+<div class="kzc-stripe" aria-hidden="true"></div>
 <div id="kzc-portal" class="kzc-portal kzc-portal--gate">
 	<main class="kzc-card kzc-gate" aria-labelledby="kzc-login-title">
 		<header class="kzc-gate__intro">

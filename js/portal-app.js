@@ -1,10 +1,12 @@
 (function(){'use strict';
-/* KanzleiCheck client portal: Home (to-do) · Chat · Documents · More.
+/* KanzleiCheck client portal: Home · Chat · Documents · Tasks · Settings.
    Plain DOM, no innerHTML of user data — esc() everywhere (NN-P14).
    Markup mirrors the family pack anatomy: structured .kzc-card
    (__header/__title/__lead/__header-actions), icon wells, dot badges,
    callouts, list rows, canonical .kzc-dialog. */
-const el=document.getElementById('kzc-view'),base=location.pathname.split('/apps/kanzleicheck')[0]+'/apps/kanzleicheck';
+const el=document.getElementById('kzc-view'),root=document.getElementById('kzc-app'),base=location.pathname.split('/apps/kanzleicheck')[0]+'/apps/kanzleicheck';
+const Nav=window.KzcPortalNav;
+const ALLOW=(()=>{try{return JSON.parse((root&&root.getAttribute('data-kzc-sections'))||'[]');}catch(e){return [];}})();
 const t=s=>(window.OC&&OC.L10N&&OC.L10N.translate)?OC.L10N.translate('kanzleicheck',s):s;
 let CSRF='';
 const ck=n=>{const m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]+)'));return m?decodeURIComponent(m[1]):'';};
@@ -18,6 +20,11 @@ const h=html=>{const t=document.createElement('template');t.innerHTML=html;retur
    per generation (poller_chain_fork_duplicate_render). */
 let ORG=null,ME=null,POLL=null,ORGS=[],VIEW_SEQ=0,POLL_GEN=0,POLL_BUSY=0,POLL_WANT=false;
 const status=t=>{const s=document.getElementById('kzc-live');if(s)s.textContent=t;};
+function reportError(message){
+  status('');
+  if(window.KZCToasts&&typeof window.KZCToasts.error==='function'){window.KZCToasts.error(message);return;}
+  status(message);
+}
 
 /* ── Family component helpers (portal-scoped) ── */
 const ICONS={
@@ -83,13 +90,34 @@ async function pollBadges(){
   const chat=document.querySelector('.kzc-tab[data-view="chat"] .kzc-tab-badge');
   if(chat){chat.hidden=!(r.data.messages>0);chat.textContent=r.data.messages>0?String(r.data.messages):'';}
 }
+const VIEWS={start:viewStart,chat:viewChat,docs:viewDocs,tasks:viewTasks,settings:viewSettings,pick:viewOrgPick};
+function focusView(){
+  const h1=el&&el.querySelector('h1');
+  if(!h1)return;
+  if(!h1.hasAttribute('tabindex'))h1.setAttribute('tabindex','-1');
+  try{h1.focus({preventScroll:true});}catch(e){h1.focus();}
+}
 function route(v){
-  if(!READY)return;
-  if(v!=='pick'&&!ORG&&ORGS.length>1)v='pick';
-  document.querySelectorAll('.kzc-tab').forEach(it=>it.removeAttribute('aria-current'));
-  const tab=document.querySelector('.kzc-tab[data-view="'+v+'"]');tab&&tab.setAttribute('aria-current','page');
+  if(!READY||!Nav)return;
+  let name=Nav.resolveView(v, ALLOW, !!ORG, ORGS.length>1);
+  if(typeof VIEWS[name]!=='function')name='start';
+  document.querySelectorAll('.kzc-tab').forEach(it=>{
+    it.removeAttribute('aria-current');
+    it.classList.remove('is-active');
+    const li=it.closest('.kzc-nav__item');
+    if(li)li.classList.remove('is-active');
+  });
+  const tab=document.querySelector('.kzc-tab[data-view="'+name+'"]');
+  if(tab){
+    tab.setAttribute('aria-current','page');
+    tab.classList.add('is-active');
+    const li=tab.closest('.kzc-nav__item');
+    if(li)li.classList.add('is-active');
+  }
   if(POLL){clearTimeout(POLL);POLL=null;}
-  ({start:viewStart,chat:viewChat,docs:viewDocs,more:viewMore,pick:viewOrgPick})[v]();
+  if(typeof closePortalNav==='function')closePortalNav();
+  VIEWS[name]();
+  focusView();
 }
 
 /* ── Org picker: multi-mandate accounts choose their portal section first
@@ -111,39 +139,64 @@ async function viewStart(){
   const seq=++VIEW_SEQ,org=ORG;
   // paint the view chrome BEFORE awaiting — a late whole-view paint must
   // never clobber a view the user already navigated to.
-  el.innerHTML='<h1>'+esc(t('To do'))+'</h1><div id="kzc-live" role="status" aria-live="polite" class="kzc-status"></div>';
+  el.innerHTML='<h1>'+esc(t('To do'))+'</h1><div id="kzc-live" role="status" aria-live="polite" class="kzc-status"></div><div class="kzc-start" id="kzc-start"></div>';
+  const start=document.getElementById('kzc-start');
   if(ORGS.length>1){
     const orgRow0=ORGS.find(o=>o.id===org);
     const ctx=h('<p class="kzc-orgctx"><span class="kzc-muted"></span></p>').firstElementChild;
     ctx.querySelector('.kzc-muted').textContent=orgRow0?orgRow0.name:'';
     ctx.appendChild(btn(t('Switch organisation'),()=>route('pick'),true));
-    el.insertBefore(ctx,el.children[1]);
+    start.appendChild(ctx);
   }
   pollBadges();
   const [cr,r]=await Promise.all([
     api('/portal/api/orgs/'+org+'/contact'),
     api('/portal/api/orgs/'+org+'/todo'),
   ]);
-  if(seq!==VIEW_SEQ||org!==ORG)return; // superseded — never paint stale
+  if(seq!==VIEW_SEQ||org!==ORG||!start.isConnected)return; // superseded — never paint stale
   const contacts=(cr.data&&cr.data.contacts)||[];
   const orgRow=ORGS.find(o=>o.id===org);
-  const items=(r.data&&r.data.todo)||[];
-  if(contacts.length){
-    const cc=card('users',t('Your contact person'),null);
-    contacts.forEach(c=>{
-      cc.body.appendChild(h('<div class="kzc-kvrow"><span>'+esc(c.name)+(c.role?' · '+esc(c.role):'')+'</span>'+(c.email?'<b>'+esc(c.email)+'</b>':'')+'</div>')); // enumraw:ok — role_label is staff-authored free text, verbatim by contract
-    });
-    el.appendChild(cc.card);
+  contacts.forEach(c=>{
+    const line=document.createElement('p');
+    line.className='kzc-start__contact';
+    const who=document.createElement('span');
+    who.textContent=c.name+(c.role?' · '+c.role:''); // enumraw:ok — role_label is staff-authored free text
+    line.appendChild(document.createTextNode(t('Your contact person')+' '));
+    line.appendChild(who);
+    const mailHref=Nav?Nav.safeMailto(c.email):'';
+    if(mailHref){
+      const mail=document.createElement('a');
+      mail.href=mailHref;
+      mail.textContent=c.email;
+      line.appendChild(document.createTextNode(' '));
+      line.appendChild(mail);
+    }else if(c.email){
+      const mail=document.createElement('span');
+      mail.textContent=String(c.email);
+      line.appendChild(document.createTextNode(' '));
+      line.appendChild(mail);
+    }
+    start.appendChild(line);
+  });
+  const bookHref=orgRow&&Nav?Nav.safeHttpUrl(orgRow.bookingUrl):'';
+  if(bookHref){
+    const bk=document.createElement('a');
+    bk.className='kzc-btn kzc-btn--primary kzc-start__book';
+    bk.href=bookHref;
+    bk.target='_blank';
+    bk.rel='noopener';
+    bk.textContent=t('Book an appointment');
+    const hint=document.createElement('span');
+    hint.className='kzc-sr-only';
+    hint.textContent=' '+t('(opens in a new tab)');
+    bk.appendChild(hint);
+    start.appendChild(bk);
   }
-  if(orgRow&&orgRow.bookingUrl){
-    const bk=h('<a class="kzc-card kzc-book kzc-linkcard" target="_blank" rel="noopener">'+well('info','calendar')+'<span class="kzc-linkcard__label"></span><span class="kzc-sr-only">'+esc(t('(opens in a new tab)'))+'</span><span class="kzc-file__chev" aria-hidden="true">'+icon('chevron-right')+'</span></a>').firstElementChild;
-    bk.href=orgRow.bookingUrl;bk.querySelector('.kzc-linkcard__label').textContent=t('Book an appointment');
-    el.appendChild(bk);
+  if(!r.success){
+    start.appendChild(todoTable([], r.message||t('Error')));
+    return;
   }
-  if(!items.length){el.appendChild(empty('check-circle',t('All done'),t('We will let you know when we need something.')));return;}
-  const list=h('<div class="kzc-stack"></div>').firstElementChild;
-  items.forEach(it=>list.appendChild(todoCard(it)));
-  el.appendChild(list);
+  start.appendChild(todoTable((r.data&&r.data.todo)||[]));
 }
 const TODO_META={
   request:{icon:'file-check',label:()=>t('Requested document')},
@@ -152,25 +205,125 @@ const TODO_META={
 };
 /* Device platform enum → proper noun (DeviceService whitelist). */
 const PLATFORM_LABEL={android:()=>t('Android'),ios:()=>t('iOS')};
-function todoCard(it){
-  const m=TODO_META[it.kind]||TODO_META.form;
-  const c=h('<div class="kzc-card"><div class="kzc-todo">'+well(it.overdue?'warn':'info',m.icon)+'<div class="kzc-todo__body"><h2 class="kzc-todo__title"></h2><div class="kzc-todo__meta kzc-muted"></div></div></div><div class="kzc-actions"></div></div>').firstElementChild;
-  c.querySelector('.kzc-todo__title').textContent=it.title;
-  const meta=c.querySelector('.kzc-todo__meta');
-  meta.appendChild(h(badge('',m.label())));
-  if(it.deadline)meta.appendChild(h(badge(it.overdue?'danger':'neutral',t('Due')+' '+it.deadline+(it.overdue?' — '+t('Overdue'):''))));
-  if(it.rejectReason){
-    // reject reason keeps the .kzc-field-error hook inside the card (e2e
-    // contract) — rendered inside a callout instead of as a bare line.
-    const co=callout('danger',t('Rejected'),it.rejectReason);
-    co.querySelector('.kzc-muted').classList.replace('kzc-muted','kzc-field-error');
-    c.insertBefore(co,c.querySelector('.kzc-actions'));
+function cell(label){
+  const td=document.createElement('td');
+  td.setAttribute('data-label', label);
+  return td;
+}
+function todoTable(items, problem){
+  const wrap=document.createElement('div');
+  wrap.className='kzc-table-wrap';
+  const table=document.createElement('table');
+  table.id='kzc-todo';
+  table.className='kzc-table kzc-table--responsive';
+  const cap=document.createElement('caption');
+  cap.className='kzc-sr-only';
+  cap.textContent=t('To do');
+  const head=document.createElement('thead');
+  const hr=document.createElement('tr');
+  [t('Item'), t('Type'), t('Due')].forEach(label=>{
+    const th=document.createElement('th');
+    th.scope='col';
+    th.textContent=label;
+    hr.appendChild(th);
+  });
+  const ah=document.createElement('th');
+  ah.scope='col';
+  ah.className='kzc-table-actions-col';
+  ah.textContent=t('Actions');
+  hr.appendChild(ah);
+  head.appendChild(hr);
+  const body=document.createElement('tbody');
+  if(problem){
+    const tr=document.createElement('tr');
+    const td=document.createElement('td');
+    td.colSpan=4;
+    td.setAttribute('role','alert');
+    td.textContent=problem;
+    tr.appendChild(td);
+    body.appendChild(tr);
+  }else if(!items.length){
+    const tr=document.createElement('tr');
+    const td=document.createElement('td');
+    td.colSpan=4;
+    const title=document.createElement('p');
+    title.className='kzc-empty__title';
+    title.textContent=t('All done');
+    const lead=document.createElement('p');
+    lead.className='kzc-muted';
+    lead.textContent=t('We will let you know when we need something.');
+    td.appendChild(title);
+    td.appendChild(lead);
+    tr.appendChild(td);
+    body.appendChild(tr);
+  }else{
+    items.forEach(it=>body.appendChild(todoRow(it)));
   }
-  const act=c.querySelector('.kzc-actions');
-  if(it.kind==='request'&&it.itemId){act.appendChild(btn(t('Upload'),()=>uploadForItem(it)));act.appendChild(btn(t('Confirm only'),()=>confirmItem(it),true));}
-  if(it.kind==='approval'){act.appendChild(btn(t('Approve'),()=>approvalFlow(it.id,'approve')));act.appendChild(btn(t('Reject'),()=>approvalFlow(it.id,'reject'),true));}
-  if(it.kind==='form'){act.appendChild(btn(t('Open'),()=>viewForm(it.id)));}
-  return c;
+  table.appendChild(cap);
+  table.appendChild(head);
+  table.appendChild(body);
+  wrap.appendChild(table);
+  return wrap;
+}
+function todoRow(it){
+  const model=Nav?Nav.todoRowModel(it):{title:'',hint:'',reject:'',due:'',overdue:false,actions:[]};
+  const meta=TODO_META[it&&it.kind]||TODO_META.form;
+  const tr=document.createElement('tr');
+  const item=cell(t('Item'));
+  item.className='kzc-todo-item';
+  const title=document.createElement('span');
+  title.className='kzc-todo__title';
+  title.textContent=model.title;
+  item.appendChild(title);
+  if(model.hint){
+    const hint=document.createElement('p');
+    hint.className='kzc-todo__hint kzc-muted';
+    hint.textContent=model.hint;
+    item.appendChild(hint);
+  }
+  if(model.reject){
+    const reason=document.createElement('p');
+    reason.className='kzc-field-error';
+    reason.textContent=t('Rejected')+': '+model.reject;
+    item.appendChild(reason);
+  }
+  const kind=cell(t('Type'));
+  kind.appendChild(h(badge('', meta.label())));
+  const due=cell(t('Due'));
+  if(model.due){
+    due.appendChild(document.createTextNode(model.due));
+    if(model.overdue){
+      due.appendChild(document.createTextNode(' '));
+      due.appendChild(h(badge('danger', t('Overdue'))));
+    }
+  }else{
+    const none=document.createElement('span');
+    none.className='kzc-muted';
+    none.textContent='—';
+    due.appendChild(none);
+  }
+  const act=cell(t('Actions'));
+  act.className='kzc-table-actions-col';
+  const bar=document.createElement('div');
+  bar.className='kzc-table-actions';
+  model.actions.forEach(action=>{
+    if(action==='upload')bar.appendChild(actionBtn(t('Upload'),()=>uploadForItem(it),'upload'));
+    else if(action==='confirm')bar.appendChild(actionBtn(t('Confirm only'),()=>confirmItem(it),'confirm'));
+    else if(action==='approve')bar.appendChild(actionBtn(t('Approve'),()=>approvalFlow(it.id,'approve'),'approve'));
+    else if(action==='reject')bar.appendChild(actionBtn(t('Reject'),()=>approvalFlow(it.id,'reject'),'reject',true));
+    else if(action==='open')bar.appendChild(actionBtn(t('Open'),()=>viewForm(it.formId||it.id),'open'));
+  });
+  act.appendChild(bar);
+  tr.appendChild(item);
+  tr.appendChild(kind);
+  tr.appendChild(due);
+  tr.appendChild(act);
+  return tr;
+}
+function actionBtn(label,fn,action,ghost){
+  const b=btn(label,fn,ghost);
+  b.setAttribute('data-kzc-action',action);
+  return b;
 }
 /* Native <dialog> prompt — design-system compliant (never window.prompt). */
 function ask(title,label,okLabel){return new Promise(res=>{
@@ -185,14 +338,15 @@ function ask(title,label,okLabel){return new Promise(res=>{
   dlg.addEventListener('close',()=>{res(dlg.returnValue==='ok'?inp.value:null);dlg.remove();});
   document.body.appendChild(dlg);dlg.showModal();inp.focus();
 });}
-async function confirmItem(it){status('');const r=await post('/portal/api/requests/'+it.id+'/items/'+it.itemId+'/confirm');status(r.success?t('Done.'):(r.message||t('Error')));if(r.success)viewStart();}
+async function confirmItem(it){const r=await post('/portal/api/requests/'+it.id+'/items/'+it.itemId+'/confirm');if(!r.success){reportError(r.message||t('Error'));return;}status(t('Done.'));viewStart();}
 function uploadForItem(it){
   const inp=document.createElement('input');inp.type='file';
   inp.onchange=async()=>{
     const fd=new FormData();fd.append('file',inp.files[0]);fd.append('reqId',it.id);fd.append('reqItemId',it.itemId);
     status(t('Uploading…'));
     const r=await fetch(base+'/portal/api/orgs/'+ORG+'/uploads',{method:'POST',headers:{'X-KZC-CSRF':CSRF||CSRF||ck('kzc_csrf')},body:fd}).then(x=>x.json()).catch(()=>({success:false}));
-    status(r.success?t('Uploaded. Thank you!'):(r.message||t('Error')));if(r.success)viewStart();
+    if(!r.success){reportError(r.message||t('Error'));return;}
+    status(t('Uploaded. Thank you!'));viewStart();
   };
   inp.click();
 }
@@ -202,22 +356,24 @@ async function approvalFlow(id,decision){
     const reason=await ask(t('Reject'),t('Why are you rejecting? (short reason)'),t('Reject'));
     if(!reason){status(t('Cancelled — a reason is required.'));return;}
     const r=await post('/portal/api/approvals/'+id+'/decide',{decision:'reject',reason});
-    status(r.success?t('Rejected.'):(r.message||t('Error')));if(r.success)viewStart();return;
+    if(!r.success){reportError(r.message||t('Error'));return;}
+    status(t('Rejected.'));viewStart();return;
   }
   // approve: request code first, then confirm with it
   const s=await post('/portal/api/approvals/'+id+'/start');
-  if(!s.success){status(s.message||t('Failed to request the code'));return;}
+  if(!s.success){reportError(s.message||t('Failed to request the code'));return;}
   const code=await ask(t('Confirm approval'),t('We sent you a confirmation code by e-mail. Enter the code:'),t('Confirm'));
   if(!code){status(t('Cancelled.'));return;}
   const r=await post('/portal/api/approvals/'+id+'/decide',{decision:'approve',code:code.trim()});
-  status(r.success?t('Approved. Thank you!'):(r.message||t('Invalid code')));
-  if(r.success)viewStart();
+  if(!r.success){reportError(r.message||t('Invalid code'));return;}
+  status(t('Approved. Thank you!'));
+  viewStart();
 }
 async function viewForm(id){
   const seq=++VIEW_SEQ;
   const r=await api('/portal/api/forms/'+id);
   if(seq!==VIEW_SEQ)return; // superseded — never paint over a newer view
-  if(!r.success){status(t('Form not found.'));return;}
+  if(!r.success){reportError(r.message||t('Form not found.'));return;}
   const f=r.data.form;
   el.innerHTML='<h1>'+esc(t('Form'))+'</h1><div id="kzc-live" role="status" aria-live="polite" class="kzc-status"></div>';
   const c=card('clipboard-check',f.name||t('Form'),f.state==='submitted'?t('Submitted — read only.'):t('Your answers save automatically.'));
@@ -241,13 +397,14 @@ async function viewForm(id){
     input.onchange=async()=>{
       const rev=ans?ans.revision:0;
       const rr=await put('/portal/api/forms/'+id+'/answers',{field:fd.key,value:input.value,revision:rev});
-      status(rr.success?t('Saved.'):(rr.error==='CONFLICT'?t('Changed in the meantime — please reload.'):(rr.message||t('Error'))));
+      if(!rr.success){reportError(rr.error==='CONFLICT'?t('Changed in the meantime — please reload.'):(rr.message||t('Error')));return;}
+      status(t('Saved.'));
     };
     w.appendChild(input);c.body.appendChild(w);
   });
   if(f.state!=='submitted'){
     const act=h('<div class="kzc-actions"></div>').firstElementChild;
-    act.appendChild(btn(t('Submit'),async()=>{const rr=await post('/portal/api/forms/'+id+'/submit');status(rr.success?t('Submitted. Thank you!'):(rr.message||t('Please check required fields')));if(rr.success)route('start');}));
+    act.appendChild(btn(t('Submit'),async()=>{const rr=await post('/portal/api/forms/'+id+'/submit');if(!rr.success){reportError(rr.message||t('Please check required fields'));return;}status(t('Submitted. Thank you!'));route('start');}));
     c.body.appendChild(act);
   }
   const back=btn(t('Back'),()=>route('start'),true);back.insertAdjacentHTML('afterbegin',icon('arrow-left'));
@@ -335,17 +492,39 @@ async function viewDocs(){
   });
 }
 
-/* ── More ── */
-async function viewMore(){
+/* ── Tasks (own section; used to live under More) ── */
+async function viewTasks(){
   const seq=++VIEW_SEQ,org=ORG;
-  const [r,d,ir,nr]=await Promise.all([
-    api('/portal/api/orgs/'+org+'/tasks'),
+  el.innerHTML='<h1>'+esc(t('Tasks'))+'</h1><div id="kzc-live" role="status" aria-live="polite" class="kzc-status"></div>';
+  const r=await api('/portal/api/orgs/'+org+'/tasks');
+  if(seq!==VIEW_SEQ||org!==ORG)return;
+  const tc=card('list',t('Tasks'),null);
+  if(!r.success){
+    tc.body.appendChild(callout('danger',t('Error'),(r&&r.message)||t('Error')));
+    el.appendChild(tc.card);
+    return;
+  }
+  const tasks=(r.data&&r.data.tasks)||[];
+  if(!tasks.length)tc.body.appendChild(empty('check-circle',t('No tasks'),t('No tasks visible.')));
+  tasks.forEach(it=>{
+    const row=h('<div class="kzc-dev"><span class="kzc-dev__label"></span><span class="kzc-actions"></span></div>').firstElementChild;
+    row.querySelector('.kzc-dev__label').textContent=it.title+(it.dueDate?' · '+it.dueDate:'');
+    row.querySelector('.kzc-actions').appendChild(h(badge(it.status==='done'?'success':'info',it.statusLabel)));
+    tc.body.appendChild(row);
+  });
+  el.appendChild(tc.card);
+}
+
+/* ── Settings: mail-in, invoices, notifications, devices, sign-out ── */
+async function viewSettings(){
+  const seq=++VIEW_SEQ,org=ORG;
+  el.innerHTML='<h1>'+esc(t('Settings'))+'</h1><div id="kzc-live" role="status" aria-live="polite" class="kzc-status"></div>';
+  const [d,ir,nr]=await Promise.all([
     api('/portal/api/devices'),
     api('/portal/api/orgs/'+org+'/intake'),
     api('/portal/api/orgs/'+org+'/invoices').catch(()=>({success:false})),
   ]);
   if(seq!==VIEW_SEQ||org!==ORG)return; // superseded — never paint stale
-  el.innerHTML='<h1>'+esc(t('More'))+'</h1><div id="kzc-live" role="status" aria-live="polite" class="kzc-status"></div>';
   if(ir.success&&ir.data&&ir.data.address){
     const ic=card('mail',t('Send documents by e-mail'),t('Attachments to this address land in your inbox for review:'));
     const code=h('<code class="kzc-mono"></code>').firstElementChild;
@@ -375,25 +554,17 @@ async function viewMore(){
   el.appendChild(nc.card);
   const nq=await api('/portal/api/orgs/'+org+'/notify');
   if(seq!==VIEW_SEQ||org!==ORG)return; // superseded — never paint stale
-  if(nq.success&&nq.data){document.getElementById('kzc-notify').checked=!!nq.data.mailsEnabled;}
-  document.getElementById('kzc-notify').onchange=async e=>{await put('/portal/api/orgs/'+org+'/notify',{mailsEnabled:e.target.checked});status(t('Saved.'));};
-  const tc=card('list',t('Tasks'),null);
-  const tasks=(r.data&&r.data.tasks)||[];
-  if(!tasks.length)tc.body.appendChild(empty('check-circle',t('No tasks'),t('No tasks visible.')));
-  tasks.forEach(it=>{
-    const row=h('<div class="kzc-dev"><span class="kzc-dev__label"></span><span class="kzc-actions"></span></div>').firstElementChild;
-    row.querySelector('.kzc-dev__label').textContent=it.title+(it.dueDate?' · '+it.dueDate:'');
-    row.querySelector('.kzc-actions').appendChild(h(badge(it.status==='done'?'success':'info',it.statusLabel)));
-    tc.body.appendChild(row);
-  });
-  el.appendChild(tc.card);
+  const notifyBox=document.getElementById('kzc-notify');
+  if(!notifyBox)return;
+  if(nq.success&&nq.data)notifyBox.checked=!!nq.data.mailsEnabled;
+  notifyBox.onchange=async e=>{await put('/portal/api/orgs/'+org+'/notify',{mailsEnabled:e.target.checked});status(t('Saved.'));};
   const dc=card('device',t('My devices'),t('Devices linked to your sign-in — remove any you no longer use.'));
   const devs=(d.data&&d.data.devices)||[];
   if(!devs.length){dc.body.appendChild(empty('device',t('No devices'),t('No devices connected.')));}
   devs.forEach(dv=>{
     const row=h('<div class="kzc-dev"><span class="kzc-dev__label"></span><span class="kzc-actions"></span></div>').firstElementChild;
     row.querySelector('.kzc-dev__label').textContent=dv.name+(dv.platform?' ('+((PLATFORM_LABEL[dv.platform]||(()=>dv.platform))())+')':'');
-    row.querySelector('.kzc-actions').appendChild(btn(t('Remove'),async()=>{const rr=await fetch(base+'/portal/api/devices/'+dv.id,{method:'DELETE',headers:{'X-KZC-CSRF':CSRF||CSRF||ck('kzc_csrf')}});if(rr.ok||rr.status===204)viewMore();},true));
+    row.querySelector('.kzc-actions').appendChild(btn(t('Remove'),async()=>{const rr=await fetch(base+'/portal/api/devices/'+dv.id,{method:'DELETE',headers:{'X-KZC-CSRF':CSRF||CSRF||ck('kzc_csrf')}});if(rr.ok||rr.status===204)viewSettings();},true));
     dc.body.appendChild(row);
   });
   el.appendChild(dc.card);
@@ -404,5 +575,63 @@ async function viewMore(){
   el.appendChild(oc.card);
 }
 document.querySelectorAll('.kzc-tab').forEach(it=>it.addEventListener('click',()=>route(it.dataset.view)));
+
+/* Phone drawer. Desktop leaves the sidebar in the page. Decisions live in portal-nav.js. */
+let portalNavState={open:false,desktop:false};
+let closePortalNav=function(){};
+function initPortalNav(){
+  const nav=document.getElementById('kzc-portal-nav');
+  const toggle=document.getElementById('kzc-portal-nav-toggle');
+  if(!nav||!toggle||!Nav)return;
+  const mq=window.matchMedia('(min-width: 1024px)');
+  const openLabel=toggle.getAttribute('data-aria-label-open')||t('Toggle navigation menu');
+  const closeLabel=toggle.getAttribute('data-aria-label-close')||t('Close navigation menu');
+  let trap=null;
+  const focusable=()=>Array.prototype.slice.call(nav.querySelectorAll('button:not([disabled])'));
+  function apply(next){
+    portalNavState={open:next.open,desktop:next.desktop};
+    nav.classList.toggle('kzc-nav--open', next.open);
+    if(next.inert)nav.setAttribute('inert','');
+    else nav.removeAttribute('inert');
+    toggle.setAttribute('aria-expanded', next.open?'true':'false');
+    toggle.setAttribute('aria-label', next.open?closeLabel:openLabel);
+    document.body.classList.toggle('kzc-portal-nav-open', next.open);
+    if(trap){document.removeEventListener('keydown', trap);trap=null;}
+    if(next.open&&!next.desktop){
+      trap=function(ev){
+        if(ev.key!=='Tab')return;
+        const items=focusable();
+        if(!items.length)return;
+        const first=items[0], last=items[items.length-1];
+        if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus();}
+        else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus();}
+      };
+      document.addEventListener('keydown', trap);
+    }
+    if(next.focus==='nav'){const first=focusable()[0];if(first)first.focus();}
+    else if(next.focus==='toggle')toggle.focus();
+  }
+  closePortalNav=function(){apply(Nav.nextNavState(portalNavState,{type:'close'}));};
+  toggle.addEventListener('click',function(ev){
+    ev.stopPropagation();
+    apply(Nav.nextNavState(portalNavState,{type:'toggle'}));
+  });
+  document.addEventListener('keydown',function(ev){
+    if(ev.key==='Escape')apply(Nav.nextNavState(portalNavState,{type:'escape'}));
+  });
+  document.addEventListener('click',function(ev){
+    if(!portalNavState.open||portalNavState.desktop)return;
+    if(nav.contains(ev.target)||toggle.contains(ev.target))return;
+    apply(Nav.nextNavState(portalNavState,{type:'outside'}));
+  });
+  function onViewport(){
+    apply(Nav.nextNavState(portalNavState,{type:'viewport',desktop:mq.matches}));
+  }
+  if(typeof mq.addEventListener==='function')mq.addEventListener('change', onViewport);
+  else if(typeof mq.addListener==='function')mq.addListener(onViewport);
+  portalNavState.desktop=mq.matches;
+  onViewport();
+}
+initPortalNav();
 init();
 })();
