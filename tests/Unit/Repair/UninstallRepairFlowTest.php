@@ -32,6 +32,7 @@ final class UninstallRepairFlowTest extends TestCase
 
 	public function testIgnoresUpdaterAutoDisable(): void
 	{
+		// Updater::checkAppsRequirements() calls disableApp($app, true) — same frame as manual disable.
 		self::assertFalse(UninstallRepairFlow::isRemovalContext([
 			['class' => 'OC\\Updater', 'function' => 'checkAppsRequirements'],
 			['class' => 'OC\\App\\AppManager', 'function' => 'disableApp'],

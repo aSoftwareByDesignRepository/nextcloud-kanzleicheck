@@ -5,6 +5,9 @@ declare(strict_types=1);
 /**
  * SPDX-FileCopyrightText: 2026 Nextcloud DB-Standards (auto-generated)
  * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * Regenerate via:
+ *     php scripts/check-nextcloud-db-standards.php sync-uninstall --app=kanzleicheck
  */
 namespace OCA\KanzleiCheck\Repair;
 

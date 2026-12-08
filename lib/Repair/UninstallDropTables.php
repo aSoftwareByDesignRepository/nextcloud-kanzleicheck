@@ -8,9 +8,18 @@ declare(strict_types=1);
  *
  * Drops every table the kanzleicheck app has ever created, migration rows, and app config.
  *
+ * Nextcloud runs this step on disable ({@see \OC\App\AppManager::disableApp}) and again on
+ * remove ({@see \OC\Installer::removeApp}, {@see \OCA\Settings\Controller\AppSettingsController::uninstallApp}).
  * Disable (including auto-disable during a server upgrade) always preserves data;
  * only an explicit app removal drops tables. The documents root folder in Files is
  * NEVER touched — it holds the customer's records (SPEC §6 upgrade/uninstall row).
+ *
+ * Regenerate table list via:
+ *     php scripts/check-nextcloud-db-standards.php sync-uninstall --app=kanzleicheck
+ *
+ * Uses `DROP TABLE IF EXISTS` (not SchemaWrapper) so IDBConnection injection works on
+ * all Nextcloud versions. MySQL temporarily disables FK checks so legacy FK chains
+ * cannot block uninstall.
  */
 namespace OCA\KanzleiCheck\Repair;
 
@@ -71,6 +80,13 @@ final class UninstallDropTables implements IRepairStep
 		'kzc_upload',
 		'kzc_upload_chunk',
 	];
+
+	// The set of tables that must exist after current migrations —
+	// TABLES minus intentionally dropped legacy tables — lives on the
+	// dedicated {@see SchemaTableCatalog} class: upgrade-path code must never
+	// reference a member added to a pre-existing class mid-release (the old
+	// version may already be loaded → `Undefined constant` stalls `occ
+	// upgrade`; see UpgradePathConstantsSafety).
 
 	public function __construct(
 		private readonly IDBConnection $connection,
