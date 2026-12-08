@@ -470,10 +470,10 @@
 	border: 2px solid var(--kzc-border);
 	border-top-color: var(--color-primary-element);
 	border-radius: 50%;
-	animation: dc-spin 0.8s linear infinite;
+	animation: kzc-spin 0.8s linear infinite;
 }
 
-@keyframes dc-spin {
+@keyframes kzc-spin {
 	to {
 		transform: rotate(360deg);
 	}
@@ -572,28 +572,30 @@
 	table-layout: auto;
 }
 
-/* Desktop: fill available width; scroll horizontally only when columns need more space */
-@media (min-width: 769px) {
-	#app-content.kzc-app .table-container .table:not(.kzc-table--matrix),
-	#app-content.kzc-app .table-container .grid-table:not(.kzc-table--matrix),
-	#app-content.kzc-app .table-container .kanzleicheck-table:not(.kzc-table--matrix),
-	#app-content.kzc-app .table-container .kzc-table:not(.kzc-table--matrix),
-	#app-content.kzc-app .table-responsive .table:not(.kzc-table--matrix),
-	#app-content.kzc-app .table-responsive .grid-table:not(.kzc-table--matrix),
-	#app-content.kzc-app .kzc-table-wrap .table:not(.kzc-table--matrix),
-	#app-content.kzc-app .kzc-table-wrap .grid-table:not(.kzc-table--matrix),
-	#app-content.kzc-app .kzc-table-wrap .kzc-table:not(.kzc-table--matrix) {
-		width: 100%;
-		min-width: max-content;
-	}
-}
+/* Desktop: tables fill the wrap and free-text cells reflow (white-space:
+   normal below) — a min-width:max-content floor froze every wrapped table at
+   intrinsic width, pushing the actions column behind horizontal scroll at
+   rest (cardless_form_table_hidden_mobile; row actions must paint without
+   sideways scrolling). The wrap's overflow-x:auto stays as the last-resort
+   fallback when summed column min-contents genuinely exceed the card. */
 
 /* Legacy alias tables keep NC core's td { white-space: nowrap } — give
    their cells an explicit wrap path so long values never clip at the
-   screen edge (WCAG 1.4.10 reflow; the farm's table_actions_fit gate). */
+   screen edge (WCAG 1.4.10 reflow; the farm's table_actions_fit gate).
+   overflow-wrap:anywhere additionally lowers the min-content floor of
+   unbreakable tokens (SKUs, EANs, URLs) — header cells get the same wrap
+   path so a 'Scan code'-style label cannot pin its column to full width
+   while the data underneath is already wrapping (measured: items table
+   712→690 on th wrap, →686 wrap-fit once anywhere joins). */
 #app-content.kzc-app .grid-table td,
 #app-content.kzc-app .kzc-table td,
 .kzc-pub .kzc-table td {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+#app-content.kzc-app .grid-table th,
+#app-content.kzc-app .kzc-table th,
+.kzc-pub .kzc-table th {
 	white-space: normal;
 }
 
@@ -983,16 +985,30 @@
 
 	#app-content.kzc-app .table.kzc-table--responsive tbody td {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: space-between;
 		align-items: baseline;
-		gap: var(--kzc-space-4, 1rem);
+		gap: var(--kzc-space-1, 0.25rem) var(--kzc-space-4, 1rem);
 		padding: var(--kzc-space-2, 0.5rem) 0;
 		border-bottom: 1px solid var(--kzc-border, var(--color-border));
 		text-align: right;
 		max-width: none;
+		min-width: 0;
 		overflow: visible;
 		white-space: normal;
+		overflow-wrap: break-word;
 		text-overflow: clip;
+	}
+
+	#app-content.kzc-app .table.kzc-table--responsive tbody td > * {
+		min-width: 0;
+		max-width: 100%;
+	}
+
+	#app-content.kzc-app .table.kzc-table--responsive tbody td .kzc-badge {
+		white-space: normal;
+		overflow-wrap: break-word;
+		max-width: 100%;
 	}
 
 	#app-content.kzc-app .table.kzc-table--responsive tbody td:last-child {
@@ -1017,6 +1033,16 @@
 		flex-direction: column;
 		align-items: stretch;
 		text-align: left;
+	}
+
+	#app-content.kzc-app .table.kzc-table--responsive tbody td.description-cell::before,
+	#app-content.kzc-app .table.kzc-table--responsive tbody td.reason-cell::before,
+	#app-content.kzc-app .table.kzc-table--responsive tbody td.actions-cell::before,
+	#app-content.kzc-app .table.kzc-table--responsive tbody td.admin-ot-audit__actions::before,
+	#app-content.kzc-app .table.kzc-table--responsive tbody td.admin-tariff-rules__row-actions::before,
+	#app-content.kzc-app .table.kzc-table--responsive tbody td.layer-card__history-actions::before {
+		flex: 0 0 auto;
+		min-width: 0;
 	}
 
 	#app-content.kzc-app .table.kzc-table--responsive tbody td.actions-cell .kzc-table-actions {

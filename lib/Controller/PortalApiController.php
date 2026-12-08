@@ -87,6 +87,7 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 		private readonly \OCA\KanzleiCheck\Service\FormService $formService,
 		private readonly MailOutboxService $mailOutbox,
 		private readonly IURLGenerator $urls,
+		private readonly ActorResolver $actors,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -106,6 +107,14 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 	private function actor(): string
 	{
 		return ActorResolver::portal((int)$this->portalIdentity->getId());
+	}
+
+	private function presetLang(): string
+	{
+		return $this->presets->resolveLabelLang(
+			$this->request->getHeader('Accept-Language'),
+			$this->portalIdentity->getLocale()
+		);
 	}
 
 	#[PublicPage] #[NoCSRFRequired]
@@ -136,6 +145,7 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 		$after = $this->strictId($this->request->getParam('after', 0)) ?? 0;
 		$msgs = array_map(fn($m) => [
 			'id' => (int)$m->getId(), 'author' => $m->getAuthor(), 'kind' => $m->getAuthorKind(),
+			'authorName' => $this->actors->displayName($m->getAuthor()),
 			'body' => $m->getBody(), 'uploadId' => $m->getUploadId(), 'createdAt' => $m->getCreatedAt()->format('c'),
 			'mine' => $m->getAuthor() === $this->actor(),
 		], $this->messages->listAfter((int)$conv->getId(), $after));
@@ -171,7 +181,7 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 	public function tasks(int $orgId): JSONResponse
 	{
 		$this->org($orgId);
-		$p = $this->presets->get($this->settings->get('preset'));
+		$p = $this->presets->get($this->settings->get('preset'), $this->presetLang());
 		$out = array_map(fn($t) => [
 			'id' => (int)$t->getId(), 'title' => $t->getTitle(),
 			'statusKey' => $t->getStatus(), 'statusLabel' => $p['board'][$t->getStatus()] ?? $t->getStatus(),

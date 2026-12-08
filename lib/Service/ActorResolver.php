@@ -9,9 +9,11 @@ declare(strict_types=1);
 
 namespace OCA\KanzleiCheck\Service;
 
+use OCA\KanzleiCheck\AppInfo\Application;
 use OCA\KanzleiCheck\Db\IdentityMapper;
 use OCA\KanzleiCheck\Db\UploadLinkMapper;
 use OCP\IUserManager;
+use OCP\L10N\IFactory as IL10NFactory;
 
 /**
  * Actor string ↔ display name resolution (SPEC §9.1).
@@ -26,6 +28,7 @@ class ActorResolver
 		private readonly IUserManager $userManager,
 		private readonly IdentityMapper $identities,
 		private readonly UploadLinkMapper $ulinks,
+		private readonly IL10NFactory $l10nFactory,
 	) {
 	}
 
@@ -72,6 +75,11 @@ class ActorResolver
 		}
 		if (str_starts_with($actor, 'system:')) {
 			return 'System';
+		}
+		if (str_starts_with($actor, 'intake:')) {
+			// anonymous mail sender (senderHash only — no identity to resolve);
+			// emitted on staff AND portal surfaces → localize at the boundary.
+			return $this->l10nFactory->get(Application::APP_ID)->t('e-mail intake');
 		}
 		$u = $this->userManager->get($actor);
 		return $u !== null ? $u->getDisplayName() : $actor;

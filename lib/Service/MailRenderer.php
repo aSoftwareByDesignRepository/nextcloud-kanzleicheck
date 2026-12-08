@@ -106,7 +106,8 @@ class MailRenderer
 				];
 			case 'device':
 				$deviceName = self::pstr($params['deviceName'] ?? '');
-				$platform = self::pstr($params['platform'] ?? '');
+				// platform enum (DeviceService whitelist) → proper noun, never raw lowercase
+				$platform = ['android' => 'Android', 'ios' => 'iOS'][self::pstr($params['platform'] ?? '')] ?? self::pstr($params['platform'] ?? '');
 				$time = self::pstr($params['time'] ?? '');
 				return [
 					'subject' => $de ? "$provider: Neues Gerät angemeldet" : "$provider: new device paired",

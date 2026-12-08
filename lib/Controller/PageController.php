@@ -143,11 +143,13 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 		if ($a === null) {
 			throw new \OCA\KanzleiCheck\Exception\NotFoundException();
 		}
+		$actors = \OCP\Server::get(\OCA\KanzleiCheck\Service\ActorResolver::class);
 		return new TemplateResponse(Application::APP_ID, 'staff/approval-proof', [
 			'id' => (int)$a->getId(), 'fileName' => $a->getFileName(), 'sha' => $a->getFileSha256(),
-			'state' => $a->getState(), 'requestedBy' => $a->getRequestedBy(),
+			'state' => $a->getState(), 'requestedBy' => $actors->displayName($a->getRequestedBy()),
 			'requestedAt' => $a->getRequestedAt()->format('d.m.Y H:i'),
-			'decidedBy' => $a->getDecidedBy(), 'decidedAt' => $a->getDecidedAt()?->format('d.m.Y H:i'),
+			'decidedBy' => $a->getDecidedBy() !== null ? $actors->displayName($a->getDecidedBy()) : null,
+			'decidedAt' => $a->getDecidedAt()?->format('d.m.Y H:i'),
 			'method' => $a->getConfirmMethod(), 'reason' => $a->getReason(),
 		]);
 	}

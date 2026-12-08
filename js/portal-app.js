@@ -45,6 +45,12 @@ const ICONS={
 const icon=n=>'<svg class="kzc-icon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[n]||ICONS.list)+'</svg>';
 const well=(v,n)=>'<span class="kzc-well'+(v&&v!=='info'?' kzc-well--'+v:'')+'" aria-hidden="true">'+icon(n)+'</span>';
 const badge=(v,text)=>'<span class="kzc-badge'+(v?' kzc-badge--'+v:'')+'"><span class="kzc-badge__dot" aria-hidden="true"></span>'+esc(text)+'</span>';
+/* Enum → label map: integration invoice statuses render via t() on a literal
+ * msgid — never raw enum text on a localized surface. */
+const STATE_LABEL={
+ draft:()=>t('draft'),finalizing:()=>t('finalizing'),finalized:()=>t('finalized'),partially_paid:()=>t('partially_paid'),paid:()=>t('paid'),paid_pending_sync:()=>t('paid_pending_sync'),voiding:()=>t('voiding'),void:()=>t('void'),written_off:()=>t('written_off'),
+};
+const stateLabel=s=>{const f=STATE_LABEL[s];return f?f():String(s==null?'':s);};
 const empty=(ic,title,text)=>h('<div class="kzc-empty">'+well('neutral',ic)+'<h2 class="kzc-empty__title">'+esc(title)+'</h2><p class="kzc-muted">'+esc(text)+'</p></div>');
 const callout=(v,title,text)=>{const c=h('<div class="kzc-callout kzc-callout--'+v+'" role="note">'+well(v==='danger'?'danger':v==='warning'?'warn':v,'alert')+'<div><p class="kzc-callout__title"></p><p class="kzc-muted"></p></div></div>').firstElementChild;c.querySelector('.kzc-callout__title').textContent=title;c.querySelector('.kzc-muted').textContent=text;return c;};
 function card(iconName,title,lead){
@@ -125,12 +131,12 @@ async function viewStart(){
   if(contacts.length){
     const cc=card('users',t('Your contact person'),null);
     contacts.forEach(c=>{
-      cc.body.appendChild(h('<div class="kzc-kvrow"><span>'+esc(c.name)+(c.role?' · '+esc(c.role):'')+'</span>'+(c.email?'<b>'+esc(c.email)+'</b>':'')+'</div>'));
+      cc.body.appendChild(h('<div class="kzc-kvrow"><span>'+esc(c.name)+(c.role?' · '+esc(c.role):'')+'</span>'+(c.email?'<b>'+esc(c.email)+'</b>':'')+'</div>')); // enumraw:ok — role_label is staff-authored free text, verbatim by contract
     });
     el.appendChild(cc.card);
   }
   if(orgRow&&orgRow.bookingUrl){
-    const bk=h('<a class="kzc-card kzc-book kzc-linkcard" target="_blank" rel="noopener">'+well('info','calendar')+'<span class="kzc-linkcard__label"></span><span class="kzc-file__chev" aria-hidden="true">'+icon('chevron-right')+'</span></a>').firstElementChild;
+    const bk=h('<a class="kzc-card kzc-book kzc-linkcard" target="_blank" rel="noopener">'+well('info','calendar')+'<span class="kzc-linkcard__label"></span><span class="kzc-sr-only">'+esc(t('(opens in a new tab)'))+'</span><span class="kzc-file__chev" aria-hidden="true">'+icon('chevron-right')+'</span></a>').firstElementChild;
     bk.href=orgRow.bookingUrl;bk.querySelector('.kzc-linkcard__label').textContent=t('Book an appointment');
     el.appendChild(bk);
   }
@@ -152,6 +158,8 @@ const TODO_META={
   approval:{icon:'stamp',label:()=>t('Approval')},
   form:{icon:'clipboard-check',label:()=>t('Form')},
 };
+/* Device platform enum → proper noun (DeviceService whitelist). */
+const PLATFORM_LABEL={android:()=>t('Android'),ios:()=>t('iOS')};
 function todoCard(it){
   const m=TODO_META[it.kind]||TODO_META.form;
   const c=h('<div class="kzc-card"><div class="kzc-todo">'+well(it.overdue?'warn':'info',m.icon)+'<div class="kzc-todo__body"><h2 class="kzc-todo__title"></h2><div class="kzc-todo__meta kzc-muted"></div></div></div><div class="kzc-actions"></div></div>').firstElementChild;
@@ -354,7 +362,7 @@ async function pullMessages(gen){
       box.appendChild(h('<div class="kzc-msg'+(m.mine?' kzc-msg--mine':'')+'"><div class="kzc-msg__body"></div><div class="kzc-msg__meta"></div></div>'));
       const last=box.lastElementChild;
       last.querySelector('.kzc-msg__body').textContent=m.body;
-      last.querySelector('.kzc-msg__meta').textContent=(m.mine?t('You'):(m.kind==='staff'?t('Your provider'):m.author))+' · '+new Date(m.createdAt).toLocaleString();
+      last.querySelector('.kzc-msg__meta').textContent=(m.mine?t('You'):(m.kind==='staff'?t('Your provider'):(m.authorName||m.author)))+' · '+new Date(m.createdAt).toLocaleString();
     });
     if(r.data.messages.length){box.scrollTop=box.scrollHeight;post('/portal/api/orgs/'+org+'/read',{lastReadId:LAST});}
     POLL=setTimeout(()=>{POLL=null;pullMessages(gen);},r.data.pollAfterMs||15000);
@@ -419,7 +427,7 @@ async function viewMore(){
   }
   const orgRow=ORGS.find(o=>o.id===org);
   if(orgRow&&orgRow.bookingUrl){
-    const bk=h('<a class="kzc-card kzc-book kzc-linkcard" target="_blank" rel="noopener">'+well('info','calendar')+'<span class="kzc-linkcard__label"></span><span class="kzc-file__chev" aria-hidden="true">'+icon('chevron-right')+'</span></a>').firstElementChild;
+    const bk=h('<a class="kzc-card kzc-book kzc-linkcard" target="_blank" rel="noopener">'+well('info','calendar')+'<span class="kzc-linkcard__label"></span><span class="kzc-sr-only">'+esc(t('(opens in a new tab)'))+'</span><span class="kzc-file__chev" aria-hidden="true">'+icon('chevron-right')+'</span></a>').firstElementChild;
     bk.href=orgRow.bookingUrl;bk.querySelector('.kzc-linkcard__label').textContent=t('Book an appointment');
     el.appendChild(bk);
   }
@@ -429,7 +437,7 @@ async function viewMore(){
       const row=h('<div class="kzc-kvrow"><span></span><b></b></div>').firstElementChild;
       row.querySelector('span').textContent=i.ref||('#'+i.id);
       if(i.overdue)row.querySelector('span').prepend(h(badge('danger',t('Overdue'))));
-      row.querySelector('b').textContent=i.status;
+      row.querySelector('b').textContent=stateLabel(i.status);
       vc.body.appendChild(row);
     });
     el.appendChild(vc.card);
@@ -456,7 +464,7 @@ async function viewMore(){
   if(!devs.length){dc.body.appendChild(empty('device',t('No devices'),t('No devices connected.')));}
   devs.forEach(dv=>{
     const row=h('<div class="kzc-dev"><span class="kzc-dev__label"></span><span class="kzc-actions"></span></div>').firstElementChild;
-    row.querySelector('.kzc-dev__label').textContent=dv.name+' ('+dv.platform+')';
+    row.querySelector('.kzc-dev__label').textContent=dv.name+(dv.platform?' ('+((PLATFORM_LABEL[dv.platform]||(()=>dv.platform))())+')':'');
     row.querySelector('.kzc-actions').appendChild(btn(t('Remove'),async()=>{const rr=await fetch(base+'/portal/api/devices/'+dv.id,{method:'DELETE',headers:{'X-KZC-CSRF':CSRF||CSRF||ck('kzc_csrf')}});if(rr.ok||rr.status===204)viewMore();},true));
     dc.body.appendChild(row);
   });

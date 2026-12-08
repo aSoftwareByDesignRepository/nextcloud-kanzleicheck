@@ -961,7 +961,8 @@ class SyncBindingTest extends TestCase
 			$this->fail('expected ApiException');
 		} catch (ApiException $e) {
 			$this->assertSame('SYNC_BINDINGS_LIVE', $e->getErrorCode());
-			$this->assertStringContainsString('2', $e->getMessage()); // exact remaining count
+			$this->assertSame('live bindings exist — revoke them first', $e->getMessage());
+			$this->assertSame(2, $e->getFields()['remaining']); // exact remaining count
 		}
 	}
 

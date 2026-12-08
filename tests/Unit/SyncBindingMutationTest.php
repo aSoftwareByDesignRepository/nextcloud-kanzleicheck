@@ -261,7 +261,8 @@ class SyncBindingMutationTest extends TestCase
 			$this->fail('expected ApiException');
 		} catch (ApiException $e) {
 			$this->assertSame('SYNC_BINDINGS_LIVE', $e->getErrorCode());
-			$this->assertStringContainsString('2', $e->getMessage()); // revoked row must not count
+			$this->assertSame('live bindings exist — revoke them first', $e->getMessage());
+			$this->assertSame(2, $e->getFields()['remaining']); // revoked row must not count
 		}
 	}
 
@@ -689,7 +690,7 @@ class SyncBindingMutationTest extends TestCase
 		} catch (ApiException $e) {
 			$this->assertSame('NO_SHARE_PERM', $e->getErrorCode());
 			$this->assertSame(403, $e->getStatus());
-			$this->assertStringContainsString('denied', $e->getMessage()); // error detail concat
+			$this->assertStringContainsString('denied', $e->getFields()['detail']); // error detail concat
 		}
 	}
 

@@ -7,6 +7,7 @@ return [
 		// staff UI
 		['name' => 'page#index', 'url' => '/', 'verb' => 'GET'],
 		['name' => 'page#settings', 'url' => '/settings/{section}', 'verb' => 'GET', 'requirements' => ['section' => '[a-z-]*'], 'defaults' => ['section' => '']],
+		['name' => 'page#approvalProof', 'url' => '/approvals/{id}/proof', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
 		// staff API (door via StaffAccessMiddleware)
 		['name' => 'staffApi#overview', 'url' => '/api/portal/overview', 'verb' => 'GET'],
 		['name' => 'staffApi#inbox', 'url' => '/api/portal/inbox', 'verb' => 'GET'],

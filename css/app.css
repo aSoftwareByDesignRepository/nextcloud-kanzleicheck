@@ -711,11 +711,21 @@ dialog .kzc-btn--primary:active,
 
 /* Kanban board (tasks). */
 .kzc-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--kzc-space-3,12px);margin-top:var(--kzc-space-4,16px);}
-.kzc-col{background:var(--kzc-bg-soft,color-mix(in srgb,var(--color-main-background) 96%,var(--color-main-text) 4%));border-radius:var(--kzc-radius-md,12px);padding:var(--kzc-space-3,12px);}
-.kzc-col__head{display:flex;align-items:center;justify-content:space-between;gap:var(--kzc-space-2,8px);margin:0 0 var(--kzc-space-2,8px);}
-.kzc-col__head h2{font-size:var(--kzc-fs-md,1rem);margin:0;}
-.kzc-col__empty{margin:var(--kzc-space-2,8px) 0 0;font-size:var(--kzc-fs-sm,.875rem);}
+/* Column accent recipe ported from ticketcheck's kanban: per-status
+ * --kzc-col-accent drives the 4px top bar, tinted head band, body tint and
+ * border — no literal colors, everything derives from theme vars. */
+.kzc-col{--kzc-col-accent:color-mix(in srgb,var(--color-main-text) 35%,var(--color-main-background));--kzc-col-head-bg:color-mix(in srgb,var(--color-main-text) 9%,var(--color-main-background));--kzc-col-body-bg:color-mix(in srgb,var(--color-main-text) 3%,var(--color-main-background));--kzc-col-border:color-mix(in srgb,var(--kzc-col-accent) 22%,var(--kzc-border,var(--color-border)));display:flex;flex-direction:column;min-width:0;padding:0;overflow:hidden;background:var(--kzc-col-body-bg);border:1px solid var(--kzc-col-border);border-top:4px solid var(--kzc-col-accent);border-radius:var(--kzc-radius-md,12px);box-shadow:var(--kzc-shadow-sm,0 1px 2px color-mix(in srgb,var(--color-main-text) 8%,transparent));}
+.kzc-col--in-progress{--kzc-col-accent:color-mix(in srgb,var(--color-primary-element,#0082c9) 82%,var(--color-main-text,#1d1d1d) 18%);--kzc-col-head-bg:color-mix(in srgb,var(--color-primary-element) 16%,var(--color-main-background));--kzc-col-body-bg:color-mix(in srgb,var(--color-primary-element) 6%,var(--color-main-background));}
+.kzc-col--waiting{--kzc-col-accent:var(--color-element-warning,var(--color-warning,#a37200));--kzc-col-head-bg:color-mix(in srgb,var(--kzc-col-accent) 14%,var(--color-main-background));--kzc-col-body-bg:color-mix(in srgb,var(--kzc-col-accent) 5%,var(--color-main-background));}
+.kzc-col--done{--kzc-col-accent:var(--color-element-success,var(--color-success,#2d7b41));--kzc-col-head-bg:color-mix(in srgb,var(--kzc-col-accent) 14%,var(--color-main-background));--kzc-col-body-bg:color-mix(in srgb,var(--kzc-col-accent) 5%,var(--color-main-background));}
+@media (prefers-contrast:more){.kzc-col{border-width:2px;border-top-width:5px;}.kzc-col--waiting,.kzc-col--done{--kzc-col-head-bg:var(--color-main-background);--kzc-col-body-bg:var(--color-main-background);}}
+.kzc-col__head{display:flex;align-items:center;gap:var(--kzc-space-2,8px);padding:var(--kzc-space-3,12px);border-bottom:1px solid var(--kzc-col-border);background:var(--kzc-col-head-bg);}
+.kzc-col__head h2{flex:1 1 auto;min-width:0;font-size:var(--kzc-fs-md,1rem);font-weight:600;margin:0;}
+.kzc-col__marker{flex-shrink:0;width:0.625rem;height:0.625rem;border-radius:50%;background:var(--kzc-col-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--kzc-col-accent) 28%,transparent);}
+.kzc-col__cards{display:flex;flex-direction:column;gap:var(--kzc-space-3,12px);flex:1 1 auto;min-height:4rem;padding:var(--kzc-space-3,12px);background:var(--kzc-col-body-bg);}
+.kzc-col__empty{margin:0;font-size:var(--kzc-fs-sm,.875rem);}
 .kzc-card2{background:var(--kzc-bg-card,var(--color-main-background));border:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));border-radius:var(--kzc-radius-sm,8px);padding:var(--kzc-space-3,12px);margin-bottom:var(--kzc-space-2,8px);}
+.kzc-col__cards>.kzc-card2{margin-bottom:0;}
 .kzc-card2__head{display:flex;align-items:center;justify-content:space-between;gap:var(--kzc-space-2,8px);padding-bottom:var(--kzc-space-2,8px);margin-bottom:var(--kzc-space-2,8px);border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));}
 /* Card title is a <button> (opens the detail dialog) — text reset plus the
  * same !important armor as the head icons vs core's bare-button repaint. */
@@ -761,7 +771,7 @@ dialog .kzc-btn--primary:active,
 .kzc-card2--dragging{opacity:.5;}
 .kzc-card2--dragging .kzc-card2__drag{cursor:grabbing;}
 .kzc-card2--saving{opacity:.6;pointer-events:none;}
-.kzc-col--dragover{outline:2px dashed var(--color-primary-element,#0082c9);outline-offset:-2px;background:color-mix(in srgb,var(--color-primary-element,#0082c9) 6%,var(--kzc-bg-soft,var(--color-main-background)));}
+.kzc-col--dragover{outline:2px dashed var(--color-primary-element,#0082c9);outline-offset:-2px;background:color-mix(in srgb,var(--color-primary-element,#0082c9) 10%,var(--kzc-col-body-bg,var(--color-main-background)));}
 
 /* Header → content gap: pack default --kzc-space-5 (24px), halved to
    --kzc-space-3 (12px) app-side (app.css loads after the common packs). */
@@ -935,7 +945,7 @@ dialog .kzc-row:active,
 .kzc-req-group__main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--kzc-space-1,4px);}
 .kzc-req-group__org{font-size:var(--kzc-fs-sm,.875rem);}
 .kzc-req-group__titleline{display:flex;align-items:center;gap:var(--kzc-space-3,12px);flex-wrap:wrap;}
-.kzc-req-group__name{font-size:var(--kzc-fs-md,1rem);overflow-wrap:anywhere;}
+.kzc-req-group__name{font-size:var(--kzc-fs-md,1rem);overflow-wrap:break-word;}
 .kzc-req-group__badges{display:inline-flex;align-items:center;gap:var(--kzc-space-2,8px);flex-wrap:wrap;}
 .kzc-req-group__actions{align-self:center;flex:0 0 auto;display:flex;gap:var(--kzc-space-2,8px);}
 /* Deep-link target (?request=N from the client summary): the band keeps a
@@ -1010,6 +1020,12 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 @media (max-width:768.98px){
 	.kzc-table--reqs .kzc-req-group__head{display:block;}
 	.kzc-table--reqs .kzc-req-group__head>th{display:block;padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);background:color-mix(in srgb,var(--color-main-text) 7%,var(--color-main-background));border-top:0;text-align:start;}
+	.kzc-table--reqs .kzc-req-group__bar{align-items:flex-start;}
+	.kzc-table--reqs .kzc-req-group__main{flex:1 1 100%;width:100%;}
+	.kzc-table--reqs .kzc-req-group__titleline{align-items:flex-start;}
+	.kzc-table--reqs .kzc-req-group__name{flex:1 1 100%;max-width:100%;}
+	.kzc-table--reqs .kzc-req-group__badges{flex:1 1 100%;max-width:100%;}
+	.kzc-table--reqs .kzc-req-group__actions{flex:1 1 100%;justify-content:flex-end;align-self:auto;}
 }
 
 /* Initial-setup coach card (details/summary — collapsed state persists). */

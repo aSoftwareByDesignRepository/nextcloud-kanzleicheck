@@ -223,7 +223,7 @@ class SyncBindingService
 			}
 		}
 		if ($live > 0) {
-			throw new ApiException(409, 'SYNC_BINDINGS_LIVE', $live . ' live binding(s) — revoke them first');
+			throw new ApiException(409, 'SYNC_BINDINGS_LIVE', 'live bindings exist — revoke them first', ['remaining' => $live]);
 		}
 		$identity->setNcUid(null);
 		$identity->setNcUidOrigin(null);
@@ -342,7 +342,7 @@ class SyncBindingService
 		} catch (ApiException $e) {
 			throw $e;
 		} catch (\Throwable $e) {
-			throw new ApiException(403, 'NO_SHARE_PERM', 'actor lacks share permission on the org folder: ' . $e->getMessage());
+			throw new ApiException(403, 'NO_SHARE_PERM', 'actor lacks share permission on the org folder', ['detail' => $e->getMessage()]);
 		}
 	}
 
@@ -481,7 +481,7 @@ class SyncBindingService
 					$share->setPermissions($want);
 					$share = $this->shareManager->updateShare($share);
 				} catch (\Throwable $e) {
-					throw new ApiException(403, 'NO_SHARE_PERM', 'cannot normalise share permissions: ' . $e->getMessage());
+					throw new ApiException(403, 'NO_SHARE_PERM', 'cannot normalise share permissions', ['detail' => $e->getMessage()]);
 				}
 			}
 		}
@@ -515,7 +515,7 @@ class SyncBindingService
 				$share->setPermissions(self::permsMask($perms));
 				$this->shareManager->updateShare($share);
 			} catch (\Throwable $e) {
-				throw new ApiException(403, 'NO_SHARE_PERM', 'cannot update share permissions: ' . $e->getMessage());
+				throw new ApiException(403, 'NO_SHARE_PERM', 'cannot update share permissions', ['detail' => $e->getMessage()]);
 			}
 		}
 		$b->setPerms($perms);

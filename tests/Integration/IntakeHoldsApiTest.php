@@ -222,26 +222,42 @@ final class IntakeHoldsApiTest extends TestCase
 		// survive — a failed accept can never silently drop attachments.
 		$id = self::seedHold('No-org fixture');
 		self::db("UPDATE oc_kzc_intake_hold SET org_id=99999999 WHERE id={$id}");
-		$dir = self::bufferDirFor($id);
-		$this->assertNotSame('', $dir, 'appdata holds dir must resolve');
-		@mkdir($dir, 0777, true);
-		file_put_contents($dir . '/stuck.pdf', 'payload');
-		$r = self::http('POST', "/apps/kanzleicheck/api/portal/intake-holds/{$id}/decide", ['action' => 'accept']);
-		$this->assertSame(200, $r['status']);
-		$data = $r['json']['data'] ?? [];
-		$this->assertSame('held', $data['state'] ?? null);
-		$this->assertSame(1, $data['failed'] ?? -1);
-		$this->assertSame(['stuck.pdf'], $data['errors'] ?? null);
-		$this->assertSame('held', self::db("SELECT state FROM oc_kzc_intake_hold WHERE id={$id}"), 'unfilable accept must not settle the hold');
-		$this->assertSame('', self::db("SELECT COALESCE(reviewed_by,'') FROM oc_kzc_intake_hold WHERE id={$id}"), 'unfilable accept must not record a reviewer');
-		$this->assertFileExists($dir . '/stuck.pdf', 'quarantined file must survive a failed accept');
-		@unlink($dir . '/stuck.pdf');
-		@rmdir($dir);
+		self::seedBufferedFile($id, 'stuck.pdf', 'payload');
+		try {
+			$r = self::http('POST', "/apps/kanzleicheck/api/portal/intake-holds/{$id}/decide", ['action' => 'accept']);
+			$this->assertSame(200, $r['status']);
+			$data = $r['json']['data'] ?? [];
+			$this->assertSame('held', $data['state'] ?? null);
+			$this->assertSame(1, $data['failed'] ?? -1);
+			$this->assertSame(['stuck.pdf'], $data['errors'] ?? null);
+			$this->assertSame('held', self::db("SELECT state FROM oc_kzc_intake_hold WHERE id={$id}"), 'unfilable accept must not settle the hold');
+			$this->assertSame('', self::db("SELECT COALESCE(reviewed_by,'') FROM oc_kzc_intake_hold WHERE id={$id}"), 'unfilable accept must not record a reviewer');
+			$this->assertSame(
+				[['name' => 'stuck.pdf', 'size' => 7]],
+				self::holdService()->bufferedFiles($id),
+				'quarantined file must survive a failed accept',
+			);
+		} finally {
+			self::holdService()->clearBuffer($id);
+		}
 	}
 
-	private static function bufferDirFor(int $holdId): string
+	private static function holdService(): \OCA\KanzleiCheck\Service\IntakeHoldService
 	{
-		$roots = glob('/var/www/html/data/appdata_*/kanzleicheck/holds') ?: [];
-		return $roots === [] ? '' : $roots[0] . '/' . $holdId;
+		return \OCP\Server::get(\OCA\KanzleiCheck\Service\IntakeHoldService::class);
+	}
+
+	private static function seedBufferedFile(int $holdId, string $name, string $content): void
+	{
+		$tmp = tempnam(sys_get_temp_dir(), 'kzc_hold_test_');
+		if ($tmp === false) {
+			throw new \RuntimeException('tempnam failed');
+		}
+		file_put_contents($tmp, $content);
+		try {
+			self::holdService()->bufferFile($holdId, $name, $tmp);
+		} finally {
+			@unlink($tmp);
+		}
 	}
 }

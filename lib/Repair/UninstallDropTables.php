@@ -14,7 +14,9 @@ declare(strict_types=1);
  */
 namespace OCA\KanzleiCheck\Repair;
 
+use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use OCP\Files\NotFoundException;
 use OCP\IConfig;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
@@ -128,8 +130,10 @@ final class UninstallDropTables implements IRepairStep
 
 		$this->config->deleteAppValues(self::APP_ID);
 
+		$this->purgeUpgradeBackupSnapshots($output);
+
 		$output->info(sprintf(
-			'kanzleicheck: dropped %d of %d table(s); removed %d migration row(s) and app config. Documents in Files are untouched.',
+			'kanzleicheck: dropped %d of %d table(s); removed %d migration row(s), app config, and upgrade-backup snapshots. Documents in Files are untouched.',
 			$dropped,
 			count(self::TABLES),
 			$migrationsRemoved,
@@ -177,5 +181,30 @@ final class UninstallDropTables implements IRepairStep
 		if ($revoked > 0) {
 			$output->info(sprintf('kanzleicheck: revoked %d binding share(s) before table drop.', $revoked));
 		}
+	}
+
+	/**
+	 * Pre-update JSON snapshots contain full table exports — remove on explicit app removal.
+	 */
+	private function purgeUpgradeBackupSnapshots(IOutput $output): void
+	{
+		$instanceId = (string)$this->config->getSystemValue('instanceid', '');
+		if ($instanceId === '') {
+			return;
+		}
+
+		$path = 'appdata_' . $instanceId . '/' . self::APP_ID . '/upgrade-backups';
+		try {
+			$node = $this->rootFolder->get($path);
+		} catch (NotFoundException) {
+			return;
+		}
+
+		if (!$node instanceof Folder) {
+			return;
+		}
+
+		$node->delete();
+		$output->info('kanzleicheck: removed upgrade-backup snapshots from app data.');
 	}
 }

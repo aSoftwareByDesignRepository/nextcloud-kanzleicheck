@@ -48,11 +48,17 @@
 		var node = document.createElement(tag);
 		if (attrs) {
 			Object.keys(attrs).forEach(function (k) {
-				if (k === 'class') node.className = attrs[k];
-				else if (k === 'text') node.textContent = attrs[k];
-				else if (k === 'html') node.innerHTML = attrs[k];
-				else if (k.slice(0, 2) === 'on' && typeof attrs[k] === 'function') node.addEventListener(k.slice(2).toLowerCase(), attrs[k]);
-				else node.setAttribute(k, attrs[k]);
+				var v = attrs[k];
+				// null/false/undefined must NOT become a stringified attribute —
+				// setAttribute('selected','null') still marks the option selected
+				// (boolean-attribute presence wins). Skip, so `cond ? 'x' : null`
+				// call sites behave like real conditionals.
+				if (v === null || v === undefined || v === false) return;
+				if (k === 'class') node.className = v;
+				else if (k === 'text') node.textContent = v;
+				else if (k === 'html') node.innerHTML = v;
+				else if (k.slice(0, 2) === 'on' && typeof v === 'function') node.addEventListener(k.slice(2).toLowerCase(), v);
+				else node.setAttribute(k, v === true ? '' : v);
 			});
 		}
 		(children || []).forEach(function (c) {
@@ -122,6 +128,36 @@
 		});
 	}
 
+	/**
+	 * download(path, opts) → Promise<Blob> — api()'s sibling for non-JSON
+	 * responses (posters, exports). Errors still surface as ApiError.
+	 */
+	function download(path, opts) {
+		opts = opts || {};
+		var headers = { 'OCS-APIREQUEST': 'true', 'requesttoken': requestToken() };
+		var init = { method: opts.method || 'GET', headers: headers, credentials: 'same-origin' };
+		if (opts.json !== undefined) {
+			headers['Content-Type'] = 'application/json';
+			init.body = JSON.stringify(opts.json);
+		}
+		return fetch(appBase() + (boot.apiBase || '/api') + path, init).then(function (res) {
+			if (!res.ok) {
+				return res.json().catch(function () { return {}; })
+					.then(function (b) { throw new ApiError(b, res.status); });
+			}
+			return res.blob();
+		});
+	}
+
+	function saveBlob(blob, filename) {
+		var a = document.createElement('a');
+		a.href = URL.createObjectURL(blob);
+		a.download = filename;
+		document.body.appendChild(a);
+		a.click();
+		setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 100);
+	}
+
 	/* ---------- formatting ---------- */
 
 	function fmtDate(iso) {
@@ -155,10 +191,20 @@
 	/* ---------- badges ---------- */
 
 	var VARIANTS = ['neutral', 'success', 'warn', 'danger', 'info'];
+	// Legacy aliases older callers still pass — normalize instead of
+	// silently degrading every status pill to neutral (variant-mismatch
+	// defect class: 'muted'/'warning' never styled).
+	var VARIANT_ALIASES = { muted: 'neutral', warning: 'warn' };
 
 	function badge(variant, text) {
+		if (VARIANT_ALIASES[variant]) variant = VARIANT_ALIASES[variant];
 		if (VARIANTS.indexOf(variant) === -1) variant = 'neutral';
-		return el('span', { class: 'kzc-badge kzc-badge--' + variant, text: text });
+		// Design-system badge recipe: pill + leading dot + label. The dot is
+		// pure decoration (the label carries the meaning), hence aria-hidden.
+		return el('span', { class: 'kzc-badge kzc-badge--' + variant }, [
+			el('span', { class: 'kzc-badge__dot', 'aria-hidden': 'true' }),
+			el('span', { class: 'kzc-badge__label', text: text })
+		]);
 	}
 
 	/* ---------- misc helpers ---------- */
@@ -571,6 +617,41 @@
 		});
 	}
 
+	/**
+	 * inputDialog(title, label, { submitLabel, placeholder, required })
+	 *   → Promise<string|null> — the trimmed value, or null on cancel.
+	 */
+	function inputDialog(title, label, opts) {
+		opts = opts || {};
+		var input = el('input', {
+			class: 'kzc-input', type: 'text', name: 'value', maxlength: '200',
+			id: 'kzc-input-dlg-v',
+			placeholder: opts.placeholder || '', autocomplete: 'off'
+		});
+		if (opts.required !== false) input.required = true;
+		return new Promise(function (resolve) {
+			var resolved = false;
+			openDialog({
+				title: title,
+				body: el('div', { class: 'kzc-field' }, [
+					el('label', { class: 'kzc-label', text: label, 'for': 'kzc-input-dlg-v' }),
+					input
+				]),
+				submitLabel: opts.submitLabel || t('Save'),
+				cancelLabel: t('Cancel'),
+				danger: false,
+				onSubmit: function (fd) {
+					var v = String(fd.get('value') || '').trim();
+					if (v === '') return false;
+					resolved = true;
+					resolve(v);
+				}
+			}).dialog.addEventListener('close', function () {
+				if (!resolved) resolve(null);
+			});
+		});
+	}
+
 	/* ---------- page actions ---------- */
 
 	/**
@@ -739,6 +820,8 @@
 		esc: esc,
 		el: el,
 		api: api,
+		download: download,
+		saveBlob: saveBlob,
 		appBase: appBase,
 		fmtDate: fmtDate,
 		fmtDateTime: fmtDateTime,
@@ -751,6 +834,7 @@
 		busyGuard: busyGuard,
 		openDialog: openDialog,
 		confirmDialog: confirmDialog,
+		inputDialog: inputDialog,
 		pageActions: pageActions,
 		initFilterPanel: initFilterPanel,
 		markFieldError: markFieldError,

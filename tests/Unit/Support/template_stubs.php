@@ -25,3 +25,14 @@ if (!function_exists('print_unescaped')) {
 		echo (string)$text;
 	}
 }
+if (!function_exists('style')) {
+	/** Asset-registration no-op for template render tests (kernel absent). */
+	function style(string $app, string $file): void {
+	}
+}
+
+if (!function_exists('script')) {
+	/** Asset-registration no-op for template render tests (kernel absent). */
+	function script(string $app, string $file): void {
+	}
+}
