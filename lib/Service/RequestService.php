@@ -42,6 +42,8 @@ class RequestService
 	public const MAX_OPEN_PER_ORG = 200;
 	public const MAX_REMINDERS = 5;
 	public const ITEM_KINDS = ['upload', 'confirm', 'form'];
+	/** Producible request lifecycle states (the UI filter contract). */
+	public const STATES = ['open', 'complete', 'closed'];
 
 	public function __construct(
 		private readonly DocRequestMapper $requests,

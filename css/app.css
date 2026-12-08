@@ -896,7 +896,7 @@ dialog .kzc-row:active,
 .kzc-req-group__main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--kzc-space-1,4px);}
 .kzc-req-group__org{font-size:var(--kzc-fs-sm,.875rem);}
 .kzc-req-group__titleline{display:flex;align-items:center;gap:var(--kzc-space-3,12px);flex-wrap:wrap;}
-.kzc-req-group__name{font-size:var(--kzc-fs-md,1rem);overflow-wrap:anywhere;}
+.kzc-req-group__name{font-size:var(--kzc-fs-md,1rem);overflow-wrap:break-word;}
 .kzc-req-group__badges{display:inline-flex;align-items:center;gap:var(--kzc-space-2,8px);flex-wrap:wrap;}
 .kzc-req-group__actions{align-self:center;flex:0 0 auto;display:flex;gap:var(--kzc-space-2,8px);}
 /* Top-level filter rows in #kzc-body breathe 24px before the list — the pack
@@ -920,6 +920,12 @@ dialog .kzc-row:active,
 @media (max-width:768.98px){
 	.kzc-table--reqs .kzc-req-group__head{display:block;}
 	.kzc-table--reqs .kzc-req-group__head>th{display:block;padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);background:color-mix(in srgb,var(--color-main-text) 7%,var(--color-main-background));border-top:0;text-align:start;}
+	.kzc-table--reqs .kzc-req-group__bar{align-items:flex-start;}
+	.kzc-table--reqs .kzc-req-group__main{flex:1 1 100%;width:100%;}
+	.kzc-table--reqs .kzc-req-group__titleline{align-items:flex-start;}
+	.kzc-table--reqs .kzc-req-group__name{flex:1 1 100%;max-width:100%;}
+	.kzc-table--reqs .kzc-req-group__badges{flex:1 1 100%;max-width:100%;}
+	.kzc-table--reqs .kzc-req-group__actions{flex:1 1 100%;justify-content:flex-end;align-self:auto;}
 }
 
 /* Initial-setup coach card (details/summary — collapsed state persists). */

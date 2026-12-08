@@ -87,7 +87,7 @@ test.describe('requests grouped table', () => {
 		expect(seen.some(u => /[?&]mine=1/.test(u))).toBe(true);
 		// values carry the raw enum; labels are real (non-empty) text
 		const pairs = await page.evaluate(() => [...document.querySelectorAll('#kzc-f-state option')].map(o => [o.value, o.textContent.trim()]));
-		expect(pairs.map(p => p[0])).toEqual(['', 'open', 'complete', 'closed', 'cancelled']);
+		expect(pairs.map(p => p[0])).toEqual(['', 'open', 'complete', 'closed']);
 		expect(pairs.every(p => p[1].length > 0)).toBe(true);
 	});
 
@@ -102,11 +102,13 @@ test.describe('requests grouped table', () => {
 		expect(seen.every(u => /[?&]state=open/.test(u))).toBe(true);
 		expect(await page.evaluate(() => document.querySelector('#kzc-f-state').value)).toBe('open');
 		const groups0 = await page.evaluate(() => [...document.querySelectorAll('.kzc-req-group__badges .kzc-badge__label')].map(b => b.textContent.trim()));
-		expect(groups0.every(s => !/^(complete|closed|cancelled|abgeschlossen|geschlossen|storniert)$/i.test(s))).toBe(true);
-		// opting into a terminal state must still work
-		await page.selectOption('#kzc-f-state', 'closed');
-		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
-		expect(seen.some(u => /[?&]state=closed/.test(u))).toBe(true);
+		expect(groups0.every(s => !/^(complete|closed|abgeschlossen|geschlossen)$/i.test(s))).toBe(true);
+		// every terminal enum option must still work
+		for (const state of ['complete', 'closed']) {
+			await page.selectOption('#kzc-f-state', state);
+			await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
+			expect(seen.some(u => new RegExp('[?&]state=' + state + '([&#]|$)').test(u))).toBe(true);
+		}
 		// and "All states" lifts the filter entirely
 		await page.selectOption('#kzc-f-state', '');
 		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
@@ -152,7 +154,7 @@ test.describe('requests grouped table', () => {
 		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
 		const posted = [];
 		page.on('request', r => { if (r.method() === 'POST' && /\/api\/portal\/requests$/.test(r.url())) posted.push(r.postDataJSON()); });
-		await page.getByRole('button', { name: /Neue Anfrage|New request/ }).click();
+		await page.locator('#kzc-page-actions .kzc-btn--primary').click();
 		const dlg = page.locator('dialog.kzc-dialog[open]');
 		await expect(dlg).toBeVisible();
 		const list = dlg.locator('.kzc-itemlist');
@@ -180,7 +182,7 @@ test.describe('requests grouped table', () => {
 		const labels = await page.evaluate(() => [...document.querySelectorAll('dialog .kzc-itemlist input')].map(i => i.getAttribute('aria-label')));
 		expect(labels).toEqual(['Document 1', 'Document 2', 'Document 3']);
 		// submit — every typed row must reach the API as its own item
-		await dlg.getByRole('button', { name: /Erstellen|Create/ }).click();
+		await dlg.locator('.kzc-dialog__actions .kzc-btn--primary').click();
 		await expect(dlg).toBeHidden({ timeout: 10000 });
 		expect(posted.length).toBe(1);
 		const items = (posted[0].items || []).map(i => i.label);
@@ -188,24 +190,56 @@ test.describe('requests grouped table', () => {
 	});
 
 	test('mobile card mode keeps rows readable, no horizontal scroll', async ({ page }) => {
-		await page.setViewportSize({ width: 390, height: 844 });
+		await page.setViewportSize({ width: 320, height: 800 });
 		await page.goto('/index.php/apps/kanzleicheck/?view=requests', { waitUntil: 'domcontentloaded' });
 		const table = page.locator('table.kzc-table--reqs');
 		await expect(table.or(page.locator('.kzc-empty-state'))).toBeVisible({ timeout: 20000 });
 		if (await table.isVisible()) {
-			const layout = await page.evaluate(() => {
-				const tr = document.querySelector('.kzc-req-group > tr:not(.kzc-req-group__head)');
-				const before = document.querySelector('.kzc-table--cards td[data-cell]');
-				return {
-					trDisplay: tr ? getComputedStyle(tr).display : null,
-					labelShown: before ? getComputedStyle(before, '::before').content !== 'none' : null,
-					docW: document.documentElement.scrollWidth,
-					winW: window.innerWidth,
-				};
-			});
-			expect(layout.trDisplay).toBe('block'); // card collapse active
-			expect(layout.labelShown).toBe(true);   // data-cell labels present
-			expect(layout.docW).toBeLessThanOrEqual(layout.winW); // no h-scroll
+			for (const width of [320, 375, 768]) {
+				await page.setViewportSize({ width, height: 800 });
+				await page.waitForFunction(() => {
+					const el = document.querySelector('.kzc-req-group__main');
+					return el && getComputedStyle(el).flexBasis === '100%';
+				});
+				const layout = await page.evaluate(() => {
+					const tr = document.querySelector('.kzc-req-group > tr:not(.kzc-req-group__head)');
+					const before = document.querySelector('.kzc-table--cards td[data-cell]');
+					const group = document.querySelector('.kzc-req-group');
+					const rect = (el) => el ? el.getBoundingClientRect() : null;
+					const bar = group && rect(group.querySelector('.kzc-req-group__bar'));
+					const main = group && rect(group.querySelector('.kzc-req-group__main'));
+					const org = group && rect(group.querySelector('.kzc-req-group__org'));
+					const nameEl = group && group.querySelector('.kzc-req-group__name');
+					const name = nameEl && rect(nameEl);
+					const badges = group && rect(group.querySelector('.kzc-req-group__badges'));
+					const actions = group && rect(group.querySelector('.kzc-req-group__actions'));
+					const button = group && rect(group.querySelector('.kzc-req-group__actions .kzc-btn'));
+					return {
+						trDisplay: tr ? getComputedStyle(tr).display : null,
+						labelShown: before ? getComputedStyle(before, '::before').content !== 'none' : null,
+						docW: document.documentElement.scrollWidth,
+						winW: window.innerWidth,
+						bar, main, org, name, badges, actions, button,
+						nameWrap: nameEl ? getComputedStyle(nameEl).overflowWrap : null,
+						nameBreak: nameEl ? getComputedStyle(nameEl).wordBreak : null,
+					};
+				});
+				expect(layout.trDisplay).toBe('block'); // card collapse active
+				expect(layout.labelShown).toBe(true);   // data-cell labels present
+				expect(layout.docW).toBeLessThanOrEqual(layout.winW); // no h-scroll
+				expect(layout.main.width).toBeGreaterThanOrEqual(layout.bar.width - 1);
+				expect(layout.org.width).toBeGreaterThanOrEqual(layout.main.width - 1);
+				expect(layout.name.width).toBeGreaterThanOrEqual(layout.main.width - 1);
+				expect(layout.badges.width).toBeGreaterThanOrEqual(layout.main.width - 1);
+				expect(layout.nameWrap).toBe('break-word');
+				expect(layout.nameBreak).not.toBe('break-all');
+				if (layout.actions && layout.button) {
+					expect(layout.actions.width).toBeGreaterThanOrEqual(layout.main.width - 1);
+					expect(layout.actions.top).toBeGreaterThanOrEqual(layout.main.bottom - 1);
+					expect(layout.button.height).toBeGreaterThanOrEqual(44);
+					expect(layout.button.right).toBeLessThanOrEqual(layout.bar.right + 1);
+				}
+			}
 		}
 	});
 });

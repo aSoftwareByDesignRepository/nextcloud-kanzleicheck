@@ -18,6 +18,22 @@ class PresetCatalog
 {
 	public const IDS = ['generic', 'tax_office', 'agency', 'property', 'it_service'];
 
+	/** Presentation labels currently ship only in de/en. The first non-empty
+	 * candidate wins; an Accept-Language header uses its primary range. Every
+	 * unsupported locale falls back to English instead of leaking German chrome. */
+	public function resolveLabelLang(?string ...$candidates): string
+	{
+		foreach ($candidates as $candidate) {
+			$lang = strtolower(trim((string)$candidate));
+			if ($lang === '') {
+				continue;
+			}
+			$lang = trim(explode(',', $lang)[0]);
+			return str_starts_with($lang, 'de') ? 'de' : 'en';
+		}
+		return 'de';
+	}
+
 	/** @return array{orgLabel:string,orgPerson:string,board:array{new:string,in_progress:string,waiting:string,done:string},urgent:bool,visibility:string} */
 	public function get(string $preset, string $lang = 'de'): array
 	{

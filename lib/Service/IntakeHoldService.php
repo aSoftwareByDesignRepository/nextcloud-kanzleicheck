@@ -181,6 +181,8 @@ class IntakeHoldService
 						$this->uploads->store($eingang, $orgId, 'intake:' . $hold->getSenderHash(), $tmp, $node->getName(), 'intake', 'per E-Mail (freigegeben)');
 						$stored++;
 						try {
+							// best-effort: the upload row holds the durable post-accept bytes;
+							// a failed buffer delete only leaves a retryable quarantine copy.
 							$node->delete();
 						} catch (\Throwable $e) {
 							$this->logger->warning('kanzleicheck hold accept buffer file delete failed', ['file' => $node->getName(), 'e' => $e->getMessage()]);

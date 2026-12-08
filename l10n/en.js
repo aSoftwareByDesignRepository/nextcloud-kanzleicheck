@@ -187,6 +187,7 @@ OC.L10N.register(
 	"could not assign seat" : "could not assign seat",
 	"Could not load conversations." : "Could not load conversations.",
 	"Could not load the board." : "Could not load the board.",
+	"Could not load the clients." : "Could not load the clients.",
 	"Could not load the overview." : "Could not load the overview.",
 	"Could not load the requests." : "Could not load the requests.",
 	"Could not load uploads." : "Could not load uploads.",

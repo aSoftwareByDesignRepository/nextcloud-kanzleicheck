@@ -154,6 +154,14 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 		return ActorResolver::portal((int)$this->identity()->getId());
 	}
 
+	private function presetLang(): string
+	{
+		return $this->presets->resolveLabelLang(
+			$this->request->getHeader('Accept-Language'),
+			$this->identity()->getLocale()
+		);
+	}
+
 	private function orgFolder(int $orgId): \OCP\Files\Folder
 	{
 		$org = $this->companionOrg($orgId);
@@ -317,7 +325,7 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 	public function tasks(int $orgId): JSONResponse
 	{
 		$this->companionOrg($orgId);
-		$p = $this->presets->get($this->settings->get('preset'));
+		$p = $this->presets->get($this->settings->get('preset'), $this->presetLang());
 		$out = array_map(fn($t) => ['id' => (int)$t->getId(), 'title' => $t->getTitle(),
 			'status' => $t->getStatus(), 'statusLabel' => $p['board'][$t->getStatus()] ?? $t->getStatus(),
 			'dueDate' => $t->getDueDate()?->format('Y-m-d'),
