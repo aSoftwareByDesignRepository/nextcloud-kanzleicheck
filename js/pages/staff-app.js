@@ -724,6 +724,7 @@ async function openTaskDetail(taskId,afterSave){
     +'<div class="kzc-field"><label class="kzc-label" for="td-assignee">'+esc(t('Assignee'))+'</label><input id="td-assignee" name="assignee" class="kzc-input" type="text" maxlength="64"></div>'
     +'<p class="kzc-muted" data-kzc-td-audit></p>';
   const dlg=dlgShell(t('Task'),body,t('Save'));
+  window.KanzleiCheckDates&&window.KanzleiCheckDates.applyLocaleToTemporalInputs(dlg);
   let rev=0;
   const fmt=iso=>iso?new Date(iso).toLocaleString():'—';
   function fill(d){
