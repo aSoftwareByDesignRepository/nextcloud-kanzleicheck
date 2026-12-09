@@ -21,15 +21,18 @@ final class ClientTodoRow {
 	public const NOT_A_CONFIRMATION = 'This item needs a file. Confirm only is for items that ask you to confirm, without uploading a file.';
 
 	/**
-	 * @return array{kind:string,id:int,itemId:int,title:string,itemKind:string,formId:?int,hint:?string,state:string,rejectReason:?string,deadline:?string,overdue:bool}
+	 * @return array{kind:string,id:int,itemId:int,title:string,requestTitle:string,requestNote:?string,itemKind:string,formId:?int,hint:?string,state:string,rejectReason:?string,deadline:?string,overdue:bool,deliveredAt:?string,reviewedAt:?string,deliveredFiles:list<string>}
 	 */
 	public static function requestItem(DocRequest $request, ReqItem $item, bool $overdue): array {
 		$hint = $item->getHint();
+		$note = $request->getNote();
 		return [
 			'kind' => 'request',
 			'id' => (int)$request->getId(),
 			'itemId' => (int)$item->getId(),
 			'title' => $item->getLabel(),
+			'requestTitle' => $request->getTitle(),
+			'requestNote' => ($note === null || $note === '') ? null : $note,
 			'itemKind' => $item->getKind(),
 			'formId' => $item->getFormId(),
 			'hint' => ($hint === null || $hint === '') ? null : $hint,
@@ -37,6 +40,11 @@ final class ClientTodoRow {
 			'rejectReason' => $item->getRejectReason(),
 			'deadline' => $request->getDeadline()?->format('Y-m-d'),
 			'overdue' => $overdue,
+			'deliveredAt' => $item->getDeliveredAt()?->format('Y-m-d'),
+			'reviewedAt' => $item->getReviewedAt()?->format('Y-m-d'),
+			// filled by the caller — upload file names come from kzc_req_file,
+			// not the item row itself
+			'deliveredFiles' => [],
 		];
 	}
 

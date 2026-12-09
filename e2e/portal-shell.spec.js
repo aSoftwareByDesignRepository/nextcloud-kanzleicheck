@@ -103,9 +103,16 @@ test.describe('client portal shell', () => {
 						{
 							kind: 'request', id: 5, itemId: 6, title: '<img src=x>',
 							itemKind: 'upload', hint: 'Scan of the list', rejectReason: 'illegible',
-							deadline: '2026-12-31', overdue: true,
+							deadline: '2026-12-31', overdue: true, state: 'rejected',
+							requestTitle: 'Unterlagen 2025',
 						},
-						{ kind: 'request', id: 5, itemId: 3, title: 'Keine Entgeltänderungen', itemKind: 'confirm' },
+						{ kind: 'request', id: 5, itemId: 3, title: 'Keine Entgeltänderungen', itemKind: 'confirm', state: 'open', requestTitle: 'Unterlagen 2025' },
+						{
+							kind: 'request', id: 9, itemId: 8, title: 'Darlehensvertrag Scan',
+							itemKind: 'upload', state: 'delivered', requestTitle: 'Verträge',
+							deliveredAt: '2026-12-08', deliveredFiles: ['scan-vertrag.pdf'],
+						},
+						{ kind: 'request', id: 9, itemId: 7, title: 'Empfang bestätigt', itemKind: 'confirm', state: 'delivered', requestTitle: 'Verträge' },
 					],
 				});
 			}
@@ -136,10 +143,28 @@ test.describe('client portal shell', () => {
 		await expect(uploadRow).toContainText('Scan of the list');
 		await expect(uploadRow.locator('.kzc-field-error')).toContainText('illegible');
 		await expect(uploadRow).toContainText('2026-12-31');
-		await expect(uploadRow.locator('.kzc-badge--danger')).toBeVisible();
+		// Rejected in the Status cell + Overdue in the Due cell are both danger
+		await expect(uploadRow.locator('.kzc-badge--danger')).toHaveCount(2);
+		await expect(uploadRow.locator('.kzc-badge--danger').first()).toBeVisible();
 		const confirmRow = table.locator('tbody tr', { hasText: 'Keine Entgeltänderungen' });
 		await expect(confirmRow.locator('[data-kzc-action="confirm"]')).toBeVisible();
 		await expect(confirmRow.locator('[data-kzc-action="upload"]')).toHaveCount(0);
+		// Items group under their request title; delivered rows move to the
+		// review table — an upload there is Replace, a confirm has none.
+		await expect(table.locator('tr.kzc-todo-group', { hasText: 'Unterlagen 2025' })).toBeVisible();
+		const waiting = page.locator('#kzc-todo-waiting');
+		await expect(waiting).toBeVisible();
+		await expect(page.locator('.kzc-start__subhead').filter({ hasText: /Waiting for review|Wartet auf Prüfung/ })).toBeVisible();
+		await expect(waiting.locator('tr.kzc-todo-group', { hasText: 'Verträge' })).toBeVisible();
+		const sentRow = waiting.locator('tbody tr', { hasText: 'Darlehensvertrag Scan' });
+		await expect(sentRow).toBeVisible();
+		await expect(sentRow).toContainText('scan-vertrag.pdf');
+		await expect(sentRow.locator('.kzc-badge--success')).toBeVisible();
+		await expect(sentRow.locator('[data-kzc-action="replace"]')).toBeVisible();
+		await expect(sentRow.locator('[data-kzc-action="upload"]')).toHaveCount(0);
+		const sentConfirm = waiting.locator('tbody tr', { hasText: 'Empfang bestätigt' });
+		await expect(sentConfirm).toBeVisible();
+		await expect(sentConfirm.locator('[data-kzc-action]')).toHaveCount(0);
 		const tableBox = await table.boundingBox();
 		const buttonBox = await uploadRow.locator('[data-kzc-action="upload"]').boundingBox();
 		expect(buttonBox.width).toBeLessThan(tableBox.width * 0.7);
@@ -159,8 +184,8 @@ test.describe('client portal shell', () => {
 		await expect(uploadRow.locator('[data-kzc-action="upload"]')).toBeVisible();
 		const thead = await table.locator('thead').boundingBox();
 		expect(thead.height).toBeLessThan(2);
-		const overflow = await page.locator('.kzc-start .kzc-table-wrap').evaluate((node) => node.scrollWidth - node.clientWidth);
-		expect(overflow).toBeLessThanOrEqual(1);
+		const overflows = await page.locator('.kzc-start .kzc-table-wrap').evaluateAll((nodes) => nodes.map((node) => node.scrollWidth - node.clientWidth));
+		overflows.forEach((overflow) => expect(overflow).toBeLessThanOrEqual(1));
 	});
 
 	test('a failed to-do load is not shown as all done', async ({ page }) => {

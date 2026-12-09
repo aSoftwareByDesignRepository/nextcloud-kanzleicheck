@@ -468,7 +468,7 @@ function taskCard(it,status,cols){
   const vis=c.querySelector('.kzc-card2__vis');
   const visOn=it.visibility==='status';
   vis.innerHTML=icon(visOn?'eye':'eye-off');
-  const visLabel=visOn?t('Visible to clients'):t('Hidden from clients');
+  const visLabel=visOn?t('Clients see title, status and note'):t('Hidden from clients');
   vis.setAttribute('aria-label',visLabel+': '+it.title);
   vis.setAttribute('aria-pressed',visOn?'true':'false');
   vis.title=visLabel;

@@ -62,10 +62,13 @@
 	}
 
 	/**
-	 * Which buttons a Start card offers.
+	 * Which buttons a Start row offers.
 	 * Confirm only exists for a confirmation item. An upload item never gets it.
 	 * A missing itemKind is treated as an upload so an old payload cannot offer
 	 * a confirmation the server will reject.
+	 * A delivered item is in review: an upload item may still replace its file
+	 * (the server permits re-delivery), a confirm item offers nothing —
+	 * re-confirming would only restamp delivered_at.
 	 * @return {string[]}
 	 */
 	function todoActions(item) {
@@ -81,6 +84,9 @@
 		if (item.kind !== 'request' || !item.itemId) {
 			return [];
 		}
+		if (item.state === 'delivered') {
+			return item.itemKind === 'confirm' || item.itemKind === 'form' ? [] : ['replace'];
+		}
 		if (item.itemKind === 'confirm') {
 			return ['confirm'];
 		}
@@ -91,13 +97,52 @@
 	}
 
 	/**
+	 * Which Start section a row belongs to. Delivered request items wait for
+	 * staff review; everything else is an open to-do. A missing state is open —
+	 * an old payload must not hide a row in the review section.
+	 */
+	function todoSection(item) {
+		if (item && item.kind === 'request' && item.state === 'delivered') {
+			return 'waiting';
+		}
+		return 'todo';
+	}
+
+	/**
+	 * The group a Start row renders under inside its section. Request items
+	 * group by their parent request (id keeps identical titles distinct);
+	 * approvals and forms get one labelled group each. label is a msgid for
+	 * the fixed groups and the raw request title otherwise.
+	 * @return {{id:string,label:string}}
+	 */
+	function todoGroup(item) {
+		if (!item || typeof item !== 'object') {
+			return { id: 'other', label: '' };
+		}
+		if (item.kind === 'request') {
+			return { id: 'req:' + String(item.id), label: item.requestTitle ? String(item.requestTitle) : '' };
+		}
+		if (item.kind === 'approval') {
+			return { id: 'approvals', label: 'Approvals' };
+		}
+		if (item.kind === 'form') {
+			return { id: 'forms', label: 'Forms' };
+		}
+		return { id: 'other', label: '' };
+	}
+
+	/**
 	 * The cells of one Start-page row. Titles, hints and reject reasons are
 	 * returned as text. The caller must not put them through innerHTML.
 	 * overdue is only the boolean true — a truthy string must not paint Overdue.
 	 */
 	function todoRowModel(item) {
 		if (!item || typeof item !== 'object') {
-			return { title: '', hint: '', reject: '', due: '', overdue: false, actions: [] };
+			return {
+				title: '', hint: '', reject: '', due: '', overdue: false,
+				state: '', deliveredAt: '', reviewedAt: '', deliveredFiles: [],
+				note: '', actions: [],
+			};
 		}
 		return {
 			title: item.title == null ? '' : String(item.title),
@@ -105,6 +150,11 @@
 			reject: item.rejectReason ? String(item.rejectReason) : '',
 			due: item.deadline ? String(item.deadline) : '',
 			overdue: item.overdue === true,
+			state: item.state ? String(item.state) : '',
+			deliveredAt: item.deliveredAt ? String(item.deliveredAt) : '',
+			reviewedAt: item.reviewedAt ? String(item.reviewedAt) : '',
+			deliveredFiles: Array.isArray(item.deliveredFiles) ? item.deliveredFiles.map(String) : [],
+			note: item.note ? String(item.note) : '',
 			actions: todoActions(item),
 		};
 	}
@@ -134,6 +184,8 @@
 		resolveView: resolveView,
 		nextNavState: nextNavState,
 		todoActions: todoActions,
+		todoSection: todoSection,
+		todoGroup: todoGroup,
 		todoRowModel: todoRowModel,
 		safeMailto: safeMailto,
 		safeHttpUrl: safeHttpUrl,

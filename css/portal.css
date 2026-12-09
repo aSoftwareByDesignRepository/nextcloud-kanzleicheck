@@ -67,7 +67,7 @@
    and the appointment sit above it: they are not to-do rows. Guest CSS
    forces every table onto one line, and the staff table pack only matches
    #app-content.kzc-app, which this guest page never renders. */
-.kzc-start{max-width:56rem;display:flex;flex-direction:column;gap:var(--kzc-space-4,16px);}
+.kzc-start{display:flex;flex-direction:column;gap:var(--kzc-space-4,16px);}
 .kzc-start__contact{margin:0;line-height:var(--kzc-line-base,1.45);}
 .kzc-start__contact a{color:var(--color-primary-element,#0082c9);text-decoration:underline;cursor:pointer;}
 .kzc-start__book{
@@ -113,8 +113,30 @@
 .kzc-start .kzc-badge{white-space:nowrap;}
 .kzc-start .kzc-todo__title{display:block;font-weight:700;}
 .kzc-start .kzc-todo__hint{margin:var(--kzc-space-1,4px) 0 0;}
+.kzc-start .kzc-todo__files,
+.kzc-start .kzc-todo__when{margin:var(--kzc-space-1,4px) 0 0;font-size:var(--kzc-fs-sm,.875rem);}
 .kzc-start .kzc-field-error{margin:var(--kzc-space-2,8px) 0 0;}
-.kzc-start .kzc-table-actions{display:flex;flex-wrap:nowrap;gap:var(--kzc-space-2,8px);justify-content:flex-end;}
+.kzc-start .kzc-todo-group td{
+	padding-top:var(--kzc-space-4,16px);
+	padding-bottom:var(--kzc-space-2,8px);
+	font-size:var(--kzc-fs-sm,.875rem);
+	font-weight:700;
+	color:var(--color-text-maxcontrast);
+	background:color-mix(in srgb,var(--color-main-text) 3%,var(--color-main-background));
+}
+.kzc-start .kzc-table--responsive tbody tr.kzc-todo-group:hover td{
+	background:color-mix(in srgb,var(--color-main-text) 3%,var(--color-main-background));
+}
+/* Open + waiting lists are separate tables side by side on wide stages.
+   auto-fit + minmax picks the column count — no extra breakpoint. */
+.kzc-start__tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(40rem,100%),1fr));gap:var(--kzc-space-5,24px);}
+.kzc-start__section{min-width:0;}
+.kzc-start__subhead{
+	margin:0 0 var(--kzc-space-3,12px);
+	font-size:var(--kzc-fs-lg,1.125rem);
+	font-weight:700;
+}
+.kzc-start .kzc-table-actions{display:flex;flex-wrap:wrap;gap:var(--kzc-space-2,8px);justify-content:flex-end;}
 .kzc-start .kzc-table-actions .kzc-btn,
 .kzc-start .kzc-table-actions .kzc-btn--primary{
 	flex:0 0 auto;
@@ -174,6 +196,12 @@
 	.kzc-start .kzc-table-actions{flex-wrap:wrap;justify-content:flex-start;}
 	.kzc-start .kzc-table--responsive tbody td[colspan]{display:block;text-align:start;}
 	.kzc-start .kzc-table--responsive tbody td[colspan]::before{content:none;}
+	/* Group headers are labels, not cards — tight, no data padding. */
+	.kzc-start .kzc-table--responsive tbody tr.kzc-todo-group{
+		padding:var(--kzc-space-4,16px) 0 var(--kzc-space-1,4px);
+		border-bottom:0;
+	}
+	.kzc-start .kzc-table--responsive tbody tr.kzc-todo-group td{padding:0;}
 }
 @media (forced-colors:active){
 	.kzc-start .kzc-table-wrap,
@@ -204,7 +232,33 @@ body:has(.kzc-portal) .kzc-toasts button.kzc-toast__close{
 .kzc-file__name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
 .kzc-file__size{color:var(--color-text-maxcontrast);font-size:var(--kzc-fs-sm,.875rem);flex:0 0 auto;}
 .kzc-file__chev{color:var(--color-text-maxcontrast);flex:0 0 auto;}
+/* Two-line row variant: name + meta (size · when · by). Static rows are
+   not links — they keep the card background on hover. */
+.kzc-file__text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.kzc-file__meta{color:var(--color-text-maxcontrast);font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-file__badge{flex:0 0 auto;display:flex;align-items:center;}
+.kzc-file--static:hover{background:var(--kzc-bg-card,var(--color-main-background));}
+/* Upload in flight: indeterminate bar (fetch has no progress events). */
+.kzc-progress{position:relative;overflow:hidden;width:8rem;max-width:30%;height:6px;border-radius:999px;background:color-mix(in srgb,var(--color-main-text) 12%,var(--color-main-background));flex:0 0 auto;}
+.kzc-progress::after{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:40%;border-radius:999px;background:var(--color-primary-element,#0082c9);animation:kzc-progress-slide 1.2s ease-in-out infinite;}
+@keyframes kzc-progress-slide{0%{inset-inline-start:-40%;}100%{inset-inline-start:100%;}}
+/* "Show N more" — quiet full-width row under a paged file list. */
+.kzc-more{padding-top:var(--kzc-space-3,12px);}
+.kzc-btn--block{width:100%;justify-content:center;}
 .kzc-dev{display:flex;justify-content:space-between;align-items:center;gap:var(--kzc-space-2,8px);padding:var(--kzc-space-3,12px) 0;border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 10%,transparent));}
+.kzc-task{display:flex;flex-direction:column;gap:var(--kzc-space-1,4px);padding:var(--kzc-space-3,12px) 0;border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 10%,transparent));}
+.kzc-tasksec .kzc-task:last-child{border-bottom:0;}
+.kzc-task__title{font-weight:600;}
+.kzc-task__note{margin:0;font-size:var(--kzc-fs-sm,.875rem);line-height:var(--kzc-line-base,1.45);}
+.kzc-task__meta{display:flex;flex-wrap:wrap;gap:var(--kzc-space-2,8px);align-items:center;font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-task__hint{margin:0;font-size:var(--kzc-fs-sm,.875rem);white-space:nowrap;}
+.kzc-task__hint a{color:var(--color-primary-element,#0082c9);text-decoration:underline;cursor:pointer;}
+/* Page head: h1 left, the one action right (same slot a card header uses). */
+.kzc-pagehead{display:flex;justify-content:space-between;align-items:baseline;gap:var(--kzc-space-3,12px);}
+.kzc-pagehead h1{flex:1;min-width:0;}
+/* Status bands — same fill as the Start table's request group headers. */
+.kzc-tasksec + .kzc-tasksec{margin-top:var(--kzc-space-5,24px);}
+.kzc-taskgroup{margin:0;padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);background:color-mix(in srgb,var(--color-main-text) 3%,var(--color-main-background));border-radius:var(--kzc-radius-sm,8px);font-size:var(--kzc-fs-sm,.875rem);font-weight:700;color:var(--color-text-maxcontrast);}
 .kzc-dev:last-child{border-bottom:0;}
 /* 44px touch floor — the portal is a phone-first surface; 36px row actions
  * are unusable on touchscreens (WCAG target-size guidance, family a11y floor). */
@@ -260,7 +314,9 @@ main.kzc-card .kzc-btn--primary{width:100%;margin-bottom:var(--kzc-space-2,8px);
 
 /* ── Org picker + org context ── */
 .kzc-orgpick{display:flex;flex-direction:column;gap:var(--kzc-space-3,12px);width:100%;}
-.kzc-orgpick__btn{display:flex;align-items:center;gap:var(--kzc-space-3,12px);font-family:inherit;text-align:start;font-size:var(--kzc-fs-md,1rem);font-weight:600;min-height:var(--kzc-touch,44px);cursor:pointer;width:100%;}
+/* NC core button:not(.button-vue) forces margin:3px at higher specificity —
+   pin 0 or it leaks into the flex gap (rendered-surface contract). */
+.kzc-orgpick__btn{display:flex;align-items:center;gap:var(--kzc-space-3,12px);font-family:inherit;text-align:start;font-size:var(--kzc-fs-md,1rem);font-weight:600;min-height:var(--kzc-touch,44px);cursor:pointer;width:100%;margin:0 !important;}
 .kzc-orgpick__btn .kzc-well{width:44px;height:44px;}
 .kzc-orgpick__btn .kzc-orgpick__name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .kzc-orgpick__btn .kzc-file__chev{margin-inline-start:auto;}
@@ -271,12 +327,14 @@ main.kzc-card .kzc-btn--primary{width:100%;margin-bottom:var(--kzc-space-2,8px);
 
 /* ── Chat ── */
 .kzc-msgs{display:flex;flex-direction:column;gap:var(--kzc-space-2,8px);padding:var(--kzc-space-2,8px) 0 var(--kzc-space-4,16px);max-height:55vh;overflow-y:auto;}
-.kzc-msg{background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));border-radius:var(--kzc-radius-md,12px);border-start-start-radius:4px;padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);max-width:82%;align-self:flex-start;}
+.kzc-msg{background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));border-radius:var(--kzc-radius-md,12px);border-start-start-radius:4px;padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);max-width:75%;align-self:flex-start;}
 .kzc-msg--mine{background:var(--color-primary-element,var(--color-primary));color:var(--color-primary-element-text,var(--color-primary-text));align-self:flex-end;border-start-start-radius:var(--kzc-radius-md,12px);border-start-end-radius:4px;}
 .kzc-msg__meta{font-size:.72rem;opacity:.7;margin-top:var(--kzc-space-1,4px);}
 .kzc-msg--mine .kzc-msg__meta{text-align:end;}
-.kzc-composer{display:flex;gap:var(--kzc-space-2,8px);position:sticky;bottom:var(--kzc-space-3,12px);background:var(--kzc-bg-card,var(--color-main-background));padding:var(--kzc-space-2,8px);border:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));border-radius:var(--kzc-radius-md,12px);box-shadow:0 -2px 8px rgba(0,0,0,.04);}
-.kzc-composer .kzc-input{flex:1;margin-bottom:0;}
+/* guest.css form{margin:auto} shrinks a flex item to content width — pin the
+   margins so the bar stretches across the card. */
+.kzc-composer{display:flex;gap:var(--kzc-space-2,8px);align-items:flex-end;margin:var(--kzc-space-2,8px) 0 0;background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));padding:var(--kzc-space-2,8px);border-radius:var(--kzc-radius-md,12px);}
+.kzc-composer .kzc-textarea{flex:1;margin:0;}
 
 /* Approval-proof table (staff/approval-proof.php — printable surface). */
 .kzc-table{width:100%;border-collapse:collapse;}
@@ -476,8 +534,14 @@ body:has(.kzc-portal--app) .kzc-skip-link:focus{transform:none;}
 	padding:var(--kzc-space-5,24px) var(--kzc-space-6,32px) var(--kzc-space-7,48px);
 	box-sizing:border-box;
 }
-.kzc-portal--app .kzc-msgs,
-.kzc-portal--app .kzc-composer{max-width:42rem;}
+/* Chat fills the window: the root pins to the viewport, then view → card →
+   body → msg list flex down so the canvas covers the available height and
+   only the msg list scrolls. */
+.kzc-portal--chat{box-sizing:border-box;height:100vh;height:100dvh;padding-bottom:var(--kzc-space-4,16px);}
+.kzc-portal--chat .kzc-view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding-bottom:var(--kzc-space-6,24px);}
+.kzc-card--chat{max-width:56rem;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding-bottom:var(--kzc-space-3,12px);}
+.kzc-card--chat .kzc-card__body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}
+.kzc-card--chat .kzc-msgs{flex:1 1 0;min-height:10rem;max-height:none;}
 .kzc-nav-toggle{
 	display:none;
 	box-sizing:border-box;
@@ -487,7 +551,7 @@ body:has(.kzc-portal--app) .kzc-skip-link:focus{transform:none;}
 	min-height:44px;
 	min-width:44px;
 	padding:0 var(--kzc-space-3,12px);
-	border:1px solid var(--kzc-border);
+	border:1px solid var(--kzc-control-border,var(--color-border-maxcontrast));
 	border-radius:var(--kzc-radius-md,12px);
 	background:var(--color-main-background);
 	color:var(--color-main-text);
@@ -542,11 +606,15 @@ body:has(.kzc-portal--app) .kzc-skip-link:focus{transform:none;}
 }
 @media (prefers-reduced-motion:reduce){
 	.kzc-portal--app .kzc-nav{transition:none;}
+	/* Still visibly "in flight" without motion: a filled bar, not a loop. */
+	.kzc-progress::after{animation:none;width:100%;}
 }
 @media (forced-colors:active){
 	.kzc-portal--app .kzc-nav,
 	.kzc-nav-toggle{border:1px solid CanvasText;}
 	.kzc-portal--app button.kzc-nav__link[aria-current="page"]{outline:2px solid CanvasText;box-shadow:none;}
+	.kzc-progress{border:1px solid CanvasText;}
+	.kzc-progress::after{background:Highlight;}
 }
 
 /* ── Guest sign-in gate ──

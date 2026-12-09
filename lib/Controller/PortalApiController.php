@@ -50,6 +50,8 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 {
 	use ApiTrait;
 
+	private const PORTAL_UPLOADS_LIMIT = 10;
+
 	/** @var \OCA\KanzleiCheck\Db\Identity */
 	public $portalIdentity;
 	public ?string $portalSessionToken = null;
@@ -183,12 +185,22 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 	{
 		$this->org($orgId);
 		$p = $this->presets->get($this->settings->get('preset'), $this->presetLang());
-		$out = array_map(fn($t) => [
-			'id' => (int)$t->getId(), 'title' => $t->getTitle(),
-			'statusKey' => $t->getStatus(), 'statusLabel' => $p['board'][$t->getStatus()] ?? $t->getStatus(),
-			'dueDate' => $t->getDueDate()?->format('Y-m-d'), 'doneAt' => $t->getDoneAt()?->format('c'),
-		], $this->taskMapper->findVisibleForOrg($orgId));
-		return $this->ok(['tasks' => $out]);
+		$names = [];
+		$out = array_map(function ($t) use ($p, &$names) {
+			$assignee = $t->getAssignee();
+			if ($assignee !== null && !array_key_exists($assignee, $names)) {
+				$names[$assignee] = $this->actors->displayName($assignee);
+			}
+			return [
+				'id' => (int)$t->getId(), 'title' => $t->getTitle(),
+				'note' => $t->getNote(),
+				'statusKey' => $t->getStatus(), 'statusLabel' => $p['board'][$t->getStatus()] ?? $t->getStatus(),
+				'priority' => $t->getPriority(),
+				'dueDate' => $t->getDueDate()?->format('Y-m-d'), 'doneAt' => $t->getDoneAt()?->format('Y-m-d'),
+				'assigneeName' => $assignee !== null ? $names[$assignee] : null,
+			];
+		}, $this->taskMapper->findVisibleForOrg($orgId));
+		return $this->ok(['tasks' => $out, 'boardOrder' => array_keys($p['board'])]);
 	}
 
 	#[PublicPage] #[NoCSRFRequired]
@@ -332,21 +344,47 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 	{
 		$this->org($orgId);
 		$todo = [];
+		$itemIds = [];
 		foreach ($this->requestMapper->findByOrg($orgId, 'open') as $r) {
 			$open = array_filter($this->items->findByReq((int)$r->getId()), fn($i) => $i->getState() !== 'accepted');
 			foreach ($open as $i) {
 				$todo[] = ClientTodoRow::requestItem($r, $i, $this->requests->overdue($r));
+				$itemIds[] = (int)$i->getId();
 			}
 		}
+		// Delivered file names — the "what did I already send" answer. Bound to
+		// this org's uploads; a foreign id can never leak a name.
+		$uploadIdsByItem = \OCP\Server::get(\OCA\KanzleiCheck\Db\ReqFileMapper::class)->uploadIdsForItems($itemIds);
+		$names = [];
+		foreach ($todo as &$row) {
+			$files = [];
+			foreach ($uploadIdsByItem[$row['itemId']] ?? [] as $uid) {
+				if (!array_key_exists($uid, $names)) {
+					$u = $this->uploads->find($uid);
+					$names[$uid] = $u !== null && (int)$u->getOrgId() === $orgId ? $u->getFileName() : null;
+				}
+				if ($names[$uid] !== null) {
+					$files[] = $names[$uid];
+				}
+			}
+			$row['deliveredFiles'] = $files;
+		}
+		unset($row);
 		foreach ($this->approvalMapper->findByOrg($orgId, 'pending') as $a) {
 			$this->approvals->checkVoid($a);
 			if ($a->getState() === 'pending') {
 				$todo[] = ['kind' => 'approval', 'id' => (int)$a->getId(), 'title' => $a->getFileName(),
+					'state' => $a->getState(), 'note' => $a->getNote(),
 					'deadline' => $a->getDeadline()?->format('Y-m-d')];
 			}
 		}
+		$tplMapper = \OCP\Server::get(\OCA\KanzleiCheck\Db\FormTemplateMapper::class);
 		foreach ($this->forms->findByOrg($orgId, 'open') as $f) {
-			$todo[] = ['kind' => 'form', 'id' => (int)$f->getId(), 'title' => 'Formular', 'deadline' => null];
+			$tpl = $tplMapper->find((int)$f->getTplId());
+			$name = $tpl !== null ? $tpl->getName() : null;
+			$todo[] = ['kind' => 'form', 'id' => (int)$f->getId(),
+				'title' => ($name !== null && $name !== '') ? $name : 'Form',
+				'state' => $f->getState(), 'deadline' => null];
 		}
 		usort($todo, fn($a, $b) => (($a['overdue'] ?? false) ? 0 : 1) <=> (($b['overdue'] ?? false) ? 0 : 1) ?: strcmp($a['deadline'] ?? '9999', $b['deadline'] ?? '9999'));
 		return $this->ok(['todo' => $todo]);
@@ -497,7 +535,45 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 				}
 			}
 		}
-		return $this->ok(['files' => $files]);
+		// Newest shared first — the directory listing order is filesystem
+		// order, which carries no meaning for the client.
+		usort($files, fn($a, $b) => $b['mtime'] <=> $a['mtime'] ?: strcmp($a['name'], $b['name']));
+		return $this->ok(['files' => $files, 'total' => count($files)]);
+	}
+
+	/**
+	 * "Sent to the office" ledger for the Dokumente view: the org's own
+	 * upload rows (portal, companion, mail intake, upload links), newest
+	 * first. Never expose fileId/sha256/integrity — Eingang nodes are not
+	 * portal-downloadable, and hash internals are staff evidence only.
+	 */
+	#[PublicPage] #[NoCSRFRequired]
+	public function uploads(int $orgId): JSONResponse
+	{
+		$this->org($orgId);
+		$me = $this->actor();
+		// ?before=<id> keyset cursor for the "Show more" pager; invalid or
+		// missing values collapse to the newest page (strictId → 0), same
+		// leniency as the chat `after` cursor.
+		$before = $this->strictId($this->request->getParam('before', 0)) ?? 0;
+		$names = [];
+		$out = array_map(function ($u) use ($me, &$names) {
+			$uploader = (string)$u->getUploader();
+			if (!array_key_exists($uploader, $names)) {
+				$names[$uploader] = $this->actors->displayName($uploader);
+			}
+			return [
+				'id' => (int)$u->getId(),
+				'fileName' => $u->getFileName(),
+				'size' => (int)$u->getSizeBytes(),
+				'createdAt' => $u->getCreatedAt() !== null ? $u->getCreatedAt()->format('c') : null,
+				'state' => $u->getState(),
+				'duplicate' => (bool)$u->getIsDuplicate(),
+				'mine' => $uploader === $me,
+				'by' => $names[$uploader],
+			];
+		}, $this->uploads->findByOrg($orgId, self::PORTAL_UPLOADS_LIMIT, '', $before));
+		return $this->ok(['uploads' => $out, 'total' => $this->uploads->countByOrg($orgId)]);
 	}
 
 	#[PublicPage] #[NoCSRFRequired]

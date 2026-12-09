@@ -15,7 +15,7 @@ sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(srcPath, 'utf8'), sandbox);
-const { resolveView, nextNavState, todoActions, todoRowModel, safeMailto, safeHttpUrl } = sandbox.KzcPortalNav;
+const { resolveView, nextNavState, todoActions, todoSection, todoGroup, todoRowModel, safeMailto, safeHttpUrl } = sandbox.KzcPortalNav;
 
 const ALLOW = ['start', 'chat', 'docs', 'tasks', 'settings'];
 let failures = 0;
@@ -66,6 +66,25 @@ eq(todoActions({ kind: 'approval', id: 2 }), ['approve', 'reject'], 'an approval
 eq(todoActions({ kind: 'form', id: 9 }), ['open'], 'a form to-do opens the form');
 eq(todoActions(null), [], 'a missing to-do offers nothing');
 eq(todoActions({ kind: 'nope', itemId: 1 }), [], 'an unknown kind offers nothing');
+eq(todoActions({ kind: 'request', itemId: 6, itemKind: 'upload', state: 'delivered' }), ['replace'], 'a delivered upload item offers Replace');
+eq(todoActions({ kind: 'request', itemId: 3, itemKind: 'confirm', state: 'delivered' }), [], 'a delivered confirmation offers nothing — re-confirming would restamp silently');
+eq(todoActions({ kind: 'request', itemId: 8, itemKind: 'form', formId: 4, state: 'delivered' }), [], 'a delivered form item offers nothing');
+eq(todoActions({ kind: 'request', itemId: 6, itemKind: 'upload', state: 'rejected' }), ['upload'], 'a rejected item offers Upload again');
+eq(todoActions({ kind: 'request', itemId: 6, itemKind: 'upload', state: 'open' }), ['upload'], 'an open upload item still offers Upload');
+eq(todoActions({ kind: 'request', itemId: 6, itemKind: 'upload' }), ['upload'], 'a missing state stays an open upload');
+
+eq(todoSection({ kind: 'request', itemId: 1, state: 'delivered' }), 'waiting', 'a delivered request item waits for review');
+eq(todoSection({ kind: 'request', itemId: 1, state: 'open' }), 'todo', 'an open item stays a to-do');
+eq(todoSection({ kind: 'request', itemId: 1 }), 'todo', 'a missing state stays a to-do');
+eq(todoSection({ kind: 'approval', id: 2 }), 'todo', 'an approval stays a to-do');
+eq(todoSection(null), 'todo', 'a missing row stays a to-do');
+
+eq(todoGroup({ kind: 'request', id: 5, requestTitle: 'Belege November' }), { id: 'req:5', label: 'Belege November' }, 'a request item groups under its request title');
+eq(todoGroup({ kind: 'request', id: 6, requestTitle: 'Belege November' }).id, 'req:6', 'identical titles still group by request id');
+eq(todoGroup({ kind: 'request', id: 7 }), { id: 'req:7', label: '' }, 'a missing request title is empty text');
+eq(todoGroup({ kind: 'approval', id: 2 }), { id: 'approvals', label: 'Approvals' }, 'approvals group together');
+eq(todoGroup({ kind: 'form', id: 9 }), { id: 'forms', label: 'Forms' }, 'forms group together');
+eq(todoGroup(null), { id: 'other', label: '' }, 'a missing row falls into the other group');
 
 eq(todoRowModel({
 	kind: 'request',
@@ -82,6 +101,11 @@ eq(todoRowModel({
 	reject: 'illegible',
 	due: '2026-12-31',
 	overdue: true,
+	state: '',
+	deliveredAt: '',
+	reviewedAt: '',
+	deliveredFiles: [],
+	note: '',
 	actions: ['upload'],
 }, 'a row keeps title, hint, reject reason and due date as text');
 eq(todoRowModel({
@@ -89,8 +113,21 @@ eq(todoRowModel({
 }).overdue, false, 'only boolean true is overdue');
 eq(todoRowModel({ title: null, kind: 'request', itemId: 1, itemKind: 'upload' }).title, '', 'a null title is empty text');
 eq(todoRowModel(null), {
-	title: '', hint: '', reject: '', due: '', overdue: false, actions: [],
+	title: '', hint: '', reject: '', due: '', overdue: false,
+	state: '', deliveredAt: '', reviewedAt: '', deliveredFiles: [],
+	note: '', actions: [],
 }, 'a missing to-do is an empty row');
+eq(todoRowModel({
+	kind: 'request', itemId: 6, itemKind: 'upload', title: 'Liste',
+	state: 'delivered', deliveredAt: '2026-12-08', deliveredFiles: ['scan.pdf', 'b.pdf'],
+	note: 'please send legibly', reviewedAt: '2026-12-01',
+}), {
+	title: 'Liste', hint: '', reject: '', due: '', overdue: false,
+	state: 'delivered', deliveredAt: '2026-12-08', reviewedAt: '2026-12-01',
+	deliveredFiles: ['scan.pdf', 'b.pdf'], note: 'please send legibly',
+	actions: ['replace'],
+}, 'a delivered row keeps state, dates and file names as text');
+eq(todoRowModel({ kind: 'request', itemId: 1, itemKind: 'upload', deliveredFiles: 'oops' }).deliveredFiles, [], 'a non-array file list is empty');
 
 eq(safeMailto('a@b.co'), 'mailto:a@b.co', 'a real email becomes a mailto link');
 eq(safeMailto('javascript:alert(1)'), '', 'a script address is not a mailto link');

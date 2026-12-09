@@ -14,6 +14,7 @@ style($appId, 'portal');
 script($appId, 'common/app-feedback');
 script($appId, 'common/toasts');
 script($appId, 'portal-nav');
+script($appId, 'portal-docs');
 script($appId, 'portal-app');
 
 $sections = PortalSectionCatalog::sections();

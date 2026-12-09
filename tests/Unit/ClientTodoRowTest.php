@@ -29,14 +29,19 @@ class ClientTodoRowTest extends TestCase {
 		$item->setFormId(4);
 		$item->setState('rejected');
 		$item->setRejectReason('Bitte erneut');
+		$item->setDeliveredAt(new \DateTimeImmutable('2026-12-08 10:30:00'));
+		$item->setReviewedAt(new \DateTimeImmutable('2026-12-09 09:00:00'));
 		$request = new DocRequest();
 		$request->setId(5);
+		$request->setTitle('Unterlagen Jahresabschluss');
 		$request->setDeadline(new \DateTimeImmutable('2026-12-31'));
 		self::assertSame([
 			'kind' => 'request',
 			'id' => 5,
 			'itemId' => 6,
 			'title' => 'Inventurliste',
+			'requestTitle' => 'Unterlagen Jahresabschluss',
+			'requestNote' => null,
 			'itemKind' => 'upload',
 			'formId' => 4,
 			'hint' => 'Scan of the list',
@@ -44,12 +49,19 @@ class ClientTodoRowTest extends TestCase {
 			'rejectReason' => 'Bitte erneut',
 			'deadline' => '2026-12-31',
 			'overdue' => true,
+			'deliveredAt' => '2026-12-08',
+			'reviewedAt' => '2026-12-09',
+			'deliveredFiles' => [],
 		], ClientTodoRow::requestItem($request, $item, true));
 
 		$open = new DocRequest();
 		$open->setId(5);
+		$open->setTitle('Lohnunterlagen Oktober');
+		$open->setNote('Bitte bis Monatsende');
 		$confirm = ClientTodoRow::requestItem($open, $this->item('confirm', 'Keine Entgeltänderungen', ''), false);
 		self::assertSame('confirm', $confirm['itemKind']);
+		self::assertSame('Lohnunterlagen Oktober', $confirm['requestTitle']);
+		self::assertSame('Bitte bis Monatsende', $confirm['requestNote']);
 		self::assertNull($confirm['hint']);
 		self::assertNull($confirm['deadline']);
 		self::assertFalse($confirm['overdue']);
@@ -88,6 +100,84 @@ class ClientTodoRowTest extends TestCase {
 		}
 	}
 
+	public function testServiceRejectsReconfirmingADeliveredItem(): void {
+		$item = $this->item('confirm');
+		$item->setState('delivered');
+		$items = $this->createMock(ReqItemMapper::class);
+		$items->method('find')->willReturn($item);
+		$items->expects(self::never())->method('update');
+		$svc = $this->service($items);
+		try {
+			$svc->confirmItem('portal:1', 5, 6);
+			self::fail('re-confirming a delivered item must not restamp it');
+		} catch (ApiException $e) {
+			self::assertSame(409, $e->getStatus());
+			self::assertSame('ALREADY_DELIVERED', $e->getErrorCode());
+		}
+	}
+
+	public function testServiceRejectsReconfirmingAnAcceptedItem(): void {
+		$item = $this->item('confirm');
+		$item->setState('accepted');
+		$items = $this->createMock(ReqItemMapper::class);
+		$items->method('find')->willReturn($item);
+		$items->expects(self::never())->method('update');
+		$svc = $this->service($items);
+		try {
+			$svc->confirmItem('portal:1', 5, 6);
+			self::fail('re-confirming an accepted item must not demote it');
+		} catch (ApiException $e) {
+			self::assertSame('ALREADY_DELIVERED', $e->getErrorCode());
+		}
+	}
+
+	public function testDeliveringAnUploadItemWithoutAFileIsRejected(): void {
+		$item = $this->item('upload');
+		$items = $this->createMock(ReqItemMapper::class);
+		$items->method('find')->willReturn($item);
+		$items->expects(self::never())->method('update');
+		try {
+			$this->service($items)->deliverItem('portal:1', 5, 6);
+			self::fail('a file-required item must not be delivered file-less');
+		} catch (ApiException $e) {
+			self::assertSame(409, $e->getStatus());
+			self::assertSame('FILE_REQUIRED', $e->getErrorCode());
+		}
+	}
+
+	public function testReDeliveringAFormItemWithoutAFileIsRejected(): void {
+		$item = $this->item('form');
+		$item->setState('delivered');
+		$items = $this->createMock(ReqItemMapper::class);
+		$items->method('find')->willReturn($item);
+		$items->expects(self::never())->method('update');
+		try {
+			$this->service($items)->deliverItem('portal:1', 5, 6);
+			self::fail('re-delivering a form item must not restamp it');
+		} catch (ApiException $e) {
+			self::assertSame('ALREADY_DELIVERED', $e->getErrorCode());
+		}
+	}
+
+	public function testReplacingADeliveredUploadItemStaysLegal(): void {
+		$item = $this->item('upload');
+		$item->setState('delivered');
+		$items = $this->createMock(ReqItemMapper::class);
+		$items->method('find')->willReturn($item);
+		$items->expects(self::once())->method('update')->with(self::callback(
+			static fn (ReqItem $saved): bool => $saved->getState() === 'delivered'
+		));
+		$upload = new \OCA\KanzleiCheck\Db\Upload();
+		$upload->setId(9);
+		$upload->setOrgId(7);
+		$uploads = $this->createMock(UploadMapper::class);
+		$uploads->method('find')->willReturn($upload);
+		$reqFiles = $this->createMock(ReqFileMapper::class);
+		$reqFiles->expects(self::once())->method('attach')->with(6, 9);
+		$saved = $this->service($items, $uploads, $reqFiles)->deliverItem('portal:1', 5, 6, 9);
+		self::assertSame('delivered', $saved->getState());
+	}
+
 	public function testServiceMarksAConfirmationDelivered(): void {
 		$item = $this->item('confirm');
 		$items = $this->createMock(ReqItemMapper::class);
@@ -99,11 +189,12 @@ class ClientTodoRowTest extends TestCase {
 		self::assertSame('delivered', $saved->getState());
 	}
 
-	private function service(ReqItemMapper $items): RequestService {
+	private function service(ReqItemMapper $items, ?UploadMapper $uploads = null, ?ReqFileMapper $reqFiles = null): RequestService {
 		$requests = $this->createMock(DocRequestMapper::class);
 		$request = new DocRequest();
 		$request->setId(5);
 		$request->setState('open');
+		$request->setOrgId(7);
 		$requests->method('find')->willReturn($request);
 		return new RequestService(
 			$requests,
@@ -111,8 +202,8 @@ class ClientTodoRowTest extends TestCase {
 			$this->createMock(ReqRemindMapper::class),
 			$this->createMock(AuditService::class),
 			$this->createMock(IDBConnection::class),
-			$this->createMock(UploadMapper::class),
-			$this->createMock(ReqFileMapper::class),
+			$uploads ?? $this->createMock(UploadMapper::class),
+			$reqFiles ?? $this->createMock(ReqFileMapper::class),
 		);
 	}
 
