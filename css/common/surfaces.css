@@ -135,9 +135,17 @@
 	color: var(--color-warning-text, var(--color-warning, #8a6d00));
 }
 
+#app-content.kzc-app .kzc-badge--warn .kzc-badge__dot {
+	background: var(--color-warning-text, var(--color-warning, #8a6d00));
+}
+
 #app-content.kzc-app .kzc-badge--danger {
 	background: var(--kzc-tint-danger);
 	color: var(--color-error-text, var(--color-error));
+}
+
+#app-content.kzc-app .kzc-badge--danger .kzc-badge__dot {
+	background: var(--color-error-text, var(--color-error));
 }
 
 /* ── Buttons (variants beyond shared primary/secondary/danger/ghost/sm) ── */
@@ -288,7 +296,9 @@
 	margin-block-start: var(--kzc-space-4);
 }
 
-/* Checkbox chips (lead-day pickers) — large touch targets, no color-only cue */
+/* Checkbox rows — the control itself is the affordance. A border or tint
+   around the label reads as a second outline. Keyboard focus stays on the
+   input (:focus-visible in form-controls.css). */
 
 :is(#app-content.kzc-app, .kzc-dialog) .kzc-check-row {
 	display: flex;
@@ -301,31 +311,22 @@
 	align-items: center;
 	gap: var(--kzc-space-2);
 	min-height: var(--kzc-touch);
-	padding: var(--kzc-space-1) var(--kzc-space-3);
-	border: 1px solid var(--kzc-control-border);
-	border-radius: var(--kzc-radius-pill);
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
 	cursor: pointer;
-	background: var(--kzc-bg-card);
 	font-size: var(--kzc-fs-md);
+	font-weight: 500;
 	user-select: none;
 }
 
 :is(#app-content.kzc-app, .kzc-dialog) .kzc-check input {
-	width: 1.125rem;
-	height: 1.125rem;
+	width: 1.25rem;
+	height: 1.25rem;
 	accent-color: var(--kzc-primary);
 	margin: 0;
-}
-
-:is(#app-content.kzc-app, .kzc-dialog) .kzc-check:has(input:checked) {
-	background: var(--kzc-tint-info);
-	border-color: var(--kzc-primary);
-	font-weight: 600;
-}
-
-:is(#app-content.kzc-app, .kzc-dialog) .kzc-check:focus-within {
-	outline: var(--kzc-focus);
-	outline-offset: var(--kzc-focus-offset);
 }
 
 /* Inline add-forms (cost rows, pickers) */

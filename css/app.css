@@ -707,6 +707,31 @@ dialog .kzc-btn--primary:active,
 /* SPA mount inside #kzc-main-content (check-shell page-start). Full-width
  * like TicketCheck's standard shell — content scales with the page. */
 .kzc-actions{display:flex;gap:var(--kzc-space-2,8px);flex-wrap:wrap;margin-top:var(--kzc-space-3,12px);}
+#app-content.kzc-app #kzc-ppager .kzc-actions{align-items:center;}
+#app-content.kzc-app .kzc-people-pager__status{margin:0;}
+@media (max-width: 480px) {
+	#app-content.kzc-app #kzc-plist .kzc-dev__label { flex-basis: 100%; }
+	#app-content.kzc-app #kzc-plist .kzc-dev .kzc-actions { margin-top: var(--kzc-space-2, 8px); }
+}
+/* #app-content .kzc-filter (the pack) beats .kzc-filter[aria-pressed], so a
+   selected pill painted like an idle one. These rules win that contest. */
+#app-content.kzc-app .kzc-filter:hover {
+	background: var(--color-background-hover);
+}
+#app-content.kzc-app .kzc-filter:focus-visible {
+	outline: 3px solid color-mix(in srgb, var(--color-primary-element, #0082c9) 55%, transparent);
+	outline-offset: 2px;
+}
+#app-content.kzc-app .kzc-filter[aria-pressed='true'],
+#app-content.kzc-app .kzc-filter[aria-current='true'] {
+	background: var(--kzc-tint-info, var(--color-primary-element-light));
+	border-color: var(--color-primary-element);
+	font-weight: 600;
+}
+#app-content.kzc-app .kzc-filter[aria-pressed='true']:hover,
+#app-content.kzc-app .kzc-filter[aria-current='true']:hover {
+	background: var(--kzc-tint-info, var(--color-primary-element-light));
+}
 .kzc-status{min-height:1.4em;font-size:var(--kzc-fs-sm,.875rem);color:var(--color-text-maxcontrast);}
 
 /* Kanban board (tasks). */
@@ -1093,6 +1118,79 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 .kzc-app .kzc-settings-nav__link:focus-visible{outline:3px solid color-mix(in srgb,var(--color-primary-element,#0082c9) 60%,transparent);outline-offset:2px;}
 .kzc-app .kzc-settings-nav__link.is-active,
 .kzc-app .kzc-settings-nav__link[aria-current="page"]{border-color:var(--color-primary-element,#0082c9);background:var(--kzc-tint-info,color-mix(in srgb,var(--color-primary-element,#0082c9) 10%,var(--color-main-background,#fff)));font-weight:700;}
+
+/* First settings section sits on the page, same as the other lists: the
+   sentence is .kzc-page-header__lead, the fields are not inside a card.
+   Later cards keep the shell card chrome and their own top margin. */
+#app-content.kzc-app .kzc-settings-block > p{margin:0 0 var(--kzc-space-4,16px);max-width:65ch;}
+
+/* Settings forms: two columns, with more air than the 12px field stack.
+   The Save row also inherits the shared 12px actions margin, so the
+   form gap plus that margin (44px) is halved back to 22px. */
+#app-content.kzc-app .kzc-form.kzc-settings-form{gap:var(--kzc-space-6,32px);}
+#app-content.kzc-app .kzc-form.kzc-settings-form > .kzc-actions{margin-top:calc((var(--kzc-space-3, 12px) - var(--kzc-space-6, 32px)) / 2);}
+#app-content.kzc-app .kzc-access-lead{display:flex;flex-direction:column;gap:var(--kzc-space-2,8px);}
+#app-content.kzc-app .kzc-access-lead > .kzc-muted{margin:0;}
+#app-content.kzc-app .kzc-settings-grid{
+	display:grid;
+	grid-template-columns:1fr 1fr;
+	column-gap:var(--kzc-space-6,32px);
+	row-gap:var(--kzc-space-6,32px);
+	align-items:start;
+}
+#app-content.kzc-app .kzc-settings-grid > .kzc-field{margin-bottom:0;}
+#kzc-settings-documents,#kzc-settings-diagnostics{scroll-margin-top:var(--kzc-space-4,16px);}
+#app-content.kzc-app .kzc-card__title:focus-visible{outline:var(--kzc-focus);outline-offset:var(--kzc-focus-offset);}
+#app-content.kzc-app .kzc-settings-health{margin-top:var(--kzc-space-5,24px);}
+@media (max-width:768px){
+	#app-content.kzc-app .kzc-settings-grid{grid-template-columns:1fr;}
+}
+
+/* Transfer import is a synced template. File and passphrase sit in the same
+   two-column grid; the mode cards already span the row. */
+#content.app-kanzleicheck #app-content.kzc-app #kzc-transfer-import-form{
+	display:grid;
+	grid-template-columns:1fr 1fr;
+	column-gap:var(--kzc-space-6,32px);
+	row-gap:var(--kzc-space-6,32px);
+}
+#content.app-kanzleicheck #app-content.kzc-app #kzc-transfer-import-form > .kzc-fieldset,
+#content.app-kanzleicheck #app-content.kzc-app #kzc-transfer-import-form > #kzc-transfer-import-status{
+	grid-column:1 / -1;
+}
+#content.app-kanzleicheck #app-content.kzc-app #kzc-transfer-import-form > .kzc-form-row{margin:0;}
+@media (max-width:768px){
+	#content.app-kanzleicheck #app-content.kzc-app #kzc-transfer-import-form{grid-template-columns:1fr;}
+}
+
+/* Transfer export is a synced pack template, so the box is removed here
+   rather than by forking the markup. The subtitle is the page lead. */
+#content.app-kanzleicheck #app-content.kzc-app #kzc-transfer-export-card.kzc-card{
+	background:transparent;
+	border:0;
+	box-shadow:none;
+	padding:0;
+	margin-top:0;
+	overflow:visible;
+}
+#content.app-kanzleicheck #app-content.kzc-app #kzc-transfer-export-card > .kzc-section__header{
+	margin:0;
+	padding:0;
+	border:0;
+	background:transparent;
+}
+#content.app-kanzleicheck #app-content.kzc-app #kzc-transfer-export-card > .kzc-section__header h2{
+	position:absolute;
+	width:1px;
+	height:1px;
+	padding:0;
+	margin:-1px;
+	overflow:hidden;
+	clip:rect(0,0,0,0);
+	white-space:nowrap;
+	border:0;
+}
+#content.app-kanzleicheck #app-content.kzc-app #kzc-transfer-export-card > .kzc-section__header .kzc-section__sub{display:none;}
 
 /* Multi-section views (e.g. questionnaires): direct listHead children of the
  * body are section headers — subsequent sections need a clear top gap, the

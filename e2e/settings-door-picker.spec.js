@@ -22,8 +22,9 @@ test('door pickers — directory pick, save, re-read',async({page})=>{
   await root.locator('.kzc-picker__result').first().click();
   expect(await root.locator('.kzc-chip').count()).toBe(1);
   const before=await (await page.request.get(APP+'/api/portal/settings')).json();
-  await page.locator('.kzc-card:has(#d-restr) .kzc-actions .kzc-btn--primary').evaluate(el=>el.click());
-  await page.waitForTimeout(800);
+  const saved=page.waitForResponse(resp=>resp.url().includes('/api/portal/door')&&resp.request().method()==='PUT');
+  await page.locator('.kzc-settings-block:has(#d-restr) .kzc-actions .kzc-btn--primary').evaluate(el=>el.click());
+  expect((await saved).ok()).toBeTruthy();
   const after=await (await page.request.get(APP+'/api/portal/settings')).json();
   console.log('BEFORE',JSON.stringify(before.data.door),'AFTER',JSON.stringify(after.data.door));
   await page.request.put(APP+'/api/portal/door',{data:{restricted:before.data.door.restricted,groups:before.data.door.allowedGroups,users:before.data.door.allowedUsers,appAdmins:before.data.door.appAdmins}});

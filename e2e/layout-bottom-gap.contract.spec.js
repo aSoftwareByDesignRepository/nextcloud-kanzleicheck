@@ -31,8 +31,7 @@ const STAFF_VIEWS = [
 	'uploads', 'holds', 'forms', 'people',
 ];
 const SETTINGS_SECTIONS = [
-	'access', 'general', 'documents', 'mail',
-	'license', 'diagnostics', 'transfer', 'about',
+	'access', 'general', 'mail', 'license', 'transfer', 'about',
 ];
 const GUEST_PAGES = [
 	{ id: 'portal-login', path: '/portal/login' },
@@ -52,7 +51,7 @@ async function waitForViewContent(page) {
 		if (mount) {
 			const body = mount.querySelector('#kzc-body');
 			return !!(body && body.querySelector(
-				'.kzc-card,.kzc-list,.kzc-table,.kzc-board,.kzc-empty-state,.kzc-callout'));
+				'.kzc-card,.kzc-list,.kzc-table,.kzc-board,.kzc-empty-state,.kzc-callout,.kzc-settings-block'));
 		}
 		const main = document.querySelector('#kzc-main-content');
 		return main && main.children.length > 0;

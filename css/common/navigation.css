@@ -111,6 +111,12 @@
 	-webkit-overflow-scrolling: touch;
 }
 
+/* Set only when a saved scroll exists, and only until the inline script
+   applies it. A visit that starts at the top never blanks the menu. */
+html.kzc-nav-scroll-pending #app-navigation.kzc-nav .kzc-nav__body {
+	visibility: hidden;
+}
+
 #content.app-kanzleicheck #app-navigation.kzc-nav .kzc-nav__group {
 	padding: 0 var(--kzc-space-2);
 }

@@ -4,7 +4,8 @@
  *
  * The about page is a dedicated template route (/settings/about) OUTSIDE
  * the staff SPA — this spec proves it renders inside the staff chrome for
- * a door-admitted user: both cards, all outbound links with new-tab rel
+ * a door-admitted user: the sponsor text under the title, the open-source
+ * card, all outbound links with new-tab rel
  * armor, translated section copy, and the settings nav link back.
  *
  * Locale-safe: all selectors are structural (ids/classes/href prefixes),

@@ -9,8 +9,10 @@ declare(strict_types=1);
 
 namespace OCA\KanzleiCheck\Db;
 
+use OCA\KanzleiCheck\Service\IdentityListQuery;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\QBMapper;
+use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
 /** @template-extends QBMapper<Identity> */
@@ -97,6 +99,7 @@ class IdentityMapper extends QBMapper
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->getTableName())
 			->orderBy('display_name', 'ASC')
+			->addOrderBy('id', 'ASC')
 			->setMaxResults($limit)->setFirstResult($offset);
 		if ($term !== '') {
 			$like = '%' . $this->db->escapeLikeParameter($term) . '%';
@@ -106,5 +109,76 @@ class IdentityMapper extends QBMapper
 			));
 		}
 		return $this->findEntities($qb);
+	}
+
+	/**
+	 * People list for one scope. `live` is everyone who is not erased
+	 * (active, disabled, and any unexpected status — those must stay
+	 * visible). `erased` is the tombstone scope only.
+	 *
+	 * @param 'live'|'erased' $scope
+	 * @return list<Identity>
+	 */
+	public function searchScoped(string $term, string $scope, int $limit, int $offset): array
+	{
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName());
+		$this->applyListFilter($qb, $term, $scope);
+		$qb->orderBy('display_name', 'ASC')
+			->addOrderBy('id', 'ASC')
+			->setMaxResults($limit)
+			->setFirstResult($offset);
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * Counts for both filters under the same search term, so the pills
+	 * can show how many people each side holds without a second round trip
+	 * from the browser.
+	 *
+	 * @return array{live:int,erased:int}
+	 */
+	public function countByScope(string $term): array
+	{
+		return [
+			IdentityListQuery::LIVE => $this->countScope($term, IdentityListQuery::LIVE),
+			IdentityListQuery::ERASED => $this->countScope($term, IdentityListQuery::ERASED),
+		];
+	}
+
+	private function countScope(string $term, string $scope): int
+	{
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count('*'))->from($this->getTableName());
+		$this->applyListFilter($qb, $term, $scope);
+		return (int)$qb->executeQuery()->fetchOne();
+	}
+
+	/**
+	 * @param 'live'|'erased' $scope
+	 */
+	private function applyListFilter(IQueryBuilder $qb, string $term, string $scope): void
+	{
+		if ($term !== '') {
+			$like = '%' . $this->db->escapeLikeParameter($term) . '%';
+			$qb->where($qb->expr()->orX(
+				$qb->expr()->iLike('email', $qb->createNamedParameter($like)),
+				$qb->expr()->iLike('display_name', $qb->createNamedParameter($like)),
+			));
+		}
+		$erased = $qb->createNamedParameter('erased');
+		// NULL is not <> 'erased' in SQL, so a missing status would vanish
+		// from both filters. Live keeps it visible; erased matches the token only.
+		$clause = $scope === IdentityListQuery::ERASED
+			? $qb->expr()->eq('status', $erased)
+			: $qb->expr()->orX(
+				$qb->expr()->neq('status', $erased),
+				$qb->expr()->isNull('status'),
+			);
+		if ($term !== '') {
+			$qb->andWhere($clause);
+		} else {
+			$qb->where($clause);
+		}
 	}
 }

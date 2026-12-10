@@ -28,6 +28,7 @@ use OCA\KanzleiCheck\Service\ChatService;
 use OCA\KanzleiCheck\Service\DiagnosticsService;
 use OCA\KanzleiCheck\Service\FormService;
 use OCA\KanzleiCheck\Service\GdprService;
+use OCA\KanzleiCheck\Service\IdentityListQuery;
 use OCA\KanzleiCheck\Service\IdentityService;
 use OCA\KanzleiCheck\Service\ImportService;
 use OCA\KanzleiCheck\Service\IntegrationService;
@@ -561,9 +562,21 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	#[NoAdminRequired] #[NoCSRFRequired]
 	public function identities(): JSONResponse
 	{
+		$this->requireAdmin();
 		$q = $this->strParam('q', '');
-		$out = array_map(fn($i) => ['id' => (int)$i->getId(), 'email' => $i->getEmail(), 'displayName' => $i->getDisplayName(), 'status' => $i->getStatus()], $this->identityMapper->search($q));
-		return $this->ok(['identities' => $out]);
+		$scope = IdentityListQuery::scope($this->strParam('scope', ''));
+		$offset = IdentityListQuery::offset($this->intParam('offset', 0));
+		$counts = $this->identityMapper->countByScope($q);
+		$rows = $this->identityMapper->searchScoped($q, $scope, IdentityListQuery::LIMIT, $offset);
+		$out = array_map(fn($i) => ['id' => (int)$i->getId(), 'email' => $i->getEmail(), 'displayName' => $i->getDisplayName(), 'status' => $i->getStatus()], $rows);
+		return $this->ok([
+			'identities' => $out,
+			'total' => $counts[$scope],
+			'limit' => IdentityListQuery::LIMIT,
+			'offset' => $offset,
+			'scope' => $scope,
+			'counts' => $counts,
+		]);
 	}
 
 	#[NoAdminRequired] #[NoCSRFRequired]
