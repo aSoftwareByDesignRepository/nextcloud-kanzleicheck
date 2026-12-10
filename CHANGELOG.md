@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 0.2.2 — 2026-12-10
+
+Packaging release: version bump for ready4upload / production archive
+(local install already at 0.2.1; Nextcloud only updates on a strictly
+higher version). Includes pending hardening on upload links, OTP
+handling, device tokens and approval records.
+
+## 0.2.1 — 2026-12-10
+
+### Added
+
+- State-aware client portal: sidebar navigation, Start table, portal
+  stripe + start cards, sent ledger, chat card and tasks board
+- Companion seat gate + seats API (assign/revoke, admin-guarded)
+- Upload links: create-similar, bounded byte/file fields, shown-once
+  dialog, status pills; guest upload page redesign
+- Upgrade-backup: pre-update snapshots (occ command + repair step) with
+  purge on app removal and multi-DB drop dialects
+- Staff task board Due field with localized date chrome; request rows
+  deep-link to their band on the filtered requests view; Documents and
+  Approvals cross-linked on the client summary
+- Shared ApiTrait + broad unit-test pack; portable e2e/integration
+  harness; ui-api-client contract registry
+
+### Fixed
+
+- `occ app:remove` blocked by UninstallRepairFlow (pack sync)
+- Post-seal envelope regressions; people picker dropdown clipped inside
+  dialogs (fixed-anchored overlay); dialog Cancel silently saving;
+  refresh flicker via off-DOM render; scroll position kept on in-place
+  re-renders
+- Erased people filtered out of the everyday staff list; e-mail intake
+  Enable no longer a dead end; settings thin pages folded into General
+- l10n: register harmonization (cohort-aligned address forms), catalog
+  keys for renamed chrome strings, regenerated JS catalogs
+
 ## 0.2.0 — 2026-11-26
 
 First public release. Complete client portal inside Nextcloud for tax

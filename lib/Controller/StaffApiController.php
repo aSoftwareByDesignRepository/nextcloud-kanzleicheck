@@ -194,8 +194,11 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	public function sendMessage(int $orgId): JSONResponse
 	{
 		$this->org($orgId);
-		$m = $this->chat->post($orgId, $this->staffUid, 'staff', $this->strParam('body', ''), $this->strParam('clientUuid', '') ?: null, $this->strictId($this->request->getParam('uploadId')));
-		$this->notify->clientMail($orgId, 'message');
+		$res = $this->chat->post($orgId, $this->staffUid, 'staff', $this->strParam('body', ''), $this->strParam('clientUuid', '') ?: null, $this->strictId($this->request->getParam('uploadId')));
+		$m = $res['message'];
+		if ($res['created']) {
+			$this->notify->clientMail($orgId, 'message');
+		}
 		return $this->ok(['message' => ['id' => (int)$m->getId()]], 201);
 	}
 
@@ -506,7 +509,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 			$this->settings->set('preset', (string)$p['preset']);
 		}
 		if (isset($p['providerLabel'])) {
-			$this->settings->set('provider_label', mb_substr(trim((string)$p['providerLabel']), 0, 120));
+			$this->settings->set('provider_label', mb_substr(trim(str_replace(["\r", "\n", "\0"], '', (string)$p['providerLabel'])), 0, 120));
 		}
 		foreach (['uploadMaxMb' => 'upload_max_mb', 'pollMs' => 'poll_ms', 'otpTtlMin' => 'otp_ttl_min', 'sessDays' => 'sess_days', 'auditKeepDays' => 'audit_keep_days'] as $in => $key) {
 			if (isset($p[$in])) {

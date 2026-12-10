@@ -62,8 +62,10 @@ class ChatService
 	/**
 	 * Post a message. $clientUuid is the idempotency key — a retry with the
 	 * same uuid returns the existing row (201, same id, never a duplicate).
+	 *
+	 * @return array{message:Message,created:bool}
 	 */
-	public function post(int $orgId, string $actor, string $authorKind, string $body, ?string $clientUuid, ?int $uploadId = null): Message
+	public function post(int $orgId, string $actor, string $authorKind, string $body, ?string $clientUuid, ?int $uploadId = null): array
 	{
 		$body = trim($body);
 		if ($body === '' && $uploadId === null) {
@@ -92,7 +94,7 @@ class ChatService
 		if ($clientUuid !== null && $clientUuid !== '') {
 			$existing = $this->messages->findByDedupe($convId, $actor, $clientUuid);
 			if ($existing !== null) {
-				return $existing;
+				return ['message' => $existing, 'created' => false];
 			}
 		}
 		$this->db->beginTransaction();
@@ -111,7 +113,7 @@ class ChatService
 				->where($qb->expr()->eq('id', $qb->createNamedParameter($convId)));
 			$qb->executeStatement();
 			$this->db->commit();
-			return $m;
+			return ['message' => $m, 'created' => true];
 		} catch (\Throwable $e) {
 			$this->db->rollBack();
 			// dedupe race: second insert of same client_uuid → return the
@@ -121,7 +123,7 @@ class ChatService
 				&& $clientUuid !== null && $clientUuid !== '') {
 				$existing = $this->messages->findByDedupe($convId, $actor, $clientUuid);
 				if ($existing !== null) {
-					return $existing;
+					return ['message' => $existing, 'created' => false];
 				}
 			}
 			throw $e;

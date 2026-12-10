@@ -112,7 +112,7 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 	{
 		$email = IdentityService::normalizeEmail($this->strParam('email', ''));
 		$code = trim($this->strParam('code', ''));
-		$name = mb_substr(trim($this->strParam('deviceName', 'device')), 0, 100);
+		$name = mb_substr(trim(str_replace(["\r", "\n", "\0"], '', $this->strParam('deviceName', 'device'))), 0, 100);
 		$platform = $this->strParam('platform', '');
 		$otpId = preg_match('/^\d{6}$/', $code) ? $this->otp->verify($email, OtpService::PURPOSE_LOGIN, $code) : null;
 		$identity = $otpId !== null ? $this->identities->activeByEmail($email) : null;
@@ -261,12 +261,15 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 	public function sendMessage(int $orgId): JSONResponse
 	{
 		$this->companionOrg($orgId);
-		$m = $this->chat->post($orgId, $this->actor(), 'client',
+		$res = $this->chat->post($orgId, $this->actor(), 'client',
 			$this->strParam('body', ''),
 			$this->strParam('clientUuid', '') ?: null,
 			$this->strictId($this->request->getParam('uploadId')));
-		foreach ($this->notifyService->staffRecipients($orgId) as $uid) {
-			$this->notifyService->staffNotify($uid, 'portal_message', $orgId, $this->urls->linkToRouteAbsolute('kanzleicheck.page.index') . '?view=inbox&org=' . $orgId);
+		$m = $res['message'];
+		if ($res['created']) {
+			foreach ($this->notifyService->staffRecipients($orgId) as $uid) {
+				$this->notifyService->staffNotify($uid, 'portal_message', $orgId, $this->urls->linkToRouteAbsolute('kanzleicheck.page.index') . '?view=inbox&org=' . $orgId);
+			}
 		}
 		return $this->ok(['message' => ['id' => (int)$m->getId()]], 201);
 	}
@@ -558,13 +561,15 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 		$orgId = $this->orgOfApproval($id);
 		$this->approvals->mustGetInOrg($id, $orgId);
 		$res = $this->approvals->start($id, $this->identity()->getEmail(), $this->request->getRemoteAddress() ?: '');
-		try {
-			$this->outbox->enqueue($this->identity()->getEmail(), 'approve',
-				'approve:' . $id . ':' . hash('sha256', $res['code']),
-				['code' => $res['code'], 'provider' => $this->settings->get('provider_label')], 'de');
-			$this->outbox->drain(3);
-		} catch (\Throwable $e) {
-			\OCP\Server::get(\Psr\Log\LoggerInterface::class)->warning('kanzleicheck companion approval OTP mail enqueue failed', ['approval' => $id, 'e' => $e->getMessage()]);
+		if ($res !== null) {
+			try {
+				$this->outbox->enqueue($this->identity()->getEmail(), 'approve',
+					'approve:' . $id . ':' . hash('sha256', $res['code']),
+					['code' => $res['code'], 'provider' => $this->settings->get('provider_label')], 'de');
+				$this->outbox->drain(3);
+			} catch (\Throwable $e) {
+				\OCP\Server::get(\Psr\Log\LoggerInterface::class)->warning('kanzleicheck companion approval OTP mail enqueue failed', ['approval' => $id, 'e' => $e->getMessage()]);
+			}
 		}
 		return $this->ok(['sent' => true], 202);
 	}

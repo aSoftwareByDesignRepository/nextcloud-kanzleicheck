@@ -86,16 +86,40 @@ class UploadLinkService
 	 */
 	public function claimSlot(int $linkId, int $bytes): void
 	{
+		$bytes = max(0, $bytes);
 		$qb = $this->db->getQueryBuilder();
 		$qb->update('kzc_ulink')
 			->set('used_files', $qb->createFunction('used_files + 1'))
-			->set('used_bytes', $qb->createFunction('used_bytes + ' . max(0, $bytes)))
+			->set('used_bytes', $qb->createFunction($qb->getColumnName('used_bytes') . ' + ' . $qb->createNamedParameter($bytes)))
 			->where($qb->expr()->eq('id', $qb->createNamedParameter($linkId)))
-			->andWhere($qb->expr()->lt('used_files', 'max_files'))
-			->andWhere($qb->expr()->lte($qb->createFunction('used_bytes + ' . max(0, $bytes)), 'max_bytes'));
+			->andWhere($qb->expr()->lt('used_files', $qb->getColumnName('max_files')))
+			->andWhere($qb->expr()->lte(
+				$qb->createFunction($qb->getColumnName('used_bytes') . ' + ' . $qb->createNamedParameter($bytes)),
+				$qb->getColumnName('max_bytes'),
+			));
 		if ($qb->executeStatement() !== 1) {
 			throw new ApiException(410, 'LINK_EXHAUSTED', 'link exhausted');
 		}
+	}
+
+	/**
+	 * Best-effort compensation when a claimed slot cannot be stored. Keeps the
+	 * public upload link usable after a validation/store failure that happened
+	 * after the atomic claim.
+	 */
+	public function refundSlot(int $linkId, int $bytes): void
+	{
+		$bytes = max(0, $bytes);
+		$qb = $this->db->getQueryBuilder();
+		$qb->update('kzc_ulink')
+			->set('used_files', $qb->createFunction('CASE WHEN used_files > 0 THEN used_files - 1 ELSE 0 END'))
+			->set('used_bytes', $qb->createFunction(
+				'CASE WHEN ' . $qb->getColumnName('used_bytes') . ' >= ' . $qb->createNamedParameter($bytes)
+				. ' THEN ' . $qb->getColumnName('used_bytes') . ' - ' . $qb->createNamedParameter($bytes)
+				. ' ELSE 0 END',
+			))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($linkId)));
+		$qb->executeStatement();
 	}
 
 	public function revoke(int $linkId, int $orgId): void

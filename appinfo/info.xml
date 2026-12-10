@@ -76,7 +76,7 @@ und jedes Team, das externe Kunden betreut.
 - MySQL/MariaDB, PostgreSQL oder SQLite
 - Funktionierende Ausgangsmail-Konfiguration in Nextcloud (Login-Codes)
 	]]></description>
-	<version>0.2.1</version>
+	<version>0.2.2</version>
 	<licence>agpl</licence>
 	<author>Alexander Mäule</author>
 	<namespace>KanzleiCheck</namespace>

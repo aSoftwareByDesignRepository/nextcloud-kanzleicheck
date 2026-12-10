@@ -160,11 +160,14 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 	public function sendMessage(int $orgId): JSONResponse
 	{
 		$this->org($orgId);
-		$m = $this->chat->post($orgId, $this->actor(), 'client',
+		$res = $this->chat->post($orgId, $this->actor(), 'client',
 			$this->strParam('body', ''),
 			$this->strParam('clientUuid', '') ?: null,
 			$this->strictId($this->request->getParam('uploadId')));
-		$this->notifyStaffNewMessage($orgId);
+		$m = $res['message'];
+		if ($res['created']) {
+			$this->notifyStaffNewMessage($orgId);
+		}
 		return $this->ok(['message' => ['id' => (int)$m->getId()]], 201);
 	}
 
@@ -247,7 +250,9 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 		$orgId = $this->orgOfApproval($id);
 		$this->approvals->mustGetInOrg($id, $orgId);
 		$res = $this->approvals->start($id, $this->portalIdentity->getEmail(), $this->request->getRemoteAddress() ?: '');
-		$this->notifyOtp($res['code'], $id);
+		if ($res !== null) {
+			$this->notifyOtp($res['code'], $id);
+		}
 		return $this->ok(['sent' => true], 202);
 	}
 

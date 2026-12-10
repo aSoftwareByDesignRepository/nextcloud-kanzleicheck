@@ -12,6 +12,7 @@ namespace OCA\KanzleiCheck\Service;
 use OCA\KanzleiCheck\Db\Approval;
 use OCA\KanzleiCheck\Db\ApprovalMapper;
 use OCA\KanzleiCheck\Db\Otp;
+use OCA\KanzleiCheck\Db\OtpMapper;
 use OCA\KanzleiCheck\Exception\ApiException;
 use OCA\KanzleiCheck\Exception\NotFoundException;
 use OCA\KanzleiCheck\Exception\ValidationException;
@@ -28,9 +29,12 @@ use OCP\IDBConnection;
  */
 class ApprovalService
 {
+	private const APPROVAL_OTP_MAX_PER_HOUR = 5;
+
 	public function __construct(
 		private readonly ApprovalMapper $approvals,
 		private readonly OtpService $otp,
+		private readonly OtpMapper $otpMapper,
 		private readonly AuditService $audit,
 		private readonly DocumentService $docs,
 		private readonly IDBConnection $db,
@@ -110,12 +114,18 @@ class ApprovalService
 
 	/**
 	 * Issue the approval code — purpose approve:<id> (AF-08). Returns the
-	 * otp id so decide() can bind it.
-	 * @return array{code:string,otpId:int}
+	 * otp id so decide() can bind it. Capped per email+purpose to prevent
+	 * mail/outbox amplification (per-IP throttling alone is rotation-defeated).
+	 * @return array{code:string,otpId:int}|null null when issuance cap is reached
 	 */
-	public function start(int $approvalId, string $email, string $ip): array
+	public function start(int $approvalId, string $email, string $ip): ?array
 	{
-		[$code, , $otpId] = $this->otp->issue($email, OtpService::approvalPurpose($approvalId), $ip, false);
+		$purpose = OtpService::approvalPurpose($approvalId);
+		$since = (new \DateTimeImmutable())->modify('-1 hour');
+		if ($this->otpMapper->countRecentForEmailAndPurpose($email, $purpose, $since) >= self::APPROVAL_OTP_MAX_PER_HOUR) {
+			return null;
+		}
+		[$code, , $otpId] = $this->otp->issue($email, $purpose, $ip, false);
 		return ['code' => $code, 'otpId' => $otpId];
 	}
 

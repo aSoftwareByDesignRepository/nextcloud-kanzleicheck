@@ -65,19 +65,33 @@ class UlinkController extends Controller
 		if (!$this->docs->rootHealthy()) {
 			throw new ApiException(503, 'NO_DOCS_ROOT', 'uploads unavailable');
 		}
-		$file = $_FILES['file'] ?? null;
-		if ($file === null || !is_uploaded_file($file['tmp_name'] ?? '')) {
+		$file = $this->request->getUploadedFile('file');
+		if (!is_array($file) || (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
 			throw new ApiException(400, 'VALIDATION_FAILED', 'no file');
 		}
-		$size = (int)$file['size'];
-		$this->links->claimSlot((int)$link->getId(), $size); // atomic; LINK_EXHAUSTED loser
-		$orgFolder = $this->docs->orgFolder((int)$org->getId(), (string)$org->getName(), $org->getFolderId(), $org->getFolderPath());
-		if ($orgFolder === null) {
-			throw new ApiException(503, 'NO_DOCS_ROOT', 'uploads unavailable');
+		$tmp = (string)($file['tmp_name'] ?? '');
+		$size = $tmp !== '' && is_file($tmp) ? (int)filesize($tmp) : 0;
+		if ($size <= 0) {
+			throw new ApiException(400, 'VALIDATION_FAILED', 'no file');
 		}
-		$eingang = $this->docs->ensureSubFolder($orgFolder, DocumentService::DIR_INBOX);
-		$this->uploads->validateFile($file['tmp_name'], (string)$file['name'], min($this->uploads->maxBytes(), (int)$link->getMaxBytes() - (int)$link->getUsedBytes() + $size));
-		$res = $this->uploads->store($eingang, (int)$org->getId(), ActorResolver::ulink((int)$link->getId()), $file['tmp_name'], (string)$file['name'], 'ulink', 'über Upload-Link: ' . $link->getLabel());
+		$remaining = max(0, (int)$link->getMaxBytes() - (int)$link->getUsedBytes());
+		$this->uploads->validateFile(
+			$tmp,
+			(string)($file['name'] ?? ''),
+			min($this->uploads->maxBytes(), $remaining),
+		);
+		$this->links->claimSlot((int)$link->getId(), $size); // atomic; LINK_EXHAUSTED loser
+		try {
+			$orgFolder = $this->docs->orgFolder((int)$org->getId(), (string)$org->getName(), $org->getFolderId(), $org->getFolderPath());
+			if ($orgFolder === null) {
+				throw new ApiException(503, 'NO_DOCS_ROOT', 'uploads unavailable');
+			}
+			$eingang = $this->docs->ensureSubFolder($orgFolder, DocumentService::DIR_INBOX);
+			$res = $this->uploads->store($eingang, (int)$org->getId(), ActorResolver::ulink((int)$link->getId()), $tmp, (string)($file['name'] ?? ''), 'ulink', 'über Upload-Link: ' . $link->getLabel());
+		} catch (\Throwable $e) {
+			$this->links->refundSlot((int)$link->getId(), $size);
+			throw $e;
+		}
 		return $this->ok(['id' => (int)$res['upload']->getId(), 'duplicate' => $res['duplicate'] !== null], 201);
 	}
 }

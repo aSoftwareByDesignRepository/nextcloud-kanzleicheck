@@ -43,7 +43,8 @@ class DeviceService
 		$d = new Device();
 		$d->setIdentityId($identityId);
 		$d->setTokenHash($hash);
-		$d->setDeviceName(mb_substr(trim($deviceName) !== '' ? $deviceName : 'device', 0, 100));
+		$cleanName = trim(str_replace(["\r", "\n", "\0"], '', $deviceName));
+		$d->setDeviceName(mb_substr($cleanName !== '' ? $cleanName : 'device', 0, 100));
 		$d->setPlatform($platform);
 		$d->setCreatedAt($now);
 		$d->setLastUsedAt($now);

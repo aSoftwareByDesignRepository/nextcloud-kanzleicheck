@@ -6,6 +6,7 @@ namespace OCA\KanzleiCheck\Tests\Unit;
 
 use OCA\KanzleiCheck\Db\Approval;
 use OCA\KanzleiCheck\Db\ApprovalMapper;
+use OCA\KanzleiCheck\Db\OtpMapper;
 use OCA\KanzleiCheck\Exception\ApiException;
 use OCA\KanzleiCheck\Exception\NotFoundException;
 use OCA\KanzleiCheck\Exception\ValidationException;
@@ -29,6 +30,7 @@ class ApprovalServiceTest extends TestCase
 {
 	private ApprovalMapper&MockObject $approvals;
 	private OtpService&MockObject $otp;
+	private OtpMapper&MockObject $otpMapper;
 	private AuditService&MockObject $audit;
 	private DocumentService&MockObject $docs;
 	private IDBConnection&MockObject $db;
@@ -38,11 +40,13 @@ class ApprovalServiceTest extends TestCase
 	{
 		$this->approvals = $this->createMock(ApprovalMapper::class);
 		$this->otp = $this->createMock(OtpService::class);
+		$this->otpMapper = $this->createMock(OtpMapper::class);
+		$this->otpMapper->method('countRecentForEmailAndPurpose')->willReturn(0);
 		$this->audit = $this->createMock(AuditService::class);
 		$this->docs = $this->createMock(DocumentService::class);
 		$this->db = $this->createMock(IDBConnection::class);
 		$this->svc = new ApprovalService(
-			$this->approvals, $this->otp, $this->audit, $this->docs, $this->db,
+			$this->approvals, $this->otp, $this->otpMapper, $this->audit, $this->docs, $this->db,
 		);
 	}
 
@@ -90,7 +94,8 @@ class ApprovalServiceTest extends TestCase
 		$stringy = $this->pending('5');
 		$approvals2 = $this->createMock(ApprovalMapper::class);
 		$approvals2->method('find')->willReturn($stringy);
-		$svc2 = new ApprovalService($approvals2, $this->otp, $this->audit, $this->docs, $this->db);
+		$otpMapper = $this->createMock(\OCA\KanzleiCheck\Db\OtpMapper::class); $otpMapper->method('countRecentForEmailAndPurpose')->willReturn(0);
+		$svc2 = new ApprovalService($approvals2, $this->otp, $otpMapper, $this->audit, $this->docs, $this->db);
 		$this->assertInstanceOf(Approval::class, $svc2->mustGetInOrg(2, 5));
 	}
 
@@ -156,7 +161,8 @@ class ApprovalServiceTest extends TestCase
 		// node resolves but isn't a File (folder at that id) → also 'deleted'
 		$docs2 = $this->createMock(DocumentService::class);
 		$docs2->method('findNodeById')->willReturn($this->createMock(\OCP\Files\Folder::class));
-		$svc2 = new ApprovalService($this->approvals, $this->otp, $this->audit, $docs2, $this->db);
+		$otpMapper = $this->createMock(\OCA\KanzleiCheck\Db\OtpMapper::class); $otpMapper->method('countRecentForEmailAndPurpose')->willReturn(0);
+		$svc2 = new ApprovalService($this->approvals, $this->otp, $otpMapper, $this->audit, $docs2, $this->db);
 		$a2 = $this->pending();
 		$this->assertSame('void', $svc2->checkVoid($a2));
 		$this->assertSame('deleted', $a2->getReason());
@@ -181,7 +187,8 @@ class ApprovalServiceTest extends TestCase
 		$docs2 = $this->createMock(DocumentService::class);
 		$docs2->method('findNodeById')->willReturn($this->file('e2'));
 		$docs2->method('hashFile')->willReturn('sha-b');
-		$svc2 = new ApprovalService($approvals2, $this->otp, $this->audit, $docs2, $this->db);
+		$otpMapper = $this->createMock(\OCA\KanzleiCheck\Db\OtpMapper::class); $otpMapper->method('countRecentForEmailAndPurpose')->willReturn(0);
+		$svc2 = new ApprovalService($approvals2, $this->otp, $otpMapper, $this->audit, $docs2, $this->db);
 		$this->assertSame('void', $svc2->checkVoid($a2));
 		$this->assertSame('changed', $a2->getReason());
 	}
@@ -196,6 +203,20 @@ class ApprovalServiceTest extends TestCase
 		$out = $this->svc->start(7, 'c@x.de', '1.2.3.4');
 		$this->assertSame(['code' => '123456', 'otpId' => 55], $out);
 	}
+
+	public function testStartEnforcesIssuanceCapPerApprovalWithinWindow(): void
+	{
+		$this->otpMapper = $this->createMock(\OCA\KanzleiCheck\Db\OtpMapper::class);
+		$this->otpMapper->expects($this->once())
+			->method('countRecentForEmailAndPurpose')
+			->with('c@x.de', 'approve:7', $this->callback(static fn(\DateTimeImmutable $since): bool => $since < new \DateTimeImmutable()))
+			->willReturn(5);
+		$this->otp->expects($this->never())->method('issue');
+		$this->svc = new ApprovalService($this->approvals, $this->otp, $this->otpMapper, $this->audit, $this->docs, $this->db);
+
+		$this->assertNull($this->svc->start(7, 'c@x.de', '1.2.3.4'));
+	}
+
 
 	// ── decide ──
 
@@ -229,7 +250,8 @@ class ApprovalServiceTest extends TestCase
 		$a2->setRequiredIdentityId(77);
 		$approvals2 = $this->createMock(ApprovalMapper::class);
 		$approvals2->method('find')->willReturn($a2);
-		$svc2 = new ApprovalService($approvals2, $this->otp, $this->audit, $this->docs, $this->createMock(IDBConnection::class));
+		$otpMapper = $this->createMock(\OCA\KanzleiCheck\Db\OtpMapper::class); $otpMapper->method('countRecentForEmailAndPurpose')->willReturn(0);
+		$svc2 = new ApprovalService($approvals2, $this->otp, $otpMapper, $this->audit, $this->docs, $this->createMock(IDBConnection::class));
 		$this->expectException(NotFoundException::class);
 		$svc2->decide(ActorResolver::portal(78), 'e@x.de', 3, 5, 'reject', null, 'why');
 	}

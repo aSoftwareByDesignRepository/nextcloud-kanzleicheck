@@ -112,6 +112,17 @@ class OtpMapper extends QBMapper
 		return (int)$qb->executeQuery()->fetchOne();
 	}
 
+	/** Recent OTP rows for an e-mail+purpose — used by per-action issuance caps. */
+	public function countRecentForEmailAndPurpose(string $email, string $purpose, \DateTimeImmutable $since): int
+	{
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count('*'))->from($this->getTableName())
+			->where($qb->expr()->eq('email', $qb->createNamedParameter(strtolower(trim($email)))))
+			->andWhere($qb->expr()->eq('purpose', $qb->createNamedParameter($purpose)))
+			->andWhere($qb->expr()->gte('created_at', $qb->createNamedParameter($since, 'datetime')));
+		return (int)$qb->executeQuery()->fetchOne();
+	}
+
 	public function deleteOlderThan(\DateTimeImmutable $cutoff, int $limit = 500): int
 	{
 		$qb = $this->db->getQueryBuilder();

@@ -108,7 +108,7 @@ final class TransferHooks implements ConfigTransferHooks
 			$key === 'preset' => in_array($value, PresetCatalog::IDS, true)
 				? $value
 				: throw new \InvalidArgumentException('INVALID_PRESET'),
-			$key === 'provider_label' => mb_substr(trim($value), 0, 120),
+			$key === 'provider_label' => mb_substr(trim(str_replace(["\r", "\n", "\0"], '', $value)), 0, 120),
 			in_array($key, self::INT_KEYS, true) => preg_match('/^-?\d+$/', $value) === 1
 				? (string)(int)$value
 				: throw new \InvalidArgumentException('INVALID_INT'),
