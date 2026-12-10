@@ -281,7 +281,6 @@ button.kzc-stat-tile:hover, button.kzc-stat-tile:focus-visible {
 	}
 	.kzc-table--cards td {
 		display: flex;
-		flex-wrap: wrap;
 		justify-content: space-between;
 		align-items: center;
 		gap: var(--kzc-space-3, 12px);
