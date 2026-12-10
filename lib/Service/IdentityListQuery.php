@@ -24,6 +24,9 @@ final class IdentityListQuery
 	public const LIVE = 'live';
 	public const ERASED = 'erased';
 
+	/**
+	 * @return 'live'|'erased'
+	 */
 	public static function scope(string $raw): string
 	{
 		$raw = strtolower(trim($raw));

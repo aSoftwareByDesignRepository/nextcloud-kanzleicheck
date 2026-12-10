@@ -146,6 +146,9 @@ class IdentityMapper extends QBMapper
 		];
 	}
 
+	/**
+	 * @param 'live'|'erased' $scope
+	 */
 	private function countScope(string $term, string $scope): int
 	{
 		$qb = $this->db->getQueryBuilder();
