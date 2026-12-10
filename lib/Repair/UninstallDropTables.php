@@ -10,9 +10,8 @@ declare(strict_types=1);
  *
  * Nextcloud runs this step on disable ({@see \OC\App\AppManager::disableApp}) and again on
  * remove ({@see \OC\Installer::removeApp}, {@see \OCA\Settings\Controller\AppSettingsController::uninstallApp}).
- * Disable (including auto-disable during a server upgrade) always preserves data;
- * only an explicit app removal drops tables. The documents root folder in Files is
- * NEVER touched — it holds the customer's records (SPEC §6 upgrade/uninstall row).
+ * Disable (including auto-disable during a server upgrade) always preserves data; only an
+ * explicit app removal drops tables.
  *
  * Regenerate table list via:
  *     php scripts/check-nextcloud-db-standards.php sync-uninstall --app=kanzleicheck
@@ -92,7 +91,6 @@ final class UninstallDropTables implements IRepairStep
 		private readonly IDBConnection $connection,
 		private readonly IConfig $config,
 		private readonly IRootFolder $rootFolder,
-		private readonly ?\OCP\Share\IManager $shareManager = null,
 	) {
 	}
 
@@ -118,9 +116,6 @@ final class UninstallDropTables implements IRepairStep
 
 	private function dropAllTablesAndMetadata(IOutput $output): void
 	{
-		// GAC-7/US-S11: every live binding share is revoked BEFORE kzc_sync
-		// drops — app removal must leave zero dangling shares.
-		$this->revokeBindingShares($output);
 		$provider = $this->connection->getDatabaseProvider();
 		$fkChecksDisabled = false;
 		if ($provider === IDBConnection::PLATFORM_MYSQL) {
@@ -149,7 +144,7 @@ final class UninstallDropTables implements IRepairStep
 		$this->purgeUpgradeBackupSnapshots($output);
 
 		$output->info(sprintf(
-			'kanzleicheck: dropped %d of %d table(s); removed %d migration row(s), app config, and upgrade-backup snapshots. Documents in Files are untouched.',
+			'kanzleicheck: dropped %d of %d table(s); removed %d migration row(s), app config, and upgrade-backup snapshots.',
 			$dropped,
 			count(self::TABLES),
 			$migrationsRemoved,
@@ -163,40 +158,20 @@ final class UninstallDropTables implements IRepairStep
 		}
 
 		$prefix = (string)$this->config->getSystemValue('dbtableprefix', 'oc_');
-		$this->connection->executeStatement('DROP TABLE IF EXISTS ' . $prefix . $logicalTable);
-		return true;
-	}
+		$physical = $prefix . $logicalTable;
+		$provider = $this->connection->getDatabaseProvider();
 
-	private function revokeBindingShares(IOutput $output): void
-	{
-		if ($this->shareManager === null || !$this->connection->tableExists('kzc_sync')) {
-			return;
+		if ($provider === IDBConnection::PLATFORM_MYSQL) {
+			$this->connection->executeStatement(sprintf('DROP TABLE IF EXISTS `%s`', $physical));
+		} elseif ($provider === IDBConnection::PLATFORM_POSTGRES) {
+			$this->connection->executeStatement(sprintf('DROP TABLE IF EXISTS "%s" CASCADE', $physical));
+		} elseif ($provider === IDBConnection::PLATFORM_ORACLE) {
+			$this->connection->executeStatement(sprintf('DROP TABLE %s CASCADE CONSTRAINTS', $physical));
+		} elseif ($provider === IDBConnection::PLATFORM_SQLITE) {
+			$this->connection->executeStatement(sprintf('DROP TABLE IF EXISTS "%s"', $physical));
 		}
-		$revoked = 0;
-		try {
-			$qb = $this->connection->getQueryBuilder();
-			$qb->select('s.share_id', 'i.nc_uid')->from('kzc_sync', 's')
-				->leftJoin('s', 'kzc_identity', 'i', 'i.id = s.identity_id')
-				->where($qb->expr()->neq('s.state', $qb->createNamedParameter('revoked')));
-			foreach ($qb->executeQuery()->fetchAll() ?: [] as $row) {
-				$shareId = (string)($row['share_id'] ?? '');
-				$uid = (string)($row['nc_uid'] ?? '');
-				if ($shareId === '' || $uid === '') {
-					continue;
-				}
-				try {
-					$this->shareManager->deleteShare($this->shareManager->getShareById($shareId, $uid));
-					$revoked++;
-				} catch (\Throwable) {
-					// already gone — uninstall tolerates it
-				}
-			}
-		} catch (\Throwable) {
-			// join against a partially-migrated tree must not block removal
-		}
-		if ($revoked > 0) {
-			$output->info(sprintf('kanzleicheck: revoked %d binding share(s) before table drop.', $revoked));
-		}
+
+		return true;
 	}
 
 	/**
