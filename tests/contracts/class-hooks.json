@@ -1,4 +1,6 @@
 {
 	"kzc-app-mount": "SPA mount marker on the #kzc-staff root div; canvas chrome via #app-content.kzc-app, kernel mounts by id",
-	"kzc-transfer-report": "dialog body wrapper emitted by the synced config-transfer pack; chrome via kzc-dialog, verdict via kzc-transfer-report__verdict"
+	"kzc-transfer-report": "dialog body wrapper emitted by the synced config-transfer pack; chrome via kzc-dialog, verdict via kzc-transfer-report__verdict",
+	"kzc-gate": "marker on portal login <main class=\"kzc-card kzc-gate\"> — chrome via kzc-portal--gate + plain kzc-card; only kzc-gate__* parts are styled",
+	"kzc-tab": "marker on portal nav links (kzc-nav__link kzc-tab + data-view); only .kzc-tab-badge is styled"
 }

@@ -29,6 +29,7 @@ const ICONS={
  'check-circle':'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
  'check':'<path d="M20 6 9 17l-5-5"/>',
  'chevron-right':'<polyline points="9 18 15 12 9 6"/>',
+ 'lightbulb':'<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
  'chevron-up':'<polyline points="18 15 12 9 6 15"/>',
  'chevron-down':'<polyline points="6 9 12 15 18 9"/>',
  'arrow-left':'<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
@@ -444,7 +445,7 @@ function chrome(active,title,lead,iconName,quiet){
   // collapse, no scroll clamp, no header-action flicker (pa replaces anyway).
   if(quiet)return h('<div id="kzc-body"></div>').firstElementChild;
   pa([]); // clear page-header actions — each view mounts its own
-  el.innerHTML='<div id="kzc-live" role="status" aria-live="polite" class="kzc-status"></div><div id="kzc-body"><p class="kzc-muted" id="kzc-loading" role="status"></p></div>';
+  el.innerHTML='<div id="kzc-live" role="status" aria-live="polite" class="kzc-status"></div><div id="kzc-body"><p class="kzc-muted kzc-loading" id="kzc-loading" role="status"></p></div>';
   const ld=document.getElementById('kzc-loading');ld.textContent=t('Loading…');
   const body=document.getElementById('kzc-body');
   // instant feedback on every view switch: clear the loading placeholder on
@@ -476,8 +477,8 @@ async function vOverview(){
   const su=await get('/api/portal/setup');
   if(seq!==VIEW_SEQ)return;
   if(su.success&&su.data&&su.data.setup&&!su.data.setup.done){
-    const coach=h('<details class="kzc-card kzc-coach" open><summary class="kzc-coach__summary"><span class="kzc-card__title"></span></summary><div class="kzc-card__body"><ul class="kzc-coach__list"></ul></div></details>').firstElementChild;
-    coach.querySelector('.kzc-card__title').textContent=t('Initial setup');
+    const coach=h('<details class="kzc-callout kzc-callout--info kzc-collapsed-callout" open><summary class="kzc-callout__title"><span class="kzc-collapsed-callout__bulb" aria-hidden="true">'+icon('lightbulb')+'</span><span class="kzc-collapsed-callout__label"></span><span class="kzc-collapsed-callout__chevron" aria-hidden="true">'+icon('chevron-down')+'</span></summary><ul class="kzc-callout__body kzc-coach__list"></ul></details>').firstElementChild;
+    coach.querySelector('.kzc-collapsed-callout__label').textContent=t('Initial setup');
     const ul=coach.querySelector('ul');
     if(!su.data.setup.preset)ul.appendChild(h('<li>'+esc(t('Choose an industry preset in Settings.'))+'</li>'));
     if(!su.data.setup.docsRoot)ul.appendChild(h('<li>'+esc(t('Set the documents root folder in Settings (create a folder in Files first).'))+'</li>'));
@@ -619,12 +620,15 @@ async function vBoard(quiet){
   const cols=r.data.columns||{};
   const wrap=h('<div class="kzc-board"></div>').firstElementChild;
   Object.entries(cols).forEach(([key,col])=>{
-    const c=h('<div class="kzc-col"><div class="kzc-col__head"><h2></h2><span class="kzc-col__count"></span></div></div>').firstElementChild;
+    const c=h('<div class="kzc-col"><div class="kzc-col__head"><span class="kzc-col__marker" aria-hidden="true"></span><h2></h2><span class="kzc-col__count"></span></div><div class="kzc-col__cards"></div></div>').firstElementChild;
     c.dataset.status=key;
+    const COL_MOD={in_progress:'kzc-col--in-progress',waiting:'kzc-col--waiting',done:'kzc-col--done'};
+    if(COL_MOD[key])c.classList.add(COL_MOD[key]);
     c.querySelector('h2').textContent=col.label;
     c.querySelector('.kzc-col__count').appendChild(h(badge('neutral',String(col.cards.length))));
-    col.cards.forEach(cd=>c.appendChild(taskCard(cd,key,cols)));
-    if(!col.cards.length)c.appendChild(h('<p class="kzc-muted kzc-col__empty">'+esc(t('Nothing here.'))+'</p>'));
+    const cardsEl=c.querySelector('.kzc-col__cards');
+    col.cards.forEach(cd=>cardsEl.appendChild(taskCard(cd,key,cols)));
+    if(!col.cards.length)cardsEl.appendChild(h('<p class="kzc-muted kzc-col__empty">'+esc(t('Nothing here.'))+'</p>'));
     wrap.appendChild(c);
   });
   wireBoardDnd(wrap);

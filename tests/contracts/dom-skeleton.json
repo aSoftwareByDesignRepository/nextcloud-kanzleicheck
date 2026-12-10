@@ -1,0 +1,36 @@
+{
+	"rules": [
+		{
+			"parent": "kzc-col",
+			"children": ["kzc-col__head", "kzc-col__cards"],
+			"why": "board column: __cards is the padded body region — without it content hugs the header divider"
+		},
+		{
+			"parent": "kzc-collapsed-callout",
+			"children": ["<summary", "kzc-collapsed-callout__label", "kzc-collapsed-callout__chevron", "kzc-callout__body"],
+			"why": "expandable note (§3.4.1): shared row needs bulb+label+chevron, content lives in __body/__text"
+		},
+		{
+			"parent": "kzc-card__header",
+			"children": ["kzc-card__body"],
+			"why": "structured card regions come as a pair — :has() padding depends on it"
+		},
+		{
+			"parent": "kzc-card__body",
+			"children": ["kzc-card__header"],
+			"why": "structured card regions come as a pair — :has() padding depends on it"
+		},
+		{
+			"parent": "kzc-orginfo",
+			"children": ["kzc-orginfo__fact"],
+			"scope": "file",
+			"why": "org info facts are appended per-row; __fact is the grid cell wrapper"
+		},
+		{
+			"parent": "kzc-board",
+			"children": ["kzc-col"],
+			"scope": "file",
+			"why": "board is a grid of status columns"
+		}
+	]
+}

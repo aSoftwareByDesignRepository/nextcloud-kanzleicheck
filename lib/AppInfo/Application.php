@@ -13,6 +13,7 @@ use OCP\Lock\ILockingProvider;
 use OCP\App\IAppManager;
 use OCA\KanzleiCheck\Service\UpgradeBackupService;
 use OCA\KanzleiCheck\Repair\BackupBeforeUpdate;
+use OCA\KanzleiCheck\Repair\VerifyDeployedTree;
 use OCA\KanzleiCheck\Middleware\ApiExceptionMiddleware;
 use OCA\KanzleiCheck\Middleware\CompanionSeatMiddleware;
 use OCA\KanzleiCheck\Middleware\DeviceAuthMiddleware;
@@ -62,6 +63,10 @@ class Application extends App implements IBootstrap
 			return new BackupBeforeUpdate(
 				$c->get(UpgradeBackupService::class),
 			);
+		});
+
+		$context->registerService(VerifyDeployedTree::class, function ($c): VerifyDeployedTree {
+			return new VerifyDeployedTree();
 		});
 
 		// afterException iterates in reverse — generic envelope registers FIRST.

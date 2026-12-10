@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 0.2.3 — 2026-12-10
+
+Test-system upload build (local upload to testnext only, no App Store
+release). Includes the upload-link quota SQL fix (`claimSlot` column
+quoting), the deployed-tree consistency guard (`VerifyDeployedTree`
+pre-migration repair step + `appinfo/tree-manifest.sha256` injected
+into release archives), and the current transfer settings UI and
+staff board updates from the main tree.
+
 ## 0.2.2 — 2026-12-10
 
 Packaging release: version bump for ready4upload / production archive

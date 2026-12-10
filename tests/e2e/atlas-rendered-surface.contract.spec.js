@@ -38,6 +38,18 @@ test.describe('Rendered-surface contract', () => {
 		});
 	});
 
+	test('ATLAS_RENDERED_SURFACE_CONTRACT staff board (/?view=board)', async ({ page }) => {
+		test.skip(!authed, 'no E2E creds');
+		await login(page, creds());
+		await page.goto(`${APP}/?view=board`, { waitUntil: 'domcontentloaded' });
+		await page.locator('#kzc-staff-view .kzc-board').waitFor({ state: 'visible', timeout: 20000 });
+		await assertAtlasRenderedSurface(page, {
+			content: '#kzc-staff-view',
+			navExclude: '.kzc-nav, nav, #app-navigation',
+			listAllow: '.kzc-stat-strip, .kzc-cardmeta, .kzc-board, .kzc-list, .kzc-kvrow, .kzc-dev, .kzc-actions, .kzc-itemlist, .kzc-sync-list, .kzc-quick-filters, .kzc-filter-grid',
+		});
+	});
+
 	test('ATLAS_RENDERED_SURFACE_CONTRACT staff settings view', async ({ page }) => {
 		test.skip(!authed, 'no E2E creds');
 		await login(page, creds());

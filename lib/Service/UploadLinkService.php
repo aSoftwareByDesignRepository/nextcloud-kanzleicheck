@@ -92,10 +92,10 @@ class UploadLinkService
 			->set('used_files', $qb->createFunction('used_files + 1'))
 			->set('used_bytes', $qb->createFunction($qb->getColumnName('used_bytes') . ' + ' . $qb->createNamedParameter($bytes)))
 			->where($qb->expr()->eq('id', $qb->createNamedParameter($linkId)))
-			->andWhere($qb->expr()->lt('used_files', $qb->getColumnName('max_files')))
+			->andWhere($qb->expr()->lt('used_files', $qb->createFunction($qb->getColumnName('max_files'))))
 			->andWhere($qb->expr()->lte(
 				$qb->createFunction($qb->getColumnName('used_bytes') . ' + ' . $qb->createNamedParameter($bytes)),
-				$qb->getColumnName('max_bytes'),
+				$qb->createFunction($qb->getColumnName('max_bytes')),
 			));
 		if ($qb->executeStatement() !== 1) {
 			throw new ApiException(410, 'LINK_EXHAUSTED', 'link exhausted');
