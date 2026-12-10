@@ -19,11 +19,6 @@
 .kzc-portal > .kzc-card,
 .kzc-view > .kzc-card{margin-top:var(--kzc-space-4,16px);}
 
-/* Brand bar (app shell only — login/ulink/magic keep the centred card). */
-.kzc-portal-brand{display:flex;align-items:center;gap:var(--kzc-space-3,12px);width:100%;max-width:680px;margin:0 auto var(--kzc-space-3,12px);color:var(--color-text-maxcontrast);}
-.kzc-portal-brand .kzc-icon{flex:0 0 auto;}
-.kzc-portal-brand__name{font-weight:700;font-size:var(--kzc-fs-sm,.875rem);letter-spacing:.02em;}
-
 /* Page head: h1 + optional lead — #kzc-view h1 is an e2e hook, keep it. */
 .kzc-view h1{font-size:var(--kzc-fs-xl,1.5rem);font-weight:700;margin:var(--kzc-space-2,8px) 0 var(--kzc-space-1,4px);}
 .kzc-view .kzc-lead{color:var(--color-text-maxcontrast);margin:0 0 var(--kzc-space-4,16px);}
@@ -67,6 +62,170 @@
 .kzc-todo__title{font-weight:700;margin:0 0 var(--kzc-space-1,4px);}
 .kzc-todo__meta{display:flex;flex-wrap:wrap;gap:var(--kzc-space-2,8px);align-items:center;margin-top:var(--kzc-space-1,4px);}
 .kzc-todo .kzc-actions{justify-content:flex-start;}
+.kzc-todo__hint{margin:var(--kzc-space-2,8px) 0 0;line-height:var(--kzc-line-base,1.45);}
+
+/* Start column. The to-do list is one table (DESIGN-SYSTEM §3.7). Contact
+   and the appointment sit above it: they are not to-do rows. Guest CSS
+   forces every table onto one line, and the staff table pack only matches
+   #app-content.kzc-app, which this guest page never renders. */
+.kzc-start{display:flex;flex-direction:column;gap:var(--kzc-space-4,16px);}
+.kzc-start__contact{margin:0;line-height:var(--kzc-line-base,1.45);}
+.kzc-start__contact a{color:var(--color-primary-element,#0082c9);text-decoration:underline;cursor:pointer;}
+.kzc-start__book{
+	align-self:flex-start;
+	width:auto;
+	max-width:16rem;
+	min-height:var(--kzc-touch-lg,48px);
+	text-decoration:none;
+}
+.kzc-start .kzc-table-wrap{
+	width:100%;
+	overflow-x:auto;
+	border:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));
+	border-radius:var(--kzc-radius-md,12px);
+	background:var(--kzc-bg-card,var(--color-main-background));
+}
+.kzc-start .kzc-table--responsive{
+	width:100%;
+	border-collapse:collapse;
+	white-space:normal;
+}
+.kzc-start .kzc-table--responsive th{
+	text-align:start;
+	font-size:var(--kzc-fs-sm,.875rem);
+	font-weight:600;
+	color:var(--color-text-maxcontrast);
+	padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);
+	border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));
+	background:var(--color-main-background);
+	white-space:normal;
+}
+.kzc-start .kzc-table--responsive td{
+	text-align:start;
+	padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);
+	border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));
+	vertical-align:middle;
+	white-space:normal;
+}
+.kzc-start .kzc-table--responsive tbody tr:last-child td{border-bottom:0;}
+.kzc-start .kzc-table--responsive tbody tr:hover td{
+	background:var(--color-background-hover,color-mix(in srgb,var(--color-main-text) 4%,var(--color-main-background)));
+}
+.kzc-start .kzc-badge{white-space:nowrap;}
+.kzc-start .kzc-todo__title{display:block;font-weight:700;}
+.kzc-start .kzc-todo__hint{margin:var(--kzc-space-1,4px) 0 0;}
+.kzc-start .kzc-todo__files,
+.kzc-start .kzc-todo__when{margin:var(--kzc-space-1,4px) 0 0;font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-start .kzc-field-error{margin:var(--kzc-space-2,8px) 0 0;}
+.kzc-start .kzc-todo-group td{
+	padding-top:var(--kzc-space-4,16px);
+	padding-bottom:var(--kzc-space-2,8px);
+	font-size:var(--kzc-fs-sm,.875rem);
+	font-weight:700;
+	color:var(--color-text-maxcontrast);
+	background:color-mix(in srgb,var(--color-main-text) 3%,var(--color-main-background));
+}
+.kzc-start .kzc-table--responsive tbody tr.kzc-todo-group:hover td{
+	background:color-mix(in srgb,var(--color-main-text) 3%,var(--color-main-background));
+}
+/* Open + waiting lists are separate tables side by side on wide stages.
+   auto-fit + minmax picks the column count — no extra breakpoint. */
+.kzc-start__tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(40rem,100%),1fr));gap:var(--kzc-space-5,24px);}
+.kzc-start__section{min-width:0;}
+.kzc-start__subhead{
+	margin:0 0 var(--kzc-space-3,12px);
+	font-size:var(--kzc-fs-lg,1.125rem);
+	font-weight:700;
+}
+.kzc-start .kzc-table-actions{display:flex;flex-wrap:wrap;gap:var(--kzc-space-2,8px);justify-content:flex-end;}
+.kzc-start .kzc-table-actions .kzc-btn,
+.kzc-start .kzc-table-actions .kzc-btn--primary{
+	flex:0 0 auto;
+	width:auto;
+	max-width:16rem;
+	min-height:var(--kzc-touch-lg,48px);
+	margin:0;
+	white-space:normal;
+}
+.kzc-start th.kzc-table-actions-col,
+.kzc-start td.kzc-table-actions-col{width:1%;}
+/* Guest CSS pins button width to 130px and min-height to 34px. The row
+   action is the task, so it stays visible and at least 48px. */
+.kzc-portal--app .kzc-start .kzc-table-actions button.kzc-btn,
+.kzc-portal--app .kzc-start a.kzc-start__book{
+	width:auto !important;
+	min-width:8rem !important;
+	max-width:16rem !important;
+	min-height:var(--kzc-touch-lg,48px) !important;
+	margin:0 !important;
+	box-sizing:border-box !important;
+}
+@media (min-width:768px){
+	.kzc-start .kzc-table--responsive td:nth-child(2),
+	.kzc-start .kzc-table--responsive td:nth-child(3){white-space:nowrap;}
+}
+@media (max-width:767.98px){
+	/* Labeled divider rows. A row is not a card: no radius, no second fill. */
+	.kzc-start .kzc-table-wrap{overflow:visible;border:0;border-radius:0;background:transparent;}
+	.kzc-start .kzc-table--responsive,
+	.kzc-start .kzc-table--responsive tbody,
+	.kzc-start .kzc-table--responsive tr,
+	.kzc-start .kzc-table--responsive td{display:block;width:100%;min-width:0;}
+	.kzc-start .kzc-table--responsive thead{
+		position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+		clip-path:inset(50%);white-space:nowrap;border:0;
+	}
+	.kzc-start .kzc-table--responsive tbody tr{
+		margin:0;padding:var(--kzc-space-3,12px) 0;
+		border:0;border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));
+		border-radius:0;background:transparent;box-shadow:none;
+	}
+	.kzc-start .kzc-table--responsive tbody tr:last-child{border-bottom:0;}
+	.kzc-start .kzc-table--responsive tbody td{
+		display:flex;justify-content:space-between;align-items:baseline;
+		gap:var(--kzc-space-3,12px);padding:var(--kzc-space-2,8px) 0;border:0;text-align:end;
+	}
+	.kzc-start .kzc-table--responsive tbody td::before{
+		content:attr(data-label);flex:0 0 auto;font-weight:600;text-align:start;
+		color:var(--color-text-maxcontrast);
+	}
+	.kzc-start .kzc-table--responsive tbody td.kzc-todo-item,
+	.kzc-start .kzc-table--responsive tbody td.kzc-table-actions-col{
+		flex-direction:column;align-items:flex-start;text-align:start;
+	}
+	.kzc-start .kzc-table--responsive tbody td.kzc-table-actions-col{width:100%;}
+	.kzc-start .kzc-table-actions{flex-wrap:wrap;justify-content:flex-start;}
+	.kzc-start .kzc-table--responsive tbody td[colspan]{display:block;text-align:start;}
+	.kzc-start .kzc-table--responsive tbody td[colspan]::before{content:none;}
+	/* Group headers are labels, not cards — tight, no data padding. */
+	.kzc-start .kzc-table--responsive tbody tr.kzc-todo-group{
+		padding:var(--kzc-space-4,16px) 0 var(--kzc-space-1,4px);
+		border-bottom:0;
+	}
+	.kzc-start .kzc-table--responsive tbody tr.kzc-todo-group td{padding:0;}
+}
+@media (forced-colors:active){
+	.kzc-start .kzc-table-wrap,
+	.kzc-start .kzc-table--responsive tbody tr{border-color:CanvasText;}
+}
+
+/* Portal toasts sit in the lower right, above the phone menu. Guest CSS
+   pins bare buttons, so the dismiss control needs the same armor as staff. */
+body:has(.kzc-portal) .kzc-toasts{
+	inset-inline-start:auto;
+	inset-inline-end:calc(var(--kzc-space-4,16px) + env(safe-area-inset-right,0px));
+	z-index:4100;
+}
+body:has(.kzc-portal) .kzc-toasts button.kzc-toast__close{
+	width:auto !important;
+	margin:0 !important;
+	margin-inline-start:auto !important;
+	padding:var(--kzc-space-2,8px) !important;
+	background:transparent !important;
+	border:0 !important;
+	min-width:44px;
+	min-height:44px;
+}
 
 /* ── List rows (documents, devices, members) ── */
 .kzc-file{display:flex;align-items:center;gap:var(--kzc-space-3,12px);padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);border:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));border-radius:var(--kzc-radius-md,10px);margin-bottom:var(--kzc-space-2,8px);text-decoration:none;color:inherit;background:var(--kzc-bg-card,var(--color-main-background));}
@@ -74,7 +233,33 @@
 .kzc-file__name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
 .kzc-file__size{color:var(--color-text-maxcontrast);font-size:var(--kzc-fs-sm,.875rem);flex:0 0 auto;}
 .kzc-file__chev{color:var(--color-text-maxcontrast);flex:0 0 auto;}
+/* Two-line row variant: name + meta (size · when · by). Static rows are
+   not links — they keep the card background on hover. */
+.kzc-file__text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.kzc-file__meta{color:var(--color-text-maxcontrast);font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-file__badge{flex:0 0 auto;display:flex;align-items:center;}
+.kzc-file--static:hover{background:var(--kzc-bg-card,var(--color-main-background));}
+/* Upload in flight: indeterminate bar (fetch has no progress events). */
+.kzc-progress{position:relative;overflow:hidden;width:8rem;max-width:30%;height:6px;border-radius:999px;background:color-mix(in srgb,var(--color-main-text) 12%,var(--color-main-background));flex:0 0 auto;}
+.kzc-progress::after{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:40%;border-radius:999px;background:var(--color-primary-element,#0082c9);animation:kzc-progress-slide 1.2s ease-in-out infinite;}
+@keyframes kzc-progress-slide{0%{inset-inline-start:-40%;}100%{inset-inline-start:100%;}}
+/* "Show N more" — quiet full-width row under a paged file list. */
+.kzc-more{padding-top:var(--kzc-space-3,12px);}
+.kzc-btn--block{width:100%;justify-content:center;}
 .kzc-dev{display:flex;justify-content:space-between;align-items:center;gap:var(--kzc-space-2,8px);padding:var(--kzc-space-3,12px) 0;border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 10%,transparent));}
+.kzc-task{display:flex;flex-direction:column;gap:var(--kzc-space-1,4px);padding:var(--kzc-space-3,12px) 0;border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 10%,transparent));}
+.kzc-tasksec .kzc-task:last-child{border-bottom:0;}
+.kzc-task__title{font-weight:600;}
+.kzc-task__note{margin:0;font-size:var(--kzc-fs-sm,.875rem);line-height:var(--kzc-line-base,1.45);}
+.kzc-task__meta{display:flex;flex-wrap:wrap;gap:var(--kzc-space-2,8px);align-items:center;font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-task__hint{margin:0;font-size:var(--kzc-fs-sm,.875rem);white-space:nowrap;}
+.kzc-task__hint a{color:var(--color-primary-element,#0082c9);text-decoration:underline;cursor:pointer;}
+/* Page head: h1 left, the one action right (same slot a card header uses). */
+.kzc-pagehead{display:flex;justify-content:space-between;align-items:baseline;gap:var(--kzc-space-3,12px);}
+.kzc-pagehead h1{flex:1;min-width:0;}
+/* Status bands — same fill as the Start table's request group headers. */
+.kzc-tasksec + .kzc-tasksec{margin-top:var(--kzc-space-5,24px);}
+.kzc-taskgroup{margin:0;padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);background:color-mix(in srgb,var(--color-main-text) 3%,var(--color-main-background));border-radius:var(--kzc-radius-sm,8px);font-size:var(--kzc-fs-sm,.875rem);font-weight:700;color:var(--color-text-maxcontrast);}
 .kzc-dev:last-child{border-bottom:0;}
 /* 44px touch floor — the portal is a phone-first surface; 36px row actions
  * are unusable on touchscreens (WCAG target-size guidance, family a11y floor). */
@@ -99,7 +284,7 @@
 
 /* ── Controls (login/ulink/magic + portal views) ── */
 .kzc-muted{color:var(--color-text-maxcontrast);}
-.kzc-title{font-size:var(--kzc-fs-xl,1.5rem);font-weight:700;margin:0 0 var(--kzc-space-3,12px);}
+.kzc-title{font-size:var(--kzc-fs-xl,1.5rem);font-weight:700;line-height:var(--kzc-line-tight,1.2);margin:0 0 var(--kzc-space-3,12px);}
 .kzc-label{display:block;font-weight:600;margin:0 0 var(--kzc-space-1,4px);text-align:start;}
 .kzc-input{width:100%;box-sizing:border-box;min-height:var(--kzc-touch,44px);padding:0 var(--kzc-space-3,12px);border:1px solid var(--kzc-form-border,color-mix(in srgb,var(--color-main-text) 24%,transparent));border-radius:var(--kzc-radius-sm,8px);font-size:var(--kzc-fs-md,1rem);margin-bottom:var(--kzc-space-3,12px);background-color:var(--color-main-background);color:var(--color-main-text);}
 textarea.kzc-input{padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);}
@@ -128,30 +313,15 @@ fieldset.kzc-field>legend.kzc-label{padding:0;margin-bottom:var(--kzc-space-1,4p
 .kzc-check input{width:20px;height:20px;accent-color:var(--color-primary-element,#0082c9);flex:0 0 auto;}
 .kzc-mono{font-family:ui-monospace,SFMono-Regular,monospace;font-size:.85rem;word-break:break-all;background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);border-radius:var(--kzc-radius-sm,8px);display:block;}
 
-/* ── Bottom tab bar (mobile) → top tabs (desktop) ── */
-.kzc-tabbar{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--color-main-background);border-top:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));padding-bottom:env(safe-area-inset-bottom,0px);z-index:50;}
-.kzc-tab{flex:1;min-height:56px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--kzc-space-1,4px);cursor:pointer;color:var(--color-text-maxcontrast);position:relative;padding:var(--kzc-space-2,8px) var(--kzc-space-1,4px);}
-.kzc-tab .kzc-icon{width:22px;height:22px;}
-.kzc-tab span{font-size:.7rem;font-weight:600;}
-.kzc-tab[aria-current="page"]{color:var(--color-primary-element,#0082c9);}
-.kzc-tab[aria-current="page"]::before{content:'';position:absolute;top:0;left:20%;right:20%;height:2px;border-radius:2px;background:var(--color-primary-element,#0082c9);}
-.kzc-tab:focus-visible{outline:3px solid color-mix(in srgb,var(--color-primary-element,#0082c9) 60%,transparent);outline-offset:-3px;}
-.kzc-tab .kzc-tab-badge{position:absolute;top:6px;inset-inline-end:calc(50% - 20px);min-width:18px;height:18px;padding:0 var(--kzc-space-1,4px);border-radius:9px;background:var(--kzc-danger-fill,var(--color-element-error));color:var(--color-primary-element-text,#fff);font-size:.68rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;line-height:1;}
-.kzc-tab .kzc-tab-badge[hidden]{display:none;}
-@media (min-width:769px){
-	.kzc-tabbar{position:static;width:100%;border:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));border-radius:var(--kzc-radius-md,12px);margin:0 auto var(--kzc-space-4,16px);max-width:680px;overflow:hidden;}
-	.kzc-tab{flex-direction:row;gap:var(--kzc-space-2,8px);min-height:48px;font-size:.9rem;}
-	.kzc-tab span{font-size:.85rem;}
-	.kzc-tab[aria-current="page"]::before{top:auto;bottom:0;left:12%;right:12%;}
-	.kzc-tab .kzc-tab-badge{position:static;inset-inline-end:auto;}
-	/* Desktop has no fixed tab bar — still keep the space-7 bottom margin
-	   every Check shell guarantees (same contract as .kzc-portal mobile). */
-	.kzc-portal{padding-bottom:var(--kzc-space-7,48px);}
-}
+/* Unread count on the Chat row. Hidden stays hidden against display rules. */
+.kzc-tab-badge{min-width:1.25rem;height:1.25rem;padding:0 var(--kzc-space-1,4px);border-radius:999px;background:var(--kzc-danger-fill,var(--color-element-error));color:var(--color-primary-element-text,#fff);font-size:.75rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;line-height:1;}
+.kzc-tab-badge[hidden]{display:none !important;}
 
 /* ── Org picker + org context ── */
 .kzc-orgpick{display:flex;flex-direction:column;gap:var(--kzc-space-3,12px);width:100%;}
-.kzc-orgpick__btn{display:flex;align-items:center;gap:var(--kzc-space-3,12px);font-family:inherit;text-align:start;font-size:var(--kzc-fs-md,1rem);font-weight:600;min-height:var(--kzc-touch,44px);cursor:pointer;width:100%;}
+/* NC core button:not(.button-vue) forces margin:3px at higher specificity —
+   pin 0 or it leaks into the flex gap (rendered-surface contract). */
+.kzc-orgpick__btn{display:flex;align-items:center;gap:var(--kzc-space-3,12px);font-family:inherit;text-align:start;font-size:var(--kzc-fs-md,1rem);font-weight:600;min-height:var(--kzc-touch,44px);cursor:pointer;width:100%;margin:0 !important;}
 .kzc-orgpick__btn .kzc-well{width:44px;height:44px;}
 .kzc-orgpick__btn .kzc-orgpick__name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .kzc-orgpick__btn .kzc-file__chev{margin-inline-start:auto;}
@@ -162,13 +332,14 @@ fieldset.kzc-field>legend.kzc-label{padding:0;margin-bottom:var(--kzc-space-1,4p
 
 /* ── Chat ── */
 .kzc-msgs{display:flex;flex-direction:column;gap:var(--kzc-space-2,8px);padding:var(--kzc-space-2,8px) 0 var(--kzc-space-4,16px);max-height:55vh;overflow-y:auto;}
-.kzc-msg{background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));border-radius:var(--kzc-radius-md,12px);border-start-start-radius:4px;padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);max-width:82%;align-self:flex-start;}
+.kzc-msg{background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));border-radius:var(--kzc-radius-md,12px);border-start-start-radius:4px;padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);max-width:75%;align-self:flex-start;}
 .kzc-msg--mine{background:var(--color-primary-element,var(--color-primary));color:var(--color-primary-element-text,var(--color-primary-text));align-self:flex-end;border-start-start-radius:var(--kzc-radius-md,12px);border-start-end-radius:4px;}
 .kzc-msg__meta{font-size:.72rem;opacity:.7;margin-top:var(--kzc-space-1,4px);}
 .kzc-msg--mine .kzc-msg__meta{text-align:end;}
-.kzc-composer{display:flex;gap:var(--kzc-space-2,8px);position:sticky;bottom:calc(64px + env(safe-area-inset-bottom,0px));background:var(--kzc-bg-card,var(--color-main-background));padding:var(--kzc-space-2,8px);border:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));border-radius:var(--kzc-radius-md,12px);box-shadow:0 -2px 8px rgba(0,0,0,.04);}
-@media (min-width:769px){.kzc-composer{bottom:var(--kzc-space-3,12px);}}
-.kzc-composer .kzc-input{flex:1;margin-bottom:0;}
+/* guest.css form{margin:auto} shrinks a flex item to content width — pin the
+   margins so the bar stretches across the card. */
+.kzc-composer{display:flex;gap:var(--kzc-space-2,8px);align-items:flex-end;margin:var(--kzc-space-2,8px) 0 0;background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));padding:var(--kzc-space-2,8px);border-radius:var(--kzc-radius-md,12px);}
+.kzc-composer .kzc-textarea{flex:1;margin:0;}
 
 /* Approval-proof table (staff/approval-proof.php — printable surface). */
 .kzc-table{width:100%;border-collapse:collapse;}
@@ -210,9 +381,6 @@ dialog.kzc-dialog button.kzc-dialog__close,
 }
 .kzc-dialog__actions{display:flex;justify-content:flex-end;gap:var(--kzc-space-2,8px);margin-top:var(--kzc-space-4,16px);}
 
-/* print: chrome-free */
-@media print{.kzc-tabbar,.kzc-portal-brand,.kzc-composer{display:none;}}
-
 /* Upload-link dropzone (portal/u/{token}) — the real <input type=file> stays
  * hidden behind a role=button surface; the list below it carries per-file
  * state. Hover/drag-over mirror the board column drop affordance. */
@@ -228,3 +396,286 @@ dialog.kzc-dialog button.kzc-dialog__close,
 .kzc-uplist__row--fail .kzc-uplist__state{color:var(--color-element-error,#e9322d);}
 .kzc-uplist__rm{flex:0 0 auto;border:0;background:none;color:var(--color-text-maxcontrast);cursor:pointer;font-size:1.15em;line-height:1;padding:4px 6px;border-radius:4px;min-width:32px;min-height:32px;}
 .kzc-uplist__rm:hover,.kzc-uplist__rm:focus-visible{color:var(--color-element-error,#e9322d);background:color-mix(in srgb,var(--color-element-error,#e9322d) 10%,var(--color-main-background));}
+/* print: chrome-free */
+@media print{.kzc-portal--app .kzc-nav,.kzc-portal__top,.kzc-composer,.kzc-stripe{display:none;}}
+
+/* 20px Nextcloud blue stripe on every client page. A real element, not
+   body::before, because the phone menu already uses that for its dim layer. */
+.kzc-stripe{
+	position:fixed;
+	z-index:4000;
+	top:0;
+	inset-inline:0;
+	height:20px;
+	pointer-events:none;
+	background-color:var(--color-background-plain,#0082c9);
+	background-image:var(--image-background,linear-gradient(40deg,#0082c9 0%,#30b6ff 100%));
+	background-size:cover;
+	background-position:center top;
+}
+@media (forced-colors:active){
+	.kzc-stripe{background:CanvasText;forced-color-adjust:none;}
+}
+
+/* ── Logged-in shell: full-width sidebar. Login (.kzc-portal--gate) does not match. ── */
+#body-login:has(.kzc-portal--app){
+	display:block;
+	box-sizing:border-box;
+	padding-top:20px;
+	background:var(--color-main-background);
+	min-height:100vh;
+	min-height:100dvh;
+}
+#body-login:has(.kzc-portal--app) header,
+#body-login:has(.kzc-portal--app) footer{display:none !important;}
+#body-login:has(.kzc-portal--app) .wrapper,
+#body-login:has(.kzc-portal--app) .v-align,
+#body-login:has(.kzc-portal--app) .guest-content{
+	display:flex;
+	flex-direction:column;
+	width:100%;
+	max-width:none;
+	min-height:calc(100vh - 20px);
+	min-height:calc(100dvh - 20px);
+	margin:0;
+	padding:0;
+}
+#body-login:has(.kzc-portal--app) .guest-content{flex:1 1 auto;}
+.kzc-portal--app{
+	flex-direction:row;
+	align-items:stretch;
+	width:100%;
+	max-width:none;
+	min-height:calc(100vh - 20px);
+	min-height:calc(100dvh - 20px);
+	margin:0;
+	padding:0;
+	background:var(--color-main-background);
+}
+body:has(.kzc-portal--app) .kzc-skip-link{
+	position:absolute;
+	z-index:2000;
+	inset-inline-start:var(--kzc-space-3,12px);
+	top:calc(20px + var(--kzc-space-2,8px));
+	transform:translateY(-200%);
+	padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);
+	background:var(--color-main-background);
+	color:var(--color-main-text);
+	border-radius:var(--kzc-radius-sm,8px);
+	border:2px solid var(--color-primary-element,#0082c9);
+}
+body:has(.kzc-portal--app) .kzc-skip-link:focus{transform:none;}
+.kzc-portal--app .kzc-nav{
+	display:flex;
+	flex-direction:column;
+	flex:0 0 var(--kzc-nav-width,280px);
+	width:var(--kzc-nav-width,280px);
+	min-width:var(--kzc-nav-width,280px);
+	height:calc(100vh - 20px);
+	height:calc(100dvh - 20px);
+	position:sticky;
+	top:20px;
+	background:var(--kzc-bg-card,var(--color-main-background));
+	border-inline-end:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));
+	overflow:hidden;
+	box-sizing:border-box;
+}
+.kzc-portal--app .kzc-brand{
+	display:flex;
+	align-items:center;
+	gap:var(--kzc-space-3,12px);
+	padding:var(--kzc-space-4,16px);
+	border-bottom:1px solid var(--kzc-border);
+	flex-shrink:0;
+}
+.kzc-portal--app .kzc-brand__icon{
+	display:inline-flex;
+	align-items:center;
+	justify-content:center;
+	width:var(--kzc-touch,44px);
+	height:var(--kzc-touch,44px);
+	border-radius:var(--kzc-radius-md,12px);
+	background:var(--kzc-tint-info);
+	color:var(--color-primary-element,#0082c9);
+	flex-shrink:0;
+}
+.kzc-portal--app .kzc-brand__text{min-width:0;}
+.kzc-portal--app .kzc-brand__title{margin:0;font-size:var(--kzc-fs-md,1rem);font-weight:700;line-height:var(--kzc-line-tight,1.2);}
+.kzc-portal--app .kzc-brand__subtitle{margin:0;font-size:var(--kzc-fs-sm,.875rem);color:var(--color-text-maxcontrast);line-height:var(--kzc-line-base,1.45);}
+.kzc-portal--app .kzc-nav__body{flex:1 1 auto;min-height:0;overflow-y:auto;}
+.kzc-portal--app .kzc-nav__list{
+	display:flex;
+	flex-direction:column;
+	gap:var(--kzc-space-1,4px);
+	list-style:none;
+	margin:0;
+	padding:var(--kzc-space-2,8px);
+}
+.kzc-portal--app .kzc-nav__item{min-width:0;}
+.kzc-portal--app button.kzc-nav__link{
+	display:flex;
+	align-items:center;
+	gap:var(--kzc-space-2,8px);
+	width:100% !important;
+	max-width:none !important;
+	min-height:var(--kzc-touch-lg,48px) !important;
+	margin:0 !important;
+	padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px) !important;
+	border:0 !important;
+	border-radius:var(--kzc-radius-sm,8px);
+	background:transparent !important;
+	color:var(--color-main-text);
+	font:inherit;
+	font-weight:500;
+	text-align:start;
+	cursor:pointer;
+	box-sizing:border-box;
+}
+.kzc-portal--app button.kzc-nav__link:hover{background:var(--kzc-bg-soft,var(--color-background-hover)) !important;}
+.kzc-portal--app button.kzc-nav__link[aria-current="page"]{
+	background:var(--kzc-tint-info) !important;
+	font-weight:700;
+	box-shadow:inset 3px 0 0 var(--color-primary-element,#0082c9);
+}
+.kzc-portal--app button.kzc-nav__link:focus-visible{
+	outline:3px solid color-mix(in srgb,var(--color-primary-element,#0082c9) 60%,transparent);
+	outline-offset:2px;
+}
+.kzc-portal--app .kzc-nav__icon{display:inline-flex;width:1.5rem;height:1.5rem;flex:0 0 auto;color:inherit;}
+.kzc-portal--app .kzc-nav__icon .kzc-icon{width:1.25rem;height:1.25rem;display:block;}
+.kzc-portal--app .kzc-nav__label{display:flex;align-items:center;gap:var(--kzc-space-2,8px);flex:1 1 auto;min-width:0;}
+.kzc-portal--app .kzc-nav__name{font-size:var(--kzc-fs-md,1rem);line-height:var(--kzc-line-tight,1.2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.kzc-portal--app .kzc-tab-badge{margin-inline-start:auto;}
+.kzc-portal__stage{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;}
+.kzc-portal__top{display:none;}
+.kzc-portal--app .kzc-view{
+	max-width:none;
+	margin:0;
+	padding:var(--kzc-space-5,24px) var(--kzc-space-6,32px) var(--kzc-space-7,48px);
+	box-sizing:border-box;
+}
+/* Chat fills the window: the root pins to the viewport, then view → card →
+   body → msg list flex down so the canvas covers the available height and
+   only the msg list scrolls. */
+.kzc-portal--chat{box-sizing:border-box;height:100vh;height:100dvh;padding-bottom:var(--kzc-space-4,16px);}
+.kzc-portal--chat .kzc-view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding-bottom:var(--kzc-space-6,24px);}
+.kzc-card--chat{max-width:56rem;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding-bottom:var(--kzc-space-3,12px);}
+.kzc-card--chat .kzc-card__body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}
+.kzc-card--chat .kzc-msgs{flex:1 1 0;min-height:10rem;max-height:none;}
+.kzc-nav-toggle{
+	display:none;
+	box-sizing:border-box;
+	align-items:center;
+	justify-content:center;
+	gap:var(--kzc-space-2,8px);
+	min-height:44px;
+	min-width:44px;
+	padding:0 var(--kzc-space-3,12px);
+	border:1px solid var(--kzc-control-border,var(--color-border-maxcontrast));
+	border-radius:var(--kzc-radius-md,12px);
+	background:var(--color-main-background);
+	color:var(--color-main-text);
+	font:inherit;
+	font-size:var(--kzc-fs-sm,.875rem);
+	font-weight:600;
+	cursor:pointer;
+}
+.kzc-nav-toggle:focus-visible{outline:3px solid color-mix(in srgb,var(--color-primary-element,#0082c9) 60%,transparent);outline-offset:2px;}
+.kzc-nav-toggle[aria-expanded="true"]{border-color:var(--color-primary-element,#0082c9);background:var(--kzc-tint-info);}
+@media (max-width:1023.98px){
+	.kzc-portal--app{flex-direction:column;}
+	.kzc-portal__top{
+		display:flex;
+		align-items:center;
+		padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);
+		border-bottom:1px solid var(--kzc-border);
+		background:var(--color-main-background);
+		position:sticky;
+		top:20px;
+		z-index:40;
+	}
+	.kzc-nav-toggle{display:inline-flex;}
+	.kzc-portal--app .kzc-nav{
+		position:fixed;
+		top:20px;
+		inset-inline-start:0;
+		width:min(18rem,88vw);
+		min-width:0;
+		max-width:88vw;
+		height:calc(100dvh - 20px);
+		z-index:1999;
+		transform:translateX(-105%);
+		transition:transform 180ms ease;
+		box-shadow:0 4px 16px color-mix(in srgb,var(--color-main-text) 18%,transparent);
+	}
+	html[dir="rtl"] .kzc-portal--app .kzc-nav{transform:translateX(105%);}
+	.kzc-portal--app .kzc-nav.kzc-nav--open,
+	html[dir="rtl"] .kzc-portal--app .kzc-nav.kzc-nav--open{transform:none;}
+	.kzc-portal--app .kzc-view{padding:var(--kzc-space-4,16px) var(--kzc-space-4,16px) var(--kzc-space-7,48px);}
+	body.kzc-portal-nav-open{overflow:hidden;}
+	body.kzc-portal-nav-open::before{
+		content:"";
+		position:fixed;
+		inset:0;
+		background:color-mix(in srgb,var(--color-main-text) 45%,transparent);
+		z-index:1998;
+	}
+}
+@media (min-width:1024px){
+	.kzc-portal--app .kzc-nav-toggle{display:none !important;}
+}
+@media (prefers-reduced-motion:reduce){
+	.kzc-portal--app .kzc-nav{transition:none;}
+	/* Still visibly "in flight" without motion: a filled bar, not a loop. */
+	.kzc-progress::after{animation:none;width:100%;}
+}
+@media (forced-colors:active){
+	.kzc-portal--app .kzc-nav,
+	.kzc-nav-toggle{border:1px solid CanvasText;}
+	.kzc-portal--app button.kzc-nav__link[aria-current="page"]{outline:2px solid CanvasText;box-shadow:none;}
+	.kzc-progress{border:1px solid CanvasText;}
+	.kzc-progress::after{background:Highlight;}
+}
+
+/* ── Guest sign-in gate ──
+ * NC guest.css pins input[type=email|text] to 266px and server.css pins
+ * button min-height to --default-clickable-area (34px) at a specificity
+ * .kzc-btn cannot beat. The !important width/min-height/margin below is
+ * that pin, scoped to the gate so the label, field and button share one
+ * column. The gate card starts under the guest logo so the sign-in sits high on the page. */
+#body-login:has(.kzc-portal--gate){justify-content:flex-start;min-height:100vh;min-height:100dvh;}
+#body-login:has(.kzc-portal--gate) .wrapper,
+#body-login:has(.kzc-portal--gate) .v-align{display:flex;flex-direction:column;width:100%;min-height:100%;flex:1 0 auto;}
+#body-login:has(.kzc-portal--gate) .guest-content{flex:1 0 auto;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;width:100%;}
+.kzc-portal--gate{min-height:0;width:100%;max-width:28rem;background:transparent;padding:var(--kzc-space-2,8px) var(--kzc-space-4,16px) var(--kzc-space-7,48px);justify-content:center;}
+.kzc-portal--gate > main.kzc-card{max-width:none;margin:0;padding:var(--kzc-space-6,32px) var(--kzc-space-5,24px) var(--kzc-space-5,24px);border-top:var(--kzc-space-1,4px) solid var(--color-primary-element,#0082c9);box-shadow:0 var(--kzc-space-2,8px) var(--kzc-space-6,32px) color-mix(in srgb,var(--color-main-text) 22%,transparent);}
+/* Icon + kicker/title, centred as one cluster. The form below stays full width. */
+.kzc-gate__intro{display:flex;flex-direction:column;align-items:center;gap:var(--kzc-space-3,12px);margin:0 0 var(--kzc-space-4,16px);text-align:start;}
+.kzc-gate__brand{display:flex;align-items:center;gap:var(--kzc-space-4,16px);max-width:100%;}
+.kzc-gate__intro .kzc-well{width:56px;height:56px;border-radius:var(--kzc-radius-md,12px);background:var(--kzc-tint-info,color-mix(in srgb,var(--color-primary-element,#0082c9) 16%,var(--color-main-background)));color:var(--color-primary-element,#0082c9);flex:0 0 auto;}
+.kzc-gate__intro .kzc-icon{width:28px;height:28px;}
+.kzc-gate__id{display:flex;flex-direction:column;align-items:flex-start;gap:var(--kzc-space-1,4px);min-width:0;}
+.kzc-gate__kicker{margin:0;color:var(--color-text-maxcontrast);font-size:var(--kzc-fs-sm,.875rem);font-weight:600;line-height:var(--kzc-line-tight,1.2);}
+.kzc-gate__intro .kzc-title{margin:0;font-size:var(--kzc-fs-2xl,1.875rem);line-height:var(--kzc-line-tight,1.2);text-align:start;}
+.kzc-gate__lead{align-self:stretch;margin:0;max-width:none;font-size:var(--kzc-fs-sm,.875rem);line-height:var(--kzc-line-base,1.45);text-align:center;text-wrap:balance;}
+/* Step 2 already has the sent-code note. The "we will send a code" lead would repeat it. */
+.kzc-portal--gate:has(#kzc-verify-form:not([hidden])) .kzc-gate__lead{display:none;}
+.kzc-portal--gate .kzc-form{text-align:start;padding-top:var(--kzc-space-5,24px);border-top:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));}
+.kzc-portal--gate .kzc-label{font-size:var(--kzc-fs-sm,.875rem);line-height:var(--kzc-line-tight,1.2);margin-bottom:var(--kzc-space-2,8px);}
+.kzc-portal--gate .kzc-gate__note{margin:0 0 var(--kzc-space-4,16px);padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);border-radius:var(--kzc-radius-md,12px);background:color-mix(in srgb,var(--color-primary-element,#0082c9) 12%,var(--color-main-background));color:var(--color-main-text);text-align:start;line-height:var(--kzc-line-base,1.45);}
+.kzc-portal--gate input.kzc-input,
+.kzc-portal--gate button.kzc-btn{width:100% !important;max-width:none !important;margin:0 0 var(--kzc-space-3,12px) !important;box-sizing:border-box !important;}
+.kzc-portal--gate input.kzc-input{min-height:var(--kzc-touch,44px) !important;padding:0 var(--kzc-space-3,12px) !important;}
+.kzc-portal--gate button.kzc-btn{min-height:var(--kzc-touch,44px) !important;padding:0 var(--kzc-space-4,16px) !important;}
+.kzc-portal--gate button.kzc-btn--primary{min-height:var(--kzc-touch-lg,48px) !important;}
+.kzc-portal--gate .kzc-form > button.kzc-btn:last-child{margin-bottom:0 !important;}
+.kzc-portal--gate input.kzc-input.kzc-input--code{min-height:var(--kzc-space-8,64px) !important;font-size:var(--kzc-fs-xl,1.5rem);line-height:var(--kzc-line-tight,1.2);font-variant-numeric:var(--kzc-tab-num);}
+.kzc-portal--gate .kzc-status:empty{min-height:0;}
+.kzc-portal--gate .kzc-status:not(:empty){margin-top:var(--kzc-space-2,8px);text-align:start;line-height:var(--kzc-line-base,1.45);}
+@media (max-width:480px){
+	.kzc-portal--gate > main.kzc-card{padding:var(--kzc-space-5,24px) var(--kzc-space-4,16px);}
+}
+@media (forced-colors:active){
+	.kzc-portal--gate > main.kzc-card{border:1px solid CanvasText;box-shadow:none;}
+	.kzc-portal--gate .kzc-gate__note{border:1px solid CanvasText;}
+}

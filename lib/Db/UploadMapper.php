@@ -58,8 +58,13 @@ class UploadMapper extends QBMapper
 		return $this->findEntities($qb);
 	}
 
-	/** @return list<Upload> */
-	public function findByOrg(int $orgId, int $limit = 200, string $state = ''): array
+	/**
+	 * @param int $beforeId cursor for keyset paging: only rows with id < beforeId
+	 *                      (0 = newest page). Stable under concurrent inserts —
+	 *                      an OFFSET would drift every time a new upload lands.
+	 * @return list<Upload>
+	 */
+	public function findByOrg(int $orgId, int $limit = 200, string $state = '', int $beforeId = 0): array
 	{
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->getTableName())
@@ -69,7 +74,18 @@ class UploadMapper extends QBMapper
 		if ($state !== '') {
 			$qb->andWhere($qb->expr()->eq('state', $qb->createNamedParameter($state)));
 		}
+		if ($beforeId > 0) {
+			$qb->andWhere($qb->expr()->lt('id', $qb->createNamedParameter($beforeId)));
+		}
 		return $this->findEntities($qb);
+	}
+
+	public function countByOrg(int $orgId): int
+	{
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count('*'))->from($this->getTableName())
+			->where($qb->expr()->eq('org_id', $qb->createNamedParameter($orgId)));
+		return (int)$qb->executeQuery()->fetchOne();
 	}
 
 	/** @return list<Upload> upload queue across orgs (staff inbox) */

@@ -1,26 +1,84 @@
 <?php
-/** KanzleiCheck client shell: Home · Chat · Documents · More (US-P31). */
+/**
+ * Logged-in client shell. Sidebar on wide screens, Menu drawer below 1024px.
+ * Sections come from PortalSectionCatalog. The sign-in card is a different template.
+ */
+use OCA\KanzleiCheck\Portal\PortalSectionCatalog;
+use OCA\KanzleiCheck\Service\IconCatalog;
+
 $appId = 'kanzleicheck';
 style($appId, 'common/tokens');
+style($appId, 'common/notification-surfaces');
 style($appId, 'app');
 style($appId, 'portal');
+script($appId, 'common/app-feedback');
+script($appId, 'common/toasts');
+script($appId, 'portal-nav');
+script($appId, 'portal-docs');
 script($appId, 'portal-app');
-$svg = static function (string $paths): string {
-	return '<svg class="kzc-icon" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . $paths . '</svg>';
-};
+
+$sections = PortalSectionCatalog::sections();
+$sectionIds = PortalSectionCatalog::ids();
+$chatSvg = '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>';
 ?>
-<div id="kzc-app" class="kzc-portal" data-csrf-cookie="<?php p($_['csrfCookie'] ?? 'kzc_csrf'); ?>">
-	<header class="kzc-portal-brand" aria-hidden="true">
-		<?php print_unescaped($svg('<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>')); ?>
-		<span class="kzc-portal-brand__name">KanzleiCheck · <?php p($l->t('Client portal')); ?></span>
-	</header>
-	<nav class="kzc-tabbar" aria-label="<?php p($l->t('Portal sections')); ?>">
-		<button class="kzc-tab" data-view="start" aria-current="page"><?php print_unescaped($svg('<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>')); ?><span><?php p($l->t('Home')); ?></span></button>
-		<button class="kzc-tab" data-view="chat"><?php print_unescaped($svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')); ?><span><?php p($l->t('Chat')); ?></span><span class="kzc-tab-badge" hidden></span></button>
-		<button class="kzc-tab" data-view="docs"><?php print_unescaped($svg('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>')); ?><span><?php p($l->t('Documents')); ?></span></button>
-		<button class="kzc-tab" data-view="more"><?php print_unescaped($svg('<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>')); ?><span><?php p($l->t('More')); ?></span></button>
+<div class="kzc-stripe" aria-hidden="true"></div>
+<a class="kzc-skip-link" href="#kzc-view"><?php p($l->t('Skip to main content')); ?></a>
+<div id="kzc-live-region" class="kzc-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="kzc-alert-region" class="kzc-sr-only" role="alert" aria-live="assertive" aria-atomic="true"></div>
+<div id="kzc-app" class="kzc-portal kzc-portal--app"
+	data-csrf-cookie="<?php p($_['csrfCookie'] ?? 'kzc_csrf'); ?>"
+	data-kzc-sections="<?php p(json_encode($sectionIds, JSON_THROW_ON_ERROR)); ?>">
+	<nav id="kzc-portal-nav" class="kzc-nav" aria-label="<?php p($l->t('Portal sections')); ?>">
+		<div class="kzc-brand">
+			<span class="kzc-brand__icon" aria-hidden="true"><?php print_unescaped(IconCatalog::render('shield', 'kzc-brand__icon-svg')); ?></span>
+			<div class="kzc-brand__text">
+				<h2 class="kzc-brand__title">KanzleiCheck</h2>
+				<p class="kzc-brand__subtitle"><?php p($l->t('Client portal')); ?></p>
+			</div>
+		</div>
+		<div class="kzc-nav__body">
+			<ul class="kzc-nav__list">
+				<?php foreach ($sections as $section): ?>
+					<?php
+					$sid = (string)$section['id'];
+					$icon = (string)$section['icon'];
+					if (!isset($section['label']) || $sid === '' || $icon === '') {
+						throw new \RuntimeException('portal section is incomplete');
+					}
+					?>
+					<li class="kzc-nav__item">
+						<button type="button" class="kzc-nav__link kzc-tab" data-view="<?php p($sid); ?>">
+							<span class="kzc-nav__icon" aria-hidden="true"><?php
+								if ($icon === 'chat') {
+									print_unescaped('<svg class="kzc-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . $chatSvg . '</svg>');
+								} elseif (!IconCatalog::has($icon)) {
+									throw new \RuntimeException('portal section icon is missing: ' . $icon);
+								} else {
+									print_unescaped(IconCatalog::render($icon));
+								}
+							?></span>
+							<span class="kzc-nav__label">
+								<span class="kzc-nav__name"><?php p($l->t((string)$section['label'])); ?></span>
+								<?php if ($sid === 'chat'): ?><span class="kzc-tab-badge" hidden></span><?php endif; ?>
+							</span>
+						</button>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		</div>
 	</nav>
-	<main id="kzc-view" class="kzc-view" tabindex="-1">
-		<noscript><p><?php p($l->t('This portal needs JavaScript.')); ?></p></noscript>
-	</main>
+	<div class="kzc-portal__stage">
+		<div class="kzc-portal__top">
+			<button type="button" class="kzc-nav-toggle" id="kzc-portal-nav-toggle"
+				aria-expanded="false" aria-controls="kzc-portal-nav"
+				data-aria-label-open="<?php p($l->t('Toggle navigation menu')); ?>"
+				data-aria-label-close="<?php p($l->t('Close navigation menu')); ?>">
+				<?php print_unescaped(IconCatalog::render('menu', 'kzc-nav-toggle__icon')); ?>
+				<span class="kzc-nav-toggle__label"><?php p($l->t('Menu')); ?></span>
+			</button>
+		</div>
+		<main id="kzc-view" class="kzc-view" tabindex="-1">
+			<noscript><p><?php p($l->t('This portal needs JavaScript.')); ?></p></noscript>
+		</main>
+	</div>
 </div>

@@ -17,6 +17,7 @@ use OCA\KanzleiCheck\Db\TaskMapper;
 use OCA\KanzleiCheck\Db\UploadMapper;
 use OCA\KanzleiCheck\Exception\ApiException;
 use OCA\KanzleiCheck\Exception\NotFoundException;
+use OCA\KanzleiCheck\Portal\ClientTodoRow;
 use OCA\KanzleiCheck\Service\ActorResolver;
 use OCA\KanzleiCheck\Service\ApprovalService;
 use OCA\KanzleiCheck\Service\ChatService;
@@ -302,11 +303,7 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 		foreach ($this->requestMapper->findByOrg($orgId, 'open') as $r) {
 			foreach ($this->items->findByReq((int)$r->getId()) as $i) {
 				if ($i->getState() !== 'accepted') {
-					$todo[] = ['kind' => 'request', 'id' => (int)$r->getId(), 'itemId' => (int)$i->getId(),
-						'title' => $i->getLabel(), 'itemKind' => $i->getKind(), 'formId' => $i->getFormId(),
-						'state' => $i->getState(), 'rejectReason' => $i->getRejectReason(),
-						'deadline' => $r->getDeadline()?->format('Y-m-d'),
-						'overdue' => $this->requests->overdue($r)];
+					$todo[] = ClientTodoRow::requestItem($r, $i, $this->requests->overdue($r));
 				}
 			}
 		}

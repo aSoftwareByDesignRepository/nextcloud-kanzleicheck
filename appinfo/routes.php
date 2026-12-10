@@ -130,6 +130,7 @@ return [
 		['name' => 'portalApi#revokeDevice', 'url' => '/portal/api/devices/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+']],
 		['name' => 'portalApi#revokeAllDevices', 'url' => '/portal/api/devices', 'verb' => 'DELETE'],
 		['name' => 'portalApi#documents', 'url' => '/portal/api/orgs/{orgId}/documents', 'verb' => 'GET', 'requirements' => ['orgId' => '\d+']],
+		['name' => 'portalApi#uploads', 'url' => '/portal/api/orgs/{orgId}/uploads', 'verb' => 'GET', 'requirements' => ['orgId' => '\d+']],
 		['name' => 'portalApi#download', 'url' => '/portal/api/orgs/{orgId}/files/{fileId}/download', 'verb' => 'GET', 'requirements' => ['orgId' => '\d+', 'fileId' => '\d+']],
 		['name' => 'portalApi#deliverItem', 'url' => '/portal/api/requests/{id}/items/{itemId}/deliver', 'verb' => 'POST', 'requirements' => ['id' => '\d+', 'itemId' => '\d+']],
 		['name' => 'portalApi#form', 'url' => '/portal/api/forms/{formId}', 'verb' => 'GET', 'requirements' => ['formId' => '\d+']],

@@ -19,6 +19,7 @@ use OCA\KanzleiCheck\Db\UploadMapper;
 use OCA\KanzleiCheck\Exception\ApiException;
 use OCA\KanzleiCheck\Exception\NotFoundException;
 use OCA\KanzleiCheck\Exception\ValidationException;
+use OCA\KanzleiCheck\Portal\ClientTodoRow;
 use OCP\DB\Exception as DbException;
 use OCP\IDBConnection;
 
@@ -232,6 +233,18 @@ class RequestService
 		if ($i->getState() === 'accepted') {
 			throw new ApiException(409, 'REQUEST_CLOSED', 'item already accepted');
 		}
+		if ($uploadId === 0) {
+			// a file-required item must never be ticked off file-less — no
+			// client offers this, but the raw API allowed it.
+			if ($i->getKind() === 'upload') {
+				throw new ApiException(409, 'FILE_REQUIRED', 'this item needs a file');
+			}
+			// confirm/form paths: only open or rejected may transition —
+			// re-delivering silently restamped delivered_at.
+			if (!in_array($i->getState(), ['open', 'rejected'], true)) {
+				throw new ApiException(409, 'ALREADY_DELIVERED', 'item already delivered');
+			}
+		}
 		if ($uploadId > 0) {
 			$u = $this->uploads->find($uploadId);
 			// uniform 404 (G-01): unknown OR foreign-org upload ids collapse —
@@ -259,8 +272,11 @@ class RequestService
 			throw new ApiException(409, 'REQUEST_CLOSED', 'request closed');
 		}
 		$i = $this->mustGetItemInReq($reqId, $itemId);
-		if ($i->getKind() !== 'confirm') {
-			throw new NotFoundException();
+		ClientTodoRow::assertConfirmable($i);
+		// only open or rejected items may be confirmed — re-confirming a
+		// delivered (or worse, accepted) item silently rewrote delivered_at
+		if (!in_array($i->getState(), ['open', 'rejected'], true)) {
+			throw new ApiException(409, 'ALREADY_DELIVERED', 'item already delivered');
 		}
 		$i->setState('delivered');
 		$i->setDeliveredBy($actor);

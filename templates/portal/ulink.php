@@ -9,7 +9,8 @@ $svg = static function (string $paths): string {
 	return '<svg class="kzc-icon" aria-hidden="true" focusable="false" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . $paths . '</svg>';
 };
 ?>
-<div id="kzc-portal" class="kzc-portal kzc-portal--bare">
+<div class="kzc-stripe" aria-hidden="true"></div>
+<div id="kzc-portal" class="kzc-portal">
 	<main class="kzc-card" aria-labelledby="kzc-ulink-title">
 		<h1 id="kzc-ulink-title" class="kzc-title"><?php p($l->t('Upload files')); ?></h1>
 		<p class="kzc-muted"><?php p($_['label'] ?? ''); ?><?php if (!empty($_['orgName'])) { p(' — ' . $_['orgName']); } ?></p>
