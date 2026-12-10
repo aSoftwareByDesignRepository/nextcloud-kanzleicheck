@@ -643,7 +643,7 @@ dialog .kzc-btn--primary:active,
 	border: 0;
 }
 
-@media (max-width: 768.98px) {
+@media (max-width: 767.98px) {
 	.kzc-support-us__options {
 		grid-template-columns: 1fr;
 	}
