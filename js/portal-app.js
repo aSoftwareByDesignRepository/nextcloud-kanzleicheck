@@ -585,9 +585,10 @@ async function viewForm(id){
       if(bad)bad.focus();
       status(rr.message||t('Please check required fields'));
     }));
+    act.querySelector('button').setAttribute('data-kzc-action','submit');
     c.body.appendChild(act);
   }
-  const back=btn(t('Back'),()=>route('start'),true);back.insertAdjacentHTML('afterbegin',icon('arrow-left'));
+  const back=btn(t('Back'),()=>route('start'),true);back.setAttribute('data-kzc-action','back');back.insertAdjacentHTML('afterbegin',icon('arrow-left'));
   c.actions.appendChild(back);
   el.appendChild(c.card);
 }
@@ -824,7 +825,7 @@ function taskRow(it){
   if(it.doneAt){
     meta.appendChild(h(badge('success',t('Done')+' · '+it.doneAt)));
   }else if(it.dueDate){
-    const overdue=it.dueDate<new Date().toISOString().slice(0,10);
+    const overdue=it.dueDate<window.KanzleiCheckDates.todayIsoDate();
     meta.appendChild(h(badge(overdue?'danger':'',(overdue?t('Overdue')+' · ':'')+it.dueDate)));
   }
   if(it.assigneeName){const w=h('<span class="kzc-muted"></span>').firstElementChild;w.textContent=t('Handled by')+' '+it.assigneeName;meta.appendChild(w);}

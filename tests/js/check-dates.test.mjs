@@ -53,6 +53,7 @@ describe('kanzleicheck adapter contract', () => {
 		const src = read('js/common/dates.js');
 		assert.match(src, /window\.CheckDates\.create\(/);
 		assert.match(src, /naiveMode: 'local'/);
+		assert.match(src, /timezone: 'data-kzc-timezone'/);
 		for (const key of [
 			'formatDisplayDate', 'formatDisplayDateTime', 'formatWeekday',
 			'todayIsoDate', 'applyLocaleToTemporalInputs',
@@ -67,5 +68,12 @@ describe('kanzleicheck adapter contract', () => {
 		const iDates = src.indexOf("'common/dates'");
 		assert.ok(iShared > -1 && iDates > -1);
 		assert.ok(iShared < iDates, 'check-dates must load before dates');
+
+		const portal = read('templates/portal/app.php');
+		const pShared = portal.indexOf("'common/check-dates'");
+		const pDates = portal.indexOf("'common/dates'");
+		const pApp = portal.indexOf("'portal-app'");
+		assert.ok(pShared > -1 && pDates > -1 && pApp > -1);
+		assert.ok(pShared < pDates && pDates < pApp, 'portal date modules must load before portal-app');
 	});
 });

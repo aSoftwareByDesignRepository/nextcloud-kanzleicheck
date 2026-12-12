@@ -19,7 +19,7 @@
 		attrs: {
 			locale: 'data-locale',
 			language: 'data-language',
-			timezone: 'data-timezone',
+			timezone: 'data-kzc-timezone',
 			firstDay: 'data-first-day-of-week',
 		},
 	});

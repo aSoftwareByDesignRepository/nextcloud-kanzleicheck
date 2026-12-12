@@ -82,6 +82,7 @@ function btn(label,fn,opts){
   if(opts&&opts.icon)b.innerHTML=icon(opts.icon);
   if(opts&&opts.iconOnly){b.setAttribute('aria-label',label);b.title=(opts&&opts.title)||label;}
   else b.appendChild(document.createTextNode(label));
+  if(opts&&opts.action)b.setAttribute('data-kzc-action',opts.action);
   if(fn)b.addEventListener('click',fn);
   return b;
 }
@@ -1004,7 +1005,7 @@ async function openOrg(id,quiet){
   const moreRow=(list,more,viewId,query)=>{
     const row=devRow('');
     row.querySelector('.kzc-dev__label').innerHTML='<span class="kzc-muted">'+esc(n('and 1 more','and %n more',more))+'</span>';
-    if(viewId)devAct(row,btn(t('View all'),()=>{history.pushState({},'',INDEX_PATH+'?view='+viewId+(query||''));VIEWS[viewId]();},{sm:true,variant:'ghost'}));
+    if(viewId)devAct(row,btn(t('View all'),()=>{history.pushState({},'',INDEX_PATH+'?view='+viewId+(query||''));VIEWS[viewId]();},{sm:true,variant:'ghost',action:'view-all'}));
     list.appendChild(row);
   };
   // a failed fetch must never masquerade as an honest "none yet" state
@@ -1017,7 +1018,7 @@ async function openOrg(id,quiet){
   // they used to sit in duplicated the title and ate a full screen band
   const clientActions=[
     {label:t('All clients'),icon:'arrow-left',onClick:()=>{history.pushState({},'',INDEX_PATH+'?view=orgs');VIEWS.orgs();}},
-    {label:t('Open chat'),onClick:()=>openConv(id,o.name)},
+    {id:'kzc-open-chat',label:t('Open chat'),onClick:()=>openConv(id,o.name)},
     {label:t('Edit details'),onClick:async()=>{
       const f=await ask(t('Client details'),null,t('Save'),[
         {name:'name',label:t('Name'),required:true,value:o.name},
@@ -1078,7 +1079,7 @@ async function openOrg(id,quiet){
     row.querySelector('.kzc-dev__label').innerHTML=esc(q.title)+' '+badge(q.state==='open'?'info':'neutral',t(q.state))
       +' <span class="kzc-muted">'+esc(q.items.accepted+'/'+q.items.total+(q.deadline?' · '+q.deadline:''))+'</span>'
       +(q.overdue?' '+badge('warn',t('Overdue')):'');
-    devAct(row,btn(t('View'),()=>{history.pushState({},'',INDEX_PATH+'?view=requests&client='+id+'&request='+q.id);vRequests();},{sm:true,icon:'chevron-right',iconOnly:true}));
+    devAct(row,btn(t('View'),()=>{history.pushState({},'',INDEX_PATH+'?view=requests&client='+id+'&request='+q.id);vRequests();},{sm:true,icon:'chevron-right',iconOnly:true,action:'view-request'}));
     rl.appendChild(row);
   });
   if(reqs.length>10)moreRow(rl,reqs.length-10,'requests','&client='+id);
@@ -1096,7 +1097,7 @@ async function openOrg(id,quiet){
     const row=devRow('');
     row.querySelector('.kzc-dev__label').innerHTML=esc(tk2.cd.title)+' '+badge(tk2.st==='done'?'neutral':'info',tk2.label)
       +(tk2.cd.dueDate?' <span class="kzc-muted">'+esc(tk2.cd.dueDate)+'</span>':'')+(tk2.cd.overdue?' '+badge('warn',t('Overdue')):'');
-    devAct(row,btn(t('Details'),()=>openTaskDetail(tk2.cd.id,refreshOrg),{sm:true,icon:'eye',iconOnly:true}));
+    devAct(row,btn(t('Details'),()=>openTaskDetail(tk2.cd.id,refreshOrg),{sm:true,icon:'eye',iconOnly:true,action:'task-details'}));
     tl.appendChild(row);
   });
   if(tlist.length>10)moreRow(tl,tlist.length-10,'board');
@@ -1123,9 +1124,9 @@ async function openOrg(id,quiet){
     const row=devRow('');
     row.querySelector('.kzc-dev__label').innerHTML=esc(tplNames[f.tplId]||('#'+f.tplId))+' '+badge(f.state==='submitted'?'success':'info',t(f.state==='submitted'?'Submitted':'Open'))
       +(f.submittedAt?' <span class="kzc-muted">'+esc(new Date(f.submittedAt).toLocaleDateString())+'</span>':'');
-    if(f.state==='submitted')devAct(row,btn(t('View'),()=>openForm(f.id),{sm:true,icon:'eye',iconOnly:true}));
-    if(f.state==='open')devAct(row,btn(t('Remind'),async()=>{const rr=await post('/api/portal/forms/'+f.id+'/remind');rr.success?ok(t('Reminder sent.')):err(rr.message||t('Error'));},{sm:true,icon:'bell',iconOnly:true}));
-    if(f.state==='submitted')devAct(row,btn(t('Reopen'),async()=>{await post('/api/portal/forms/'+f.id+'/reopen');refreshOrg();},{sm:true,icon:'redo',iconOnly:true}));
+    if(f.state==='submitted')devAct(row,btn(t('View'),()=>openForm(f.id),{sm:true,icon:'eye',iconOnly:true,action:'view-form'}));
+    if(f.state==='open')devAct(row,btn(t('Remind'),async()=>{const rr=await post('/api/portal/forms/'+f.id+'/remind');rr.success?ok(t('Reminder sent.')):err(rr.message||t('Error'));},{sm:true,icon:'bell',iconOnly:true,action:'remind'}));
+    if(f.state==='submitted')devAct(row,btn(t('Reopen'),async()=>{await post('/api/portal/forms/'+f.id+'/reopen');refreshOrg();},{sm:true,icon:'redo',iconOnly:true,action:'reopen'}));
     const csv=h('<a class="kzc-btn kzc-btn--sm kzc-icon-btn"></a>').firstElementChild;
     csv.href=base+'/api/portal/forms/'+f.id+'/export.csv';
     csv.setAttribute('aria-label',t('Export CSV'));csv.title=t('Export CSV');csv.innerHTML=icon('download');
@@ -1162,14 +1163,14 @@ async function openOrg(id,quiet){
   const asl={pending:t('pending'),approved:t('approved'),rejected:t('rejected'),withdrawn:t('withdrawn'),void:t('void')};
   if(!ar.success)failNote(ap);
   else{
-    const today=new Date().toISOString().slice(0,10);
+    const today=window.KanzleiCheckDates.todayIsoDate();
     aList.slice(0,10).forEach(a=>{
       const row=devRow('');
       const fileCell=a.accessible?'<a href="'+esc(fileUrl(a.fileId))+'" target="_blank" rel="noopener">'+esc(a.fileName)+'</a>':esc(a.fileName);
       row.querySelector('.kzc-dev__label').innerHTML=fileCell+' '+badge(asv[a.state]||'neutral',asl[a.state]||a.state)
         +(a.deadline?' <span class="kzc-muted">'+esc(a.deadline)+'</span>':'')
         +(a.state==='pending'&&a.deadline&&a.deadline<today?' '+badge('warn',t('Overdue')):'');
-      if(a.state==='pending')devAct(row,btn(t('Withdraw'),async()=>{await post('/api/portal/approvals/'+a.id+'/withdraw');refreshOrg();},{sm:true}));
+      if(a.state==='pending')devAct(row,btn(t('Withdraw'),async()=>{await post('/api/portal/approvals/'+a.id+'/withdraw');refreshOrg();},{sm:true,action:'withdraw'}));
       const pf=h('<a class="kzc-btn kzc-btn--sm"></a>').firstElementChild;pf.textContent=t('Proof');pf.href=base+'/api/portal/approvals/'+a.id+'/proof';devAct(row,pf);
       ap.appendChild(row);
     });
@@ -1212,7 +1213,7 @@ async function openOrg(id,quiet){
         if(!f)return;
         const rr=await post('/api/portal/orgs/'+id+'/approvals',{fileId:fl2.id,deadline:f.deadline||null,note:f.note||null});
         rr.success?ok(t('Sent.')):err(rr.message||t('Error'));if(rr.success)refreshOrg();
-      },{sm:true,icon:'file-check',iconOnly:true}));
+      },{sm:true,icon:'file-check',iconOnly:true,action:'request-approval'}));
       dl.appendChild(row);
     });
     if(!files.length)dl.appendChild(h('<p class="kzc-muted">'+esc(t('No documents yet.'))+'</p>'));
@@ -1243,11 +1244,11 @@ async function openOrg(id,quiet){
       if(!f)return;
       const rr=await put('/api/portal/orgs/'+id+'/members/'+m.identityId,{email:f.email,displayName:f.displayName});
       rr.success?ok(t('Saved.')):err(rr.message||t('Error'));if(rr.success)refreshOrg();
-    },{sm:true,icon:'edit',iconOnly:true}));
+    },{sm:true,icon:'edit',iconOnly:true,action:'edit-contact'}));
     if(ME_ADMIN&&m.status==='active'){
-      devAct(row,btn(t('Disable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'disabled'});refreshOrg();},{sm:true}));
+      devAct(row,btn(t('Disable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'disabled'});refreshOrg();},{sm:true,action:'identity-toggle'}));
     }else if(ME_ADMIN&&m.status==='disabled'){
-      devAct(row,btn(t('Enable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'active'});refreshOrg();},{sm:true}));
+      devAct(row,btn(t('Enable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'active'});refreshOrg();},{sm:true,action:'identity-toggle'}));
     }
     devAct(row,btn(t('Remove'),async()=>{await del('/api/portal/orgs/'+id+'/members/'+m.identityId);refreshOrg();},{sm:true}));
     ml.appendChild(row);
@@ -1319,7 +1320,7 @@ async function openOrg(id,quiet){
     const uinp=dd.querySelector('#kzc-ulink-url');
     dd.querySelector('.kzc-dialog__actions').prepend(btn(t('Copy'),async()=>{
       try{await navigator.clipboard.writeText(url);ok(t('Copied.'));}catch(e){uinp.select();}
-    }));
+    },{action:'copy'}));
     dd.addEventListener('close',()=>dd.remove());
     document.body.appendChild(dd);dd.showModal();
     uinp.focus();uinp.select();
@@ -1336,7 +1337,7 @@ async function openOrg(id,quiet){
   if(ik.address){
     const inRow=h('<div class="kzc-kvrow"><span>'+esc(t('Address'))+'</span><b><code class="kzc-mono"></code></b></div>').firstElementChild;
     inRow.querySelector('code').textContent=ik.address;
-    const cp=btn(t('Copy'),async()=>{try{await navigator.clipboard.writeText(ik.address);ok(t('Copied.'));}catch(e){}},{sm:true});
+    const cp=btn(t('Copy'),async()=>{try{await navigator.clipboard.writeText(ik.address);ok(t('Copied.'));}catch(e){}},{sm:true,action:'copy'});
     const bEl=inRow.querySelector('b');
     bEl.appendChild(document.createTextNode(' '));
     bEl.appendChild(cp);
@@ -1348,11 +1349,11 @@ async function openOrg(id,quiet){
     if(ik.enabled&&!(await confirmDlg(t('Disable'),t('Incoming mail to this address is dropped silently. Continue?'))))return;
     const rr=await put('/api/portal/orgs/'+id+'/intake',{enabled:!ik.enabled});
     if(rr.success)refreshOrg();else err(rr.message||t('Error'));
-  },{sm:true}));
+  },{sm:true,action:'intake-toggle'}));
   if(ik.address)ic.actions.appendChild(btn(t('Rotate address'),async()=>{
     if(!(await confirmDlg(t('Rotate'),t('The old address stops working immediately. Continue?'))))return;
     await post('/api/portal/orgs/'+id+'/intake/rotate');refreshOrg();
-  },{sm:true}));
+  },{sm:true,action:'intake-rotate'}));
   body.appendChild(ic.card);
   // invoices (the invoicing app facade)
   if(r.data.invoiceAvailable){
@@ -1905,9 +1906,9 @@ async function vForms(){
     const rowFor=f=>{
       const tr=h('<tr><td data-cell="'+esc(t('Client'))+'"><b>'+esc(orgNames[f.orgId]||'#'+f.orgId)+'</b></td><td data-cell="'+esc(t('Form'))+'">'+esc(tplNames[f.tplId]||'#'+f.id)+'</td><td data-cell="'+esc(t('State'))+'">'+badge(f.state==='submitted'?'success':'info',f.state)+'</td><td data-cell="'+esc(t('Submitted'))+'">'+esc(f.submittedAt?new Date(f.submittedAt).toLocaleString():'—')+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions"></div></td></tr>').firstElementChild;
       const act=tr.querySelector('.kzc-table-actions');
-      if(f.state==='submitted')act.appendChild(btn(t('View'),()=>openForm(f.id),{sm:true,icon:'eye',iconOnly:true}));
-      if(f.state==='open')act.appendChild(btn(t('Remind'),async()=>{const rr=await post('/api/portal/forms/'+f.id+'/remind');rr.success?ok(t('Reminder sent.')):err(rr.message||t('Error'));},{sm:true,icon:'bell',iconOnly:true}));
-      if(f.state==='submitted')act.appendChild(btn(t('Reopen'),async()=>{await post('/api/portal/forms/'+f.id+'/reopen');vForms();},{sm:true,icon:'redo',iconOnly:true}));
+      if(f.state==='submitted')act.appendChild(btn(t('View'),()=>openForm(f.id),{sm:true,icon:'eye',iconOnly:true,action:'view-form'}));
+      if(f.state==='open')act.appendChild(btn(t('Remind'),async()=>{const rr=await post('/api/portal/forms/'+f.id+'/remind');rr.success?ok(t('Reminder sent.')):err(rr.message||t('Error'));},{sm:true,icon:'bell',iconOnly:true,action:'remind'}));
+      if(f.state==='submitted')act.appendChild(btn(t('Reopen'),async()=>{await post('/api/portal/forms/'+f.id+'/reopen');vForms();},{sm:true,icon:'redo',iconOnly:true,action:'reopen'}));
       const csv=h('<a class="kzc-btn kzc-btn--sm kzc-icon-btn"></a>').firstElementChild;
       csv.href=base+'/api/portal/forms/'+f.id+'/export.csv';
       csv.setAttribute('aria-label',t('Export CSV'));
@@ -2056,7 +2057,7 @@ async function vPeople(){
           const rr=await put('/api/portal/identities/'+i.id+'/status',{status:i.status==='disabled'?'active':'disabled'});
           if(!rr.success){err(rr.message||t('Error'));this.disabled=false;return;}
           render();
-        },{sm:true}));
+        },{sm:true,action:'identity-toggle'}));
       }
       devAct(row,btn(t('Export'),async function(){
         this.disabled=true;
@@ -2066,7 +2067,7 @@ async function vPeople(){
         const blob=new Blob([JSON.stringify(rj.data??rj,null,2)],{type:'application/json'});
         const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='identity-'+i.id+'.json';a.click();
         setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-      },{sm:true}));
+      },{sm:true,action:'export'}));
       if(!erased){
         devAct(row,btn(t('Erase'),async function(){
           if(!(await confirmDlg(t('Erase person'),t('All personal data is erased permanently. Continue?'))))return;
@@ -2074,7 +2075,7 @@ async function vPeople(){
           const rr=await del('/api/portal/identities/'+i.id);
           if(!rr.success){err(rr.message||t('Error'));this.disabled=false;return;}
           render();
-        },{variant:'danger',sm:true}));
+        },{variant:'danger',sm:true,action:'erase'}));
       }
       list.appendChild(row);
     });
@@ -2087,7 +2088,7 @@ async function vPeople(){
         offset=pg.back;
         clamp=false;
         render({focusPage:true});
-      });
+      },{action:'people-prev'});
       prev.disabled=pg.prevOff;
       const status=document.createElement('span');
       status.className='kzc-muted kzc-people-pager__status';
@@ -2098,7 +2099,7 @@ async function vPeople(){
         offset=pg.forward;
         clamp=false;
         render({focusPage:true});
-      });
+      },{action:'people-next'});
       next.disabled=pg.nextOff;
       nav.append(prev,status,next);
       pager.appendChild(nav);

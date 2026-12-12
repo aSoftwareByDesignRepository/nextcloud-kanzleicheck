@@ -13,6 +13,8 @@ style($appId, 'app');
 style($appId, 'portal');
 script($appId, 'common/app-feedback');
 script($appId, 'common/toasts');
+script($appId, 'common/check-dates');
+script($appId, 'common/dates');
 script($appId, 'portal-nav');
 script($appId, 'portal-docs');
 script($appId, 'portal-app');

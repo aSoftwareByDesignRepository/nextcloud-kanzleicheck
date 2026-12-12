@@ -156,7 +156,7 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		// open state → Remind icon button exists on the row (aria-label named)
 		await expect(sentRow.locator('button[aria-label="Remind"], button[aria-label="Erinnern"]')).toBeVisible();
 		// open state → no View action: answers are all "—" until the client submits
-		await expect(sentRow.getByRole('button', { name: /^(View|Ansehen)$/ })).toHaveCount(0);
+		await expect(sentRow.locator('button[data-kzc-action="view-form"]')).toHaveCount(0);
 
 		// resend through the same dialog → dedupe: same form id, existing flag,
 		// still exactly one open row in the DB.
@@ -391,10 +391,10 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		// A — number field: submit without the required value marks the field;
 		// then save the SAME field twice — the second write must succeed with
 		// the fresh revision, not 409 CONFLICT (stale-revision regression).
-		const numCard = page.locator('.kzc-stack .kzc-card', { hasText: TPL_NAME }).filter({ has: page.getByRole('button', { name: /Open|Offen/ }) }).filter({ hasNotText: 'Multi' }).first();
-		await numCard.getByRole('button', { name: /Open|Offen/ }).click();
+		const numCard = page.locator('.kzc-stack .kzc-card', { hasText: TPL_NAME }).filter({ has: page.locator('button[data-kzc-action="open"]') }).filter({ hasNotText: 'Multi' }).first();
+		await numCard.locator('button[data-kzc-action="open"]').click();
 		await page.locator('.kzc-field input').first().waitFor({ state: 'visible', timeout: 15000 });
-		await page.getByRole('button', { name: /Submit|Absenden/ }).click();
+		await page.locator('button[data-kzc-action="submit"]').click();
 		await expect(page.locator('.kzc-field-error', { hasText: /Required|Pflichtfeld/ }).first()).toBeVisible();
 		const umsatz = page.locator('.kzc-field input[type="number"]');
 		const put1 = page.waitForResponse((r) => r.url().includes('/answers') && r.request().method() === 'PUT');
@@ -403,13 +403,13 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		const put2 = page.waitForResponse((r) => r.url().includes('/answers') && r.request().method() === 'PUT');
 		await umsatz.fill('200'); await umsatz.blur();
 		expect((await (await put2).json())?.success, 'second save must not conflict').toBe(true);
-		await page.getByRole('button', { name: /Back|Zurück/ }).click();
+		await page.locator('button[data-kzc-action="back"]').click();
 		await page.locator('.kzc-stack').waitFor({ state: 'visible', timeout: 15000 });
 
 		// B — multi-choice renders as a checkbox group and round-trips the
 		// comma-joined wire format the server validates.
 		const multiCard = page.locator('.kzc-stack .kzc-card', { hasText: tpl2Name }).first();
-		await multiCard.getByRole('button', { name: /Open|Offen/ }).click();
+		await multiCard.locator('button[data-kzc-action="open"]').click();
 		const cbs = page.locator('.kzc-checkgroup input[type="checkbox"]');
 		await expect(cbs).toHaveCount(3);
 		const put3 = page.waitForResponse((r) => r.url().includes('/answers') && r.request().method() === 'PUT');
@@ -417,14 +417,14 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		expect((await (await put3).json())?.success, 'multi save').toBe(true);
 		const stored = db(`SELECT value FROM oc_kzc_form_ans WHERE form_id=${multiFormId} AND field_key='themen'`);
 		expect(stored).toBe('Alpha,Gamma');
-		await page.getByRole('button', { name: /Submit|Absenden/ }).click();
+		await page.locator('button[data-kzc-action="submit"]').click();
 		await page.locator('.kzc-stack').waitFor({ state: 'visible', timeout: 15000 });
 
 		// C — the submitted form lands in the Done group as a read-only View —
 		// the client-side counterpart of the staff eye action.
 		const doneCard = page.locator('.kzc-stack .kzc-card', { hasText: tpl2Name }).first();
 		await expect(doneCard.locator('.kzc-badge', { hasText: /Submitted|Eingereicht/ })).toBeVisible();
-		await doneCard.getByRole('button', { name: /View|Ansehen/ }).click();
+		await doneCard.locator('button[data-kzc-action="open"]').click();
 		await expect(page.locator('.kzc-checkgroup input[type="checkbox"]').first()).toBeDisabled();
 		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
 	});
@@ -470,17 +470,17 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		expect(await fl.locator('.kzc-dev', { hasText: TPL_NAME }).count()).toBe(shown);
 		await expect(fl.locator('.kzc-badge', { hasText: /Open|Offen/ }).first()).toBeVisible();
 		await expect(fl.locator('.kzc-badge', { hasText: /Submitted|Eingereicht/ }).first()).toBeVisible();
-		await expect(fl.getByRole('button', { name: /^(View|Ansehen)$/ }).first()).toBeVisible();
-		await expect(fl.getByRole('button', { name: /^(Remind|Erinnern)$/ }).first()).toBeVisible();
+		await expect(fl.locator('button[data-kzc-action="view-form"]').first()).toBeVisible();
+		await expect(fl.locator('button[data-kzc-action="remind"]').first()).toBeVisible();
 		if (expected > 10) {
 			const more = expected - 10;
 			await expect(fl).toContainText(new RegExp(`(and|und) ${more} (more|weitere)`));
-			await expect(fl.getByRole('button', { name: /^(View all|Alle anzeigen)$/ })).toBeVisible();
+			await expect(fl.locator('button[data-kzc-action="view-all"]')).toBeVisible();
 		}
 
 		// The rest of the client picture renders too: chat entry point, the
 		// seeded request row, and honest empty states where no rows exist.
-		await expect(page.getByRole('button', { name: /Open chat|Chat öffnen/ })).toBeVisible();
+		await expect(page.locator('#kzc-open-chat')).toBeVisible();
 		const body = page.locator('#kzc-body');
 		const reqRow = page.locator('#kzc-orgreqs .kzc-dev', { hasText: `Req ${TAG}` });
 		await expect(reqRow).toBeVisible();
@@ -492,10 +492,10 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		const appr = page.locator('#kzc-appr');
 		const rejectedRow = appr.locator('.kzc-dev', { hasText: `Appr ${TAG} rejected.pdf` });
 		await expect(rejectedRow.locator('.kzc-badge--danger')).toContainText(/rejected|abgelehnt/i);
-		await expect(rejectedRow.getByRole('button', { name: /Withdraw|Zurückziehen/ })).toHaveCount(0);
+		await expect(rejectedRow.locator('button[data-kzc-action="withdraw"]')).toHaveCount(0);
 		const overdueRow = appr.locator('.kzc-dev', { hasText: `Appr ${TAG} overdue.pdf` });
 		await expect(overdueRow.locator('.kzc-badge', { hasText: /Overdue|Überfällig/ })).toBeVisible();
-		await expect(overdueRow.getByRole('button', { name: /Withdraw|Zurückziehen/ })).toBeVisible();
+		await expect(overdueRow.locator('button[data-kzc-action="withdraw"]')).toBeVisible();
 
 		// Task detail opened from the summary returns to the summary on save —
 		// not to the board — and the re-render keeps the reader's scroll offset.
@@ -506,10 +506,10 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await taskRow.scrollIntoViewIfNeeded();
 		const sc = () => page.evaluate(() => document.getElementById('app-content').scrollTop);
 		const scrollBefore = await sc();
-		await taskRow.getByRole('button', { name: /^(Details)$/ }).click();
+		await taskRow.locator('button[data-kzc-action="task-details"]').click();
 		const dlg = page.locator('dialog[open]');
 		await expect(dlg).toBeVisible();
-		await dlg.getByRole('button', { name: /^(Save|Speichern)$/ }).click();
+		await dlg.locator('button[value="ok"]').click();
 		await expect(dlg).toBeHidden({ timeout: 10000 });
 		await expect(page.locator('#kzc-orgtasks .kzc-dev', { hasText: `Task ${TAG}` })).toBeVisible({ timeout: 15000 });
 		await expect(page.locator('.kzc-orginfo')).toBeVisible(); // still the org detail, not the board
@@ -520,10 +520,10 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		// the painted #kzc-body node untouched (no skeleton collapse/flicker).
 		const taskPuts = [];
 		page.on('request', (rq) => { if (rq.method() === 'PUT' && /\/api\/portal\/tasks\//.test(rq.url())) taskPuts.push(rq.url()); });
-		await taskRow.getByRole('button', { name: /^(Details)$/ }).click();
+		await taskRow.locator('button[data-kzc-action="task-details"]').click();
 		await expect(dlg).toBeVisible();
 		await page.evaluate(() => { window.__cancelProbe = document.getElementById('kzc-body'); });
-		await dlg.getByRole('button', { name: /^(Cancel|Abbrechen)$/ }).click();
+		await dlg.locator('.kzc-dialog__cancel').click();
 		await expect(dlg).toBeHidden({ timeout: 10000 });
 		await page.waitForTimeout(800);
 		expect(taskPuts, 'cancel fired a task PUT').toEqual([]);
@@ -545,13 +545,13 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		const memberRow = page.locator('#kzc-members .kzc-dev', { hasText: `Forms E2E ${TAG}` });
 		await expect(memberRow).toBeVisible();
 		await expect(memberRow).toContainText(CLIENT_EMAIL);
-		await memberRow.getByRole('button', { name: /Edit contact|Kontakt bearbeiten/ }).click();
+		await memberRow.locator('button[data-kzc-action="edit-contact"]').click();
 		const cdlg = page.locator('dialog[open]');
 		await expect(cdlg).toBeVisible();
 		const nameInput = cdlg.locator('input[name="displayName"]');
 		await expect(nameInput).toHaveValue(`Forms E2E ${TAG}`);
 		await nameInput.fill(`Forms Renamed ${TAG}`);
-		await cdlg.getByRole('button', { name: /^(Save|Speichern)$/ }).click();
+		await cdlg.locator('button[value="ok"]').click();
 		await expect(page.locator('#kzc-members .kzc-dev', { hasText: `Forms Renamed ${TAG}` })).toBeVisible({ timeout: 15000 });
 		await expect(page.locator('#kzc-members .kzc-dev', { hasText: `Forms Renamed ${TAG}` })).toContainText(CLIENT_EMAIL);
 
@@ -559,9 +559,9 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		// and flips through the real Disable/Enable round-trip.
 		const renamedRow = page.locator('#kzc-members .kzc-dev', { hasText: `Forms Renamed ${TAG}` });
 		await expect(renamedRow.locator('.kzc-badge--success')).toContainText(/active|aktiv/);
-		await renamedRow.getByRole('button', { name: /^(Disable|Deaktivieren)$/ }).click();
+		await renamedRow.locator('button[data-kzc-action="identity-toggle"]').click();
 		await expect(renamedRow.locator('.kzc-badge--neutral')).toContainText(/disabled|deaktiviert/, { timeout: 15000 });
-		await renamedRow.getByRole('button', { name: /^(Enable|Aktivieren)$/ }).click();
+		await renamedRow.locator('button[data-kzc-action="identity-toggle"]').click();
 		await expect(renamedRow.locator('.kzc-badge--success')).toContainText(/active|aktiv/, { timeout: 15000 });
 
 		// Upload links: create button lives in the card header actions like
@@ -581,15 +581,15 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(udlg.locator('.kzc-field__hint')).toHaveCount(3);
 		await udlg.locator('input[name="label"]').fill(`E2E link ${TAG}`);
 		await udlg.locator('input[name="showOrg"]').check();
-		await udlg.getByRole('button', { name: /^(Create|Erstellen)$/ }).click();
+		await udlg.locator('button[value="ok"]').click();
 		const ldlg = page.locator('dialog[open]:has(#kzc-ulink-url)');
 		await expect(ldlg.locator('#kzc-ulink-url')).toBeVisible({ timeout: 15000 });
 		await expect(ldlg.locator('#kzc-ulink-url')).toHaveAttribute('readonly', '');
 		const linkUrl = await ldlg.locator('#kzc-ulink-url').inputValue();
 		expect(linkUrl).toContain('/portal/u/');
-		await expect(ldlg.getByRole('button', { name: /^(Copy|Kopieren)$/ })).toBeVisible();
+		await expect(ldlg.locator('button[data-kzc-action="copy"]')).toBeVisible();
 		await expect(ldlg.locator('.kzc-input:not(#kzc-ulink-url)')).toHaveCount(0); // no phantom field
-		await ldlg.getByRole('button', { name: /^(Done|Fertig)$/ }).click();
+		await ldlg.locator('button[value="ok"]').click();
 		const urow = page.locator('#kzc-ulinks .kzc-dev', { hasText: `E2E link ${TAG}` });
 		await expect(urow).toBeVisible({ timeout: 15000 });
 		await expect(urow.locator('.kzc-badge--success')).toContainText(/active|aktiv/);
@@ -629,33 +629,33 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await page.locator('.kzc-row', { hasText: ORG_NAME }).first().click();
 		const icard = page.locator('.kzc-card', { hasText: /E-mail intake|E-Mail-Eingang/ });
 		await expect(icard.locator('.kzc-badge--neutral')).toContainText(/disabled|deaktiviert/i, { timeout: 15000 });
-		await icard.getByRole('button', { name: /^(Enable|Aktivieren)$/ }).click();
+		await icard.locator('button[data-kzc-action="intake-toggle"]').click();
 		await expect(icard.locator('.kzc-kvrow .kzc-badge--warn')).toContainText(/Waiting for setup|Wartet auf/i, { timeout: 15000 });
 		const setupHint = icard.locator('p.kzc-muted', { hasText: /Settings|Einstellungen/ });
 		await expect(setupHint).toBeVisible();
 		await expect(setupHint).not.toHaveClass(/kzc-badge/);
-		await expect(icard.getByRole('button', { name: /^(Rotate|Rotieren)/ })).toHaveCount(0); // rotate needs an address
-		await icard.getByRole('button', { name: /^(Disable|Deaktivieren)$/ }).click();
+		await expect(icard.locator('button[data-kzc-action="intake-rotate"]')).toHaveCount(0); // rotate needs an address
+		await icard.locator('button[data-kzc-action="intake-toggle"]').click();
 		const ddlg = page.locator('dialog[open]');
 		await expect(ddlg).toContainText(/dropped silently|verworfen/i);
-		await ddlg.getByRole('button', { name: /^(Confirm|Bestätigen)$/ }).click();
+		await ddlg.locator('button[value="ok"]').click();
 		await expect(icard.locator('.kzc-badge--neutral')).toContainText(/disabled|deaktiviert/i, { timeout: 15000 });
 
 		// With intake addressing configured the same Enable produces a real
 		// copyable address; rotate regenerates it; disable returns to neutral.
 		await putInbound('intake', 'e2e.invalid');
-		await icard.getByRole('button', { name: /^(Enable|Aktivieren)$/ }).click();
+		await icard.locator('button[data-kzc-action="intake-toggle"]').click();
 		const addrEl = icard.locator('code.kzc-mono');
 		await expect(addrEl).toBeVisible({ timeout: 15000 });
 		await expect(addrEl).toContainText(/^intake\+in-\d+-.+@e2e\.invalid$/);
-		await expect(icard.getByRole('button', { name: /^(Copy|Kopieren)$/ })).toBeVisible();
+		await expect(icard.locator('button[data-kzc-action="copy"]')).toBeVisible();
 		await expect(icard.locator('.kzc-badge--success')).toContainText(/active|aktiv/i);
 		const addr1 = await addrEl.textContent();
-		await icard.getByRole('button', { name: /^(Rotate|Rotieren)/ }).click();
-		await page.locator('dialog[open]').getByRole('button', { name: /^(Confirm|Bestätigen)$/ }).click();
+		await icard.locator('button[data-kzc-action="intake-rotate"]').click();
+		await page.locator('dialog[open]').locator('button[value="ok"]').click();
 		await expect(addrEl).not.toHaveText(addr1, { timeout: 15000 });
-		await icard.getByRole('button', { name: /^(Disable|Deaktivieren)$/ }).click();
-		await page.locator('dialog[open]').getByRole('button', { name: /^(Confirm|Bestätigen)$/ }).click();
+		await icard.locator('button[data-kzc-action="intake-toggle"]').click();
+		await page.locator('dialog[open]').locator('button[value="ok"]').click();
 		await expect(icard.locator('.kzc-badge--neutral')).toContainText(/disabled|deaktiviert/i, { timeout: 15000 });
 		await expect(addrEl).toHaveCount(0);
 		await putInbound('', ''); // leave the instance unconfigured for other runs
@@ -663,7 +663,7 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		// Deep link: a request row's chevron lands on the client-filtered
 		// requests view — scrolled to and highlighting *that* request's band
 		// (?request=N), not just the shared client list.
-		await reqRow.getByRole('button', { name: /^(View|Ansehen)$/ }).click();
+		await reqRow.locator('button[data-kzc-action="view-request"]').click();
 		await expect(page).toHaveURL(/view=requests&client=[0-9]+&request=[0-9]+/);
 		const targetGroup = page.locator('.kzc-req-group--target', { hasText: `Req ${TAG}` });
 		await expect(targetGroup).toBeVisible({ timeout: 15000 });
@@ -707,8 +707,8 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		// and the approval row's filename links into Files under the same gate
 		const openRow = dl.locator('.kzc-dev', { hasText: `Open ${TAG}.pdf` });
 		await expect(openRow.locator('.kzc-badge')).toContainText(/pending|offen|ausstehend/i);
-		await expect(openRow.getByRole('button', { name: /Request approval|Freigabe/ })).toBeVisible();
-		await expect(locked.getByRole('button', { name: /Request approval|Freigabe/ })).toHaveCount(0);
+		await expect(openRow.locator('button[data-kzc-action="request-approval"]')).toBeVisible();
+		await expect(locked.locator('button[data-kzc-action="request-approval"]')).toHaveCount(0);
 		const apprRow = page.locator('#kzc-appr .kzc-dev', { hasText: `Open ${TAG}.pdf` });
 		await expect(apprRow.locator('a[href*="fileid="]')).toHaveAttribute('href', /apps\/files\/\?fileid=424242/);
 		const apprLocked = page.locator('#kzc-appr .kzc-dev', { hasText: `Locked ${TAG}.pdf` });

@@ -1285,7 +1285,7 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 #kzc-settings-documents,#kzc-settings-diagnostics{scroll-margin-top:var(--kzc-space-4,16px);}
 #app-content.kzc-app .kzc-card__title:focus-visible{outline:var(--kzc-focus);outline-offset:var(--kzc-focus-offset);}
 #app-content.kzc-app .kzc-settings-health{margin-top:var(--kzc-space-5,24px);}
-@media (max-width:768px){
+@media (max-width:768.98px){
 	#app-content.kzc-app .kzc-settings-grid{grid-template-columns:1fr;}
 }
 
@@ -1302,7 +1302,14 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 	grid-column:1 / -1;
 }
 #content.app-kanzleicheck #app-content.kzc-app #kzc-transfer-import-form > .kzc-form-row{margin:0;}
-@media (max-width:768px){
+#content.app-kanzleicheck #app-content.kzc-app #kzc-transfer-file.kzc-visually-hidden{
+	width:1px !important;
+	max-width:1px !important;
+	min-width:0 !important;
+	padding:0 !important;
+	border:0 !important;
+}
+@media (max-width:768.98px){
 	#content.app-kanzleicheck #app-content.kzc-app #kzc-transfer-import-form{grid-template-columns:1fr;}
 }
 

@@ -91,8 +91,8 @@ test('people filters are server-side and erased rows stay export-only', async ({
 		await expect(liveBtn).toHaveAttribute('aria-pressed', 'false');
 		await expect(page.locator('#kzc-plist')).toContainText('erased-');
 		const row = page.locator('#kzc-plist .kzc-dev').first();
-		await expect(row.getByRole('button', { name: /Export|Exportieren/ })).toBeVisible();
-		await expect(row.getByRole('button', { name: /Disable|Deaktivieren|Enable|Aktivieren|Erase|Löschen/ })).toHaveCount(0);
+		await expect(row.locator('button[data-kzc-action="export"]')).toBeVisible();
+		await expect(row.locator('button[data-kzc-action="identity-toggle"], button[data-kzc-action="erase"]')).toHaveCount(0);
 	} else {
 		const erasedPaint = page.waitForResponse((res) => res.url().includes('scope=erased'));
 		await erasedBtn.click();
@@ -103,7 +103,7 @@ test('people filters are server-side and erased rows stay export-only', async ({
 	if (liveTotal > 50) {
 		await liveBtn.click();
 		await expect(page.locator('#kzc-ppager')).toContainText(/Page|Seite/);
-		await expect(page.locator('#kzc-ppager').getByRole('button', { name: /Next|Weiter/ })).toBeEnabled();
+		await expect(page.locator('#kzc-ppager button[data-kzc-action="people-next"]')).toBeEnabled();
 	}
 
 	const searched = page.waitForResponse((res) => res.url().includes('/api/portal/identities') && res.url().includes('___no_such_person___'));
