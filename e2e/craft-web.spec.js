@@ -214,7 +214,7 @@ test.describe('craft web', () => {
 			// unread-badge assertion mid-flight.
 			const r = await fetch('api/portal/inbox', { headers: { Accept: 'application/json' } }).then((x) => x.json());
 			const convs = (r && r.data && r.data.conversations) || [];
-			const open = convs.find((c) => c.state !== 'archived' && !c.unread) || convs.find((c) => c.state !== 'archived');
+			const open = convs.find((c) => c.state !== 'archived' && !c.unread && c.lastPreview) || convs.find((c) => c.state !== 'archived' && c.lastPreview);
 			return open ? open.orgId : 0;
 		});
 		test.skip(!orgId, 'no conversation fixture');

@@ -38,11 +38,46 @@ function ensureUploadStates() {
 	}
 }
 
+/* Staff requests/inbox evidence needs rows joined to a live org. CSV/import
+ * probes used to leave open requests and chat rows behind org ids that were
+ * later deleted; the API correctly filtered those orphans out and every
+ * "populated" surface degenerated into an empty state. Keep one deterministic
+ * marker fixture instead of weakening the rendered-surface selectors. */
+function ensureStaffListFixtures() {
+	const orgId = parseInt(db("SELECT id FROM oc_kzc_org WHERE state='active' ORDER BY id LIMIT 1"), 10);
+	if (!orgId) return;
+	const validOpen = parseInt(db("SELECT COUNT(*) FROM oc_kzc_req r JOIN oc_kzc_org o ON o.id=r.org_id WHERE r.state='open'"), 10);
+	if (!validOpen) {
+		const existing = parseInt(db("SELECT id FROM oc_kzc_req WHERE title='ATLAS-E2E-REQUEST-FIXTURE' ORDER BY id LIMIT 1"), 10);
+		if (existing) {
+			db(`UPDATE oc_kzc_req SET org_id=${orgId},state='open',closed_at=NULL WHERE id=${existing}`);
+		} else {
+			db(`INSERT INTO oc_kzc_req (org_id,title,note,deadline,state,created_by,created_at) VALUES (${orgId},'ATLAS-E2E-REQUEST-FIXTURE','deterministic e2e populated-row fixture','2026-12-31','open','kzc_atlas_e2e',NOW())`);
+		}
+		const reqId = parseInt(db("SELECT id FROM oc_kzc_req WHERE title='ATLAS-E2E-REQUEST-FIXTURE' ORDER BY id LIMIT 1"), 10);
+		if (reqId && !parseInt(db(`SELECT COUNT(*) FROM oc_kzc_req_item WHERE req_id=${reqId}`), 10)) {
+			db(`INSERT INTO oc_kzc_req_item (req_id,position,label,hint,kind,state) VALUES (${reqId},1,'E2E fixture document','deterministic populated-row fixture','upload','open')`);
+		}
+	}
+	let convId = parseInt(db(`SELECT id FROM oc_kzc_conv WHERE org_id=${orgId} LIMIT 1`), 10);
+	if (!convId) {
+		db(`INSERT INTO oc_kzc_conv (org_id,state,created_at) VALUES (${orgId},'open',NOW())`);
+		convId = parseInt(db(`SELECT id FROM oc_kzc_conv WHERE org_id=${orgId} LIMIT 1`), 10);
+	}
+	if (convId && !parseInt(db(`SELECT COUNT(*) FROM oc_kzc_message WHERE conv_id=${convId} AND body='ATLAS-E2E-CONVERSATION-FIXTURE'`), 10)) {
+		db(`INSERT INTO oc_kzc_message (conv_id,author,author_kind,body,created_at) VALUES (${convId},'system:e2e','client','ATLAS-E2E-CONVERSATION-FIXTURE',NOW())`);
+	}
+	if (convId) {
+		db(`UPDATE oc_kzc_conv SET state='open',last_message_at=(SELECT MAX(created_at) FROM oc_kzc_message WHERE conv_id=${convId}) WHERE id=${convId}`);
+	}
+}
+
 async function globalSetup() {
 	if (!hasCreds()) {
 		return;
 	}
 	ensureUploadStates();
+	ensureStaffListFixtures();
 	const browser = await chromium.launch();
 	try {
 		const page = await browser.newPage({ baseURL: BASE });
