@@ -1166,7 +1166,7 @@ async function openOrg(id,quiet){
     const today=window.KanzleiCheckDates.todayIsoDate();
     aList.slice(0,10).forEach(a=>{
       const row=devRow('');
-      const fileCell=a.accessible?'<a href="'+esc(fileUrl(a.fileId))+'" target="_blank" rel="noopener">'+esc(a.fileName)+'</a>':esc(a.fileName);
+      const fileCell=a.accessible?'<a href="'+esc(fileUrl(a.fileId))+'" target="_blank" rel="noopener">'+esc(a.fileName)+'<span class="kzc-sr-only"> '+esc(t('(opens in a new tab)'))+'</span></a>':esc(a.fileName);
       row.querySelector('.kzc-dev__label').innerHTML=fileCell+' '+badge(asv[a.state]||'neutral',asl[a.state]||a.state)
         +(a.deadline?' <span class="kzc-muted">'+esc(a.deadline)+'</span>':'')
         +(a.state==='pending'&&a.deadline&&a.deadline<today?' '+badge('warn',t('Overdue')):'');
@@ -1197,8 +1197,9 @@ async function openOrg(id,quiet){
     files.slice(0,10).forEach(fl2=>{
       const row=devRow(''),lbl=row.querySelector('.kzc-dev__label');
       if(fl2.accessible){
-        const a=h('<a class="kzc-doclink" target="_blank" rel="noopener"></a>').firstElementChild;
-        a.href=fileUrl(fl2.id);a.title=t('Open in Files');a.textContent=fl2.name;lbl.appendChild(a);
+        const a=h('<a class="kzc-doclink" target="_blank" rel="noopener"><span class="kzc-sr-only"> '+esc(t('(opens in a new tab)'))+'</span></a>').firstElementChild;
+        a.href=fileUrl(fl2.id);a.title=t('Open in Files');a.insertBefore(document.createTextNode(fl2.name),a.firstChild);
+        lbl.appendChild(a);
       }else lbl.appendChild(document.createTextNode(fl2.name));
       const la=latestAppr[fl2.id];
       if(la&&(la.state==='pending'||la.state==='approved'||la.state==='rejected'))lbl.insertAdjacentHTML('beforeend',' '+badge(asv[la.state]||'neutral',asl[la.state]||la.state));

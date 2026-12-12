@@ -232,7 +232,7 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		// Exact name match — the duplicated row's "<name> (copy)" label is a
 		// superstring and would otherwise resolve trow to two elements.
 		const nameRe = new RegExp('^' + TPL_NAME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$');
-		const trow = page.locator('.kzc-dev', { has: page.locator('.kzc-tpl-toggle__name', { hasText: nameRe }) });
+		const trow = page.locator('#kzc-body .kzc-dev', { has: page.locator('.kzc-tpl-toggle__name', { hasText: nameRe }) });
 		await expect(trow).toBeVisible();
 		const sendBtn = trow.locator('button[aria-label="Send questionnaire"], button[aria-label="Fragebogen senden"]');
 		const editBtn = trow.locator('button[aria-label="Edit"], button[aria-label="Bearbeiten"]');
@@ -298,7 +298,7 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		const createResp = page.waitForResponse((r) => r.url().includes('/api/portal/form-templates') && r.request().method() === 'POST');
 		await dlg.locator('button[value="ok"]').click();
 		expect((await createResp).status()).toBe(201);
-		const dupRow = page.locator('.kzc-dev', { has: page.locator('.kzc-tpl-toggle', { hasText: dupName }) });
+		const dupRow = page.locator('#kzc-body .kzc-dev', { has: page.locator('.kzc-tpl-toggle', { hasText: dupName }) });
 		await expect(dupRow).toBeVisible({ timeout: 15000 });
 		// the created template carries the third field (schema round-trip)
 		const dupId = parseInt(db(`SELECT id FROM oc_kzc_form_tpl WHERE name='${dupName.replace(/'/g, "''")}'`), 10);
@@ -627,7 +627,7 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await putInbound('', ''); // deterministic: instance starts unconfigured
 		await page.goto(`${APP}/?view=orgs`, { waitUntil: 'domcontentloaded' });
 		await page.locator('.kzc-row', { hasText: ORG_NAME }).first().click();
-		const icard = page.locator('.kzc-card', { hasText: /E-mail intake|E-Mail-Eingang/ });
+		const icard = page.locator('.kzc-card:has(button[data-kzc-action="intake-toggle"])');
 		await expect(icard.locator('.kzc-badge--neutral')).toContainText(/disabled|deaktiviert/i, { timeout: 15000 });
 		await icard.locator('button[data-kzc-action="intake-toggle"]').click();
 		await expect(icard.locator('.kzc-kvrow .kzc-badge--warn')).toContainText(/Waiting for setup|Wartet auf/i, { timeout: 15000 });

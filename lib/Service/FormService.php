@@ -15,7 +15,13 @@ use OCA\KanzleiCheck\Exception\NotFoundException;
 use OCA\KanzleiCheck\Exception\ValidationException;
 use OCP\IDBConnection;
 
-/** Questionnaires (US-P28): field schema validation, autosave CAS, submit lock, CSV export. */
+/** Questionnaires (US-P28): field schema validation, autosave CAS, submit lock, CSV export.
+ *
+ * unique-conflict:ok OrgMapper is used here only for findForUpdate row locking;
+ * this service never inserts or updates kzc_org. Form-template/form writes target
+ * tables without unique indexes, and duplicate open-form creation is serialized
+ * by that org row lock.
+ */
 class FormService
 {
 	public const MAX_FIELDS = 100;

@@ -33,7 +33,7 @@ test.describe('client portal shell', () => {
 		const stage = await page.locator('.kzc-portal__stage').boundingBox();
 		expect(stage.x).toBeGreaterThanOrEqual(box.x + box.width - 2);
 		expect(stage.width).toBeGreaterThan(700);
-		const stripe = await page.locator('.kzc-stripe').boundingBox();
+		const stripe = await page.locator('body > .kzc-stripe').boundingBox();
 		expect(stripe.height).toBeGreaterThanOrEqual(19);
 		expect(stripe.height).toBeLessThanOrEqual(21);
 		expect(stripe.y).toBeLessThanOrEqual(1);

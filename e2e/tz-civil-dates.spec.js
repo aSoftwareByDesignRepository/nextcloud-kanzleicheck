@@ -92,13 +92,13 @@ for (const zone of ['Pacific/Kiritimati', 'America/New_York']) {
 				// Deadline card: the stored YMD renders verbatim — a Date-parse
 				// surface would shift it ±1 under either of these zones.
 				// (todo payload: request card title = item label, form title = template name)
-				const reqCard = page.locator('.kzc-card', { hasText: `TzItem ${tag}` });
+				const reqCard = page.locator('#kzc-view .kzc-card', { hasText: `TzItem ${tag}` });
 				await reqCard.waitFor({ state: 'visible', timeout: 15000 });
 				await expect(reqCard.locator('.kzc-muted')).toContainText(DAY);
 
 				// Date answer: write through the real input, re-read from the API.
 				// (form cards carry the template name as title — locale-free)
-				const formCard = page.locator('.kzc-card', { hasText: `TzTpl ${tag}` });
+				const formCard = page.locator('#kzc-view .kzc-card', { hasText: `TzTpl ${tag}` });
 				await formCard.locator('.kzc-btn').click();
 				const dayInput = page.locator('input[type="date"]');
 				await dayInput.waitFor({ state: 'visible', timeout: 15000 });

@@ -24,6 +24,7 @@ use OCA\KanzleiCheck\Exception\ValidationException;
 use OCA\KanzleiCheck\Service\AccessDoorService;
 use OCA\KanzleiCheck\Service\ActorResolver;
 use OCA\KanzleiCheck\Service\ApprovalService;
+use OCA\KanzleiCheck\Service\AuditService;
 use OCA\KanzleiCheck\Service\ChatService;
 use OCA\KanzleiCheck\Service\DiagnosticsService;
 use OCA\KanzleiCheck\Service\FormService;
@@ -118,6 +119,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		private readonly IUserManager $userManager,
 		private readonly IGroupManager $groupManager,
 		private readonly \OCP\L10N\IFactory $l10nFactory,
+		private readonly AuditService $audit,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -649,12 +651,11 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		if ($clash !== null && (int)$clash->getId() !== $identityId) {
 			throw new ValidationException('VALIDATION_FAILED', ['email' => 'taken']);
 		}
-		$name = $this->strParam('displayName', '');
+		$name = trim($this->strParam('displayName', ''));
 		$identity->setEmail($email);
-		$identity->setDisplayName(mb_substr(trim($name) !== '' ? $name : $email, 0, 190));
+		$identity->setDisplayName(mb_substr($name !== '' ? $name : $email, 0, 190));
 		$this->identityMapper->update($identity);
-		\OCP\Server::get(\OCA\KanzleiCheck\Service\AuditService::class)
-			->log($this->staffUid, 'identity.edit', 'identity', $identityId);
+		$this->audit->log($this->staffUid, 'identity.edit', 'identity', $identityId);
 		return $this->ok(['member' => ['identityId' => $identityId, 'email' => $email, 'displayName' => $identity->getDisplayName()]]);
 	}
 
