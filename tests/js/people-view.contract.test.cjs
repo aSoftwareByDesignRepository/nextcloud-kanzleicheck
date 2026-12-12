@@ -53,7 +53,14 @@ const chip = Function('"use strict"; return (' + map[1] + ');')();
 assert(chip.disabled === 'warn', 'disabled uses the amber warn chip');
 assert(chip.erased === 'danger', 'erased uses the danger chip');
 assert(chip.disabled !== chip.erased, 'the two states are not the same colour');
-assert(fn.includes('badge(chip,t(i.status))'), 'the chip label is translated, not the raw status token');
+assert(
+	fn.includes('badge(chip,stateLabel(i.status))') && !fn.includes('badge(chip,t(i.status))'),
+	'the chip label is translated through stateLabel, not the raw status token'
+);
+assert(
+	src.includes("disabled:()=>t('disabled')") && src.includes("erased:()=>t('erased')"),
+	'disabled and erased labels resolve through the catalog'
+);
 
 const guards = fn.split("if(!erased)").length - 1;
 assert(guards === 2, 'Enable/Disable and Erase are both withheld on erased rows, got ' + guards);

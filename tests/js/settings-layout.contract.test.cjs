@@ -50,8 +50,11 @@ assert(fn.includes("card(t('Sign-in')"), 'sign-in stays a card');
 assert(fn.includes("card(t('Mobile seats')"), 'mobile seats stays a card');
 assert((fn.match(/settingsBlock\(\)/g) || []).length === 3, 'access, mail and license keep an unwrapped first section');
 assert((fn.match(/kzc-settings-grid/g) || []).length === 7, 'every settings form with fields uses the two-column grid');
-assert(fn.includes("generic:t('General')") && fn.includes("tax_office:t('Tax advisory')") && fn.includes("agency:t('Agency')") && fn.includes("property:t('Property management')") && fn.includes("it_service:t('IT service')"), 'industry options are localized labels');
-assert(fn.includes('new Option(presetLabel[p]||p,p)'), 'the saved preset value stays the id');
+assert(
+	src.includes("const PRESET_LABEL={generic:()=>t('Generic'),tax_office:()=>t('Tax advisory'),agency:()=>t('Agency'),property:()=>t('Property management'),it_service:()=>t('IT service')};"),
+	'industry options are localized labels'
+);
+assert(fn.includes('new Option(presetLabel(p),p)'), 'the saved preset value stays the id');
 const de = JSON.parse(fs.readFileSync(path.join(root, 'l10n', 'de.json'), 'utf8')).translations;
 const deJs = fs.readFileSync(path.join(root, 'l10n', 'de.js'), 'utf8');
 assert(de['Tax advisory'] === 'Steuerberatung' && de.Agency === 'Agentur' && de['Property management'] === 'Hausverwaltung' && de['IT service'] === 'IT-Service' && de['Industry (preset)'] === 'Branche', 'German preset names');
