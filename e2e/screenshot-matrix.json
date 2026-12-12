@@ -35,6 +35,76 @@
       ]
     },
     {
+      "id": "portal-orgpick",
+      "path": "/portal",
+      "portal": true,
+      "states": [
+        "current"
+      ],
+      "readySelector": ".kzc-orgpick__btn",
+      "dark": true
+    },
+    {
+      "id": "portal-start",
+      "path": "/portal",
+      "portal": true,
+      "view": "start",
+      "states": [
+        "populated",
+        "empty",
+        "error"
+      ],
+      "readySelector": "#kzc-todo",
+      "dark": true
+    },
+    {
+      "id": "portal-chat",
+      "path": "/portal",
+      "portal": true,
+      "view": "chat",
+      "states": [
+        "populated",
+        "empty"
+      ],
+      "readySelector": "#kzc-msgs .kzc-msg, #kzc-msgs .kzc-empty",
+      "dark": true
+    },
+    {
+      "id": "portal-docs",
+      "path": "/portal",
+      "portal": true,
+      "view": "docs",
+      "states": [
+        "populated",
+        "empty"
+      ],
+      "readySelector": "#kzc-sent .kzc-file, #kzc-sent .kzc-empty, #kzc-sent .kzc-callout",
+      "dark": true
+    },
+    {
+      "id": "portal-tasks",
+      "path": "/portal",
+      "portal": true,
+      "view": "tasks",
+      "states": [
+        "populated",
+        "empty"
+      ],
+      "readySelector": "#kzc-tasklist .kzc-task, #kzc-tasklist .kzc-empty",
+      "dark": true
+    },
+    {
+      "id": "portal-settings",
+      "path": "/portal",
+      "portal": true,
+      "view": "settings",
+      "states": [
+        "current"
+      ],
+      "readySelector": "#kzc-notify",
+      "dark": true
+    },
+    {
       "id": "staff-overview",
       "path": "/",
       "staff": true,
