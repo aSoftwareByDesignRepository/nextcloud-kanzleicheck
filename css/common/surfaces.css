@@ -35,10 +35,8 @@
 	margin-block: var(--kzc-space-4);
 }
 
-@media (min-width: 769px) {
-	#app-content.kzc-app .kzc-card-grid {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
+#app-content.kzc-app .kzc-card-grid {
+	grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
 }
 
 #app-content.kzc-app .kzc-panel {
@@ -296,9 +294,7 @@
 	margin-block-start: var(--kzc-space-4);
 }
 
-/* Checkbox rows — the control itself is the affordance. A border or tint
-   around the label reads as a second outline. Keyboard focus stays on the
-   input (:focus-visible in form-controls.css). */
+/* Checkbox chips (lead-day pickers) — large touch targets, no color-only cue */
 
 :is(#app-content.kzc-app, .kzc-dialog) .kzc-check-row {
 	display: flex;
@@ -311,22 +307,31 @@
 	align-items: center;
 	gap: var(--kzc-space-2);
 	min-height: var(--kzc-touch);
-	padding: 0;
-	border: 0;
-	border-radius: 0;
-	background: transparent;
-	box-shadow: none;
+	padding: var(--kzc-space-1) var(--kzc-space-3);
+	border: 1px solid var(--kzc-control-border);
+	border-radius: var(--kzc-radius-pill);
 	cursor: pointer;
+	background: var(--kzc-bg-card);
 	font-size: var(--kzc-fs-md);
-	font-weight: 500;
 	user-select: none;
 }
 
 :is(#app-content.kzc-app, .kzc-dialog) .kzc-check input {
-	width: 1.25rem;
-	height: 1.25rem;
+	width: 1.125rem;
+	height: 1.125rem;
 	accent-color: var(--kzc-primary);
 	margin: 0;
+}
+
+:is(#app-content.kzc-app, .kzc-dialog) .kzc-check:has(input:checked) {
+	background: var(--kzc-tint-info);
+	border-color: var(--kzc-primary);
+	font-weight: 600;
+}
+
+:is(#app-content.kzc-app, .kzc-dialog) .kzc-check:focus-within {
+	outline: var(--kzc-focus);
+	outline-offset: var(--kzc-focus-offset);
 }
 
 /* Inline add-forms (cost rows, pickers) */

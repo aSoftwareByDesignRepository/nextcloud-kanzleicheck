@@ -286,7 +286,8 @@
 	font-weight: 600;
 	color: var(--kzc-text, var(--color-main-text));
 	border-bottom: 1px solid var(--kzc-border, var(--color-border));
-	white-space: nowrap;
+	white-space: normal;
+	overflow-wrap: break-word;
 	vertical-align: middle;
 	background-color: var(--color-background-dark, var(--kzc-bg-stripe, color-mix(in srgb, var(--color-main-text) 12%, transparent)));
 }
@@ -865,6 +866,16 @@
 }
 #app-content.kzc-app .kzc-card + .kzc-card {
 	margin-top: var(--kzc-space-5);
+}
+/* Gap-managed grids own their spacing: the stacked-card margin must not leak
+   into grid cells, otherwise every card after the first is pushed down inside
+   its row (floating/staggered tiles — ticketcheck setup cards, 2026-12-07).
+   Scoped to app-prefixed *grid* containers so plain stacked sections keep the
+   rhythm. The unconditional .kzc-card margin-top carries #content.app-kanzleicheck
+   specificity, so the reset must repeat that ID pair to actually win. */
+#content.app-kanzleicheck #app-content [class*="kzc-"][class*="grid"] > .kzc-card,
+#app-content.kzc-app [class*="kzc-"][class*="grid"] > .kzc-card + .kzc-card {
+	margin-top: 0;
 }
 #app-content.kzc-app .compliance-dashboard__status .kzc-callout {
 	margin-bottom: 0;

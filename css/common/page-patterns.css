@@ -45,6 +45,17 @@
 #app-content.kzc-app .kzc-page-stack > *:not(:modal) {
 	margin: 0;
 }
+/* Same reset at the card rule's own specificity: shell-chrome carries
+   #content.app-kanzleicheck #app-content .kzc-card { margin-top } (two IDs),
+   which outranks the single-ID universal reset above — cards stacked
+   directly in a page-stack then double-space (row-gap + margin-top,
+   atlas-rendered-surface card-sibling-margin, nachweischeck dashboard
+   2026-12-10). */
+#content.app-kanzleicheck #app-content .kzc-page-stack > .kzc-card,
+#content.app-kanzleicheck #app-content .kzc-page-stack > .kzc-section,
+#content.app-kanzleicheck #app-content .kzc-page-stack > .kzc-filter-panel {
+	margin-top: 0;
+}
 
 /* ── Two-column page grid (admin stats, side-by-side cards) ─── */
 /* Mobile-first: single column; ≥769px restores 2-col desktop grid */
@@ -988,7 +999,7 @@
 		flex-wrap: wrap;
 		justify-content: space-between;
 		align-items: baseline;
-		gap: var(--kzc-space-1, 0.25rem) var(--kzc-space-4, 1rem);
+		gap: var(--kzc-space-2, 0.5rem) var(--kzc-space-4, 1rem);
 		padding: var(--kzc-space-2, 0.5rem) 0;
 		border-bottom: 1px solid var(--kzc-border, var(--color-border));
 		text-align: right;
@@ -1000,17 +1011,6 @@
 		text-overflow: clip;
 	}
 
-	#app-content.kzc-app .table.kzc-table--responsive tbody td > * {
-		min-width: 0;
-		max-width: 100%;
-	}
-
-	#app-content.kzc-app .table.kzc-table--responsive tbody td .kzc-badge {
-		white-space: normal;
-		overflow-wrap: break-word;
-		max-width: 100%;
-	}
-
 	#app-content.kzc-app .table.kzc-table--responsive tbody td:last-child {
 		border-bottom: none;
 		padding-bottom: 0;
@@ -1018,10 +1018,28 @@
 
 	#app-content.kzc-app .table.kzc-table--responsive tbody td::before {
 		content: attr(data-label);
-		flex: 0 0 auto;
+		flex: 0 1 8rem;
+		min-width: 5rem;
 		text-align: left;
 		font-weight: 600;
 		color: var(--kzc-muted, var(--color-text-maxcontrast));
+	}
+
+	#app-content.kzc-app .table.kzc-table--responsive tbody td > * {
+		min-width: 0;
+		max-width: 100%;
+	}
+
+	#app-content.kzc-app .table.kzc-table--responsive tbody td:not(.actions-cell):not(.kzc-table-actions-col) a {
+		max-width: 100%;
+		overflow-wrap: anywhere;
+	}
+
+	#app-content.kzc-app .table.kzc-table--responsive tbody td .kzc-badge {
+		flex: 0 1 auto;
+		min-width: min-content;
+		white-space: normal;
+		overflow-wrap: break-word;
 	}
 
 	#app-content.kzc-app .table.kzc-table--responsive tbody td.description-cell,
@@ -1033,16 +1051,6 @@
 		flex-direction: column;
 		align-items: stretch;
 		text-align: left;
-	}
-
-	#app-content.kzc-app .table.kzc-table--responsive tbody td.description-cell::before,
-	#app-content.kzc-app .table.kzc-table--responsive tbody td.reason-cell::before,
-	#app-content.kzc-app .table.kzc-table--responsive tbody td.actions-cell::before,
-	#app-content.kzc-app .table.kzc-table--responsive tbody td.admin-ot-audit__actions::before,
-	#app-content.kzc-app .table.kzc-table--responsive tbody td.admin-tariff-rules__row-actions::before,
-	#app-content.kzc-app .table.kzc-table--responsive tbody td.layer-card__history-actions::before {
-		flex: 0 0 auto;
-		min-width: 0;
 	}
 
 	#app-content.kzc-app .table.kzc-table--responsive tbody td.actions-cell .kzc-table-actions {

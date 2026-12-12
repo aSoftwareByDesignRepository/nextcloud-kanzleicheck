@@ -38,6 +38,17 @@
 		return out;
 	}
 
+	// Plural-aware translate: form selection delegates to
+	// OC.L10N.translatePlural (catalog array values keyed by the
+	// singular); %d substitution stays at the call site, same
+	// .replace pattern as t().
+	function n(textSingular, textPlural, count) {
+		if (window.OC && OC.L10N && OC.L10N.translatePlural) {
+			return OC.L10N.translatePlural('kanzleicheck', textSingular, textPlural, count, []);
+		}
+		return count === 1 ? textSingular : textPlural;
+	}
+
 	function esc(s) {
 		var d = document.createElement('div');
 		d.textContent = (s === null || s === undefined) ? '' : String(s);
@@ -72,7 +83,7 @@
 	function ApiError(payload, status) {
 		this.code = (payload && (payload.error_code || payload.error)) || 'SERVER_ERROR';
 		this.error = this.code;
-		this.message = (payload && payload.message) || t('Unexpected error');
+		this.message = (payload && (payload.message || (payload.error && payload.error.message))) || t('Unexpected error');
 		this.fields = (payload && payload.fields) || {};
 		this.status = status || 0;
 	}
@@ -285,24 +296,47 @@
 		   own overflow + max-height — it can only be *scrolled* into view,
 		   never shown whole. Render it position:fixed against the viewport
 		   instead (top layer escapes every overflow ancestor), anchored to
-		   the picker's bottom edge; re-anchor while open on scroll/resize. */
-		var dlg = input.closest('dialog');
+		   the picker's bottom edge; re-anchor while open on scroll/resize.
+		   The dialog ancestor is looked up LAZILY on every anchor: callers
+		   routinely init the picker while building the dialog body, before
+		   the body sits inside any <dialog> — a captured closest() is null
+		   forever and the dropdown stays clipped (MemoCheck refcard picker,
+		   owner report 2026-12-11: results sliver behind the dialog buttons).
+		   When the space below is too small the list flips above the input
+		   instead of overflowing the viewport bottom. */
+		var anchored = false;
+		function inDialog() {
+			return !!(input.closest && input.closest('dialog'));
+		}
 		function anchorResults() {
-			if (!dlg) return;
+			if (!inDialog() || !results.parentElement) return;
 			var r = results.parentElement.getBoundingClientRect();
+			var below = window.innerHeight - r.bottom - 8;
+			var above = r.top - 8;
 			results.style.position = 'fixed';
 			results.style.left = r.left + 'px';
 			results.style.right = 'auto';
 			results.style.width = r.width + 'px';
-			results.style.top = r.bottom + 'px';
-			results.style.maxHeight = Math.max(96, window.innerHeight - r.bottom - 8) + 'px';
-			document.addEventListener('scroll', anchorResults, true);
-			window.addEventListener('resize', anchorResults);
+			if (below < 160 && above > below) {
+				results.style.top = 'auto';
+				results.style.bottom = (window.innerHeight - r.top) + 'px';
+				results.style.maxHeight = Math.max(96, above) + 'px';
+			} else {
+				results.style.bottom = 'auto';
+				results.style.top = r.bottom + 'px';
+				results.style.maxHeight = Math.max(96, below) + 'px';
+			}
+			if (!anchored) {
+				anchored = true;
+				document.addEventListener('scroll', anchorResults, true);
+				window.addEventListener('resize', anchorResults);
+			}
 		}
 		function unanchorResults() {
-			if (!dlg) return;
+			if (!anchored && results.style.position !== 'fixed') return;
+			anchored = false;
 			results.style.position = results.style.left = results.style.right =
-				results.style.width = results.style.top = results.style.maxHeight = '';
+				results.style.width = results.style.top = results.style.bottom = results.style.maxHeight = '';
 			document.removeEventListener('scroll', anchorResults, true);
 			window.removeEventListener('resize', anchorResults);
 		}
@@ -349,7 +383,7 @@
 					results.appendChild(el('li', {
 						class: 'kzc-picker__empty', role: 'option',
 						'aria-disabled': 'true', tabindex: '-1',
-						text: cfg.emptyText || t('No matches')
+						text: (typeof cfg.emptyText === 'function' ? cfg.emptyText() : cfg.emptyText) || t('No matches')
 					}));
 				}
 				showResults();
@@ -418,6 +452,8 @@
 			}
 		};
 	}
+
+
 
 	/* ---------- field errors ---------- */
 
@@ -669,7 +705,8 @@
 				: el('button', { type: 'button', class: cls, id: d.id || '' });
 			if (d.iconHtml) node.innerHTML = d.iconHtml;
 			node.appendChild(document.createTextNode(d.label));
-			if (!d.href && d.onClick) node.addEventListener('click', d.onClick);
+			if (d.disabled) { node.setAttribute('disabled', 'disabled'); node.setAttribute('aria-disabled', 'true'); }
+			if (!d.href && d.onClick && !d.disabled) node.addEventListener('click', d.onClick);
 			host.appendChild(node);
 		});
 	}
@@ -802,6 +839,16 @@
 		return { apply: apply, reset: reset, params: readParams };
 	}
 
+
+	function applyAccessibilityPreferences() {
+		var prefs = (boot && boot.preferences) || {};
+		var root = document.documentElement;
+		if (!root || !root.classList) return;
+		root.classList.toggle('kzc-large-text', prefs.accessibility_large_text === '1');
+		root.classList.toggle('kzc-reduced-motion', prefs.accessibility_reduced_motion === '1');
+	}
+	applyAccessibilityPreferences();
+
 	/* ---------- field errors ---------- */
 	if (window.CheckFieldErrors) {
 		CheckFieldErrors.install({ prefix: 'kzc' });
@@ -817,6 +864,7 @@
 		// tf: sprintf-substituting translate (farm gate convention — keeps
 		// placeholder-style call sites distinct from raw OC.L10N.translate).
 		tf: t,
+		n: n,
 		esc: esc,
 		el: el,
 		api: api,
@@ -837,6 +885,7 @@
 		inputDialog: inputDialog,
 		pageActions: pageActions,
 		initFilterPanel: initFilterPanel,
+		applyAccessibilityPreferences: applyAccessibilityPreferences,
 		markFieldError: markFieldError,
 		clearFieldError: clearFieldError
 	};
