@@ -25,22 +25,3 @@ if (!function_exists('print_unescaped')) {
 		echo (string)$text;
 	}
 }
-
-if (!function_exists('e')) {
-	/**
-	 * Escape-and-return helper used by print templates.
-	 * @param mixed $text
-	 */
-	function e($text): string {
-		return htmlspecialchars((string)$text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-	}
-}
-
-if (!function_exists('style')) {
-	/**
-	 * No-op stylesheet registration outside the Nextcloud kernel.
-	 * @param mixed ...$args
-	 */
-	function style(...$args): void {
-	}
-}

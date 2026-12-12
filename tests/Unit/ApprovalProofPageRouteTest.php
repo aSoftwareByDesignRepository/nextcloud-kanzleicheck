@@ -77,7 +77,7 @@ class ApprovalProofPageRouteTest extends TestCase
 	 */
 	public function testProofPageRendersTranslatedStateLabelUnderDe(): void
 	{
-		require_once dirname(__DIR__, 2) . '/tests/Unit/Support/template_stubs.php';
+		require_once dirname(__DIR__, 2) . '/tests/Unit/Support/kernel_template_stubs.php';
 		$catalog = json_decode(
 			(string)file_get_contents(dirname(__DIR__, 2) . '/l10n/de.json'),
 			true, 512, JSON_THROW_ON_ERROR
