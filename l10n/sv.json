@@ -943,5 +943,6 @@
 		"Your message lands directly with the office.": "Your message lands directly with the office.",
 		"Your provider": "Din leverantör",
 		"Your sign-in is linked to more than one organisation.": "Din inloggning är kopplad till fler än en organisation."
-	}
+	},
+	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

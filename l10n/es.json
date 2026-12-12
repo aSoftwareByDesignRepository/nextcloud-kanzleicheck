@@ -943,5 +943,6 @@
 		"Your message lands directly with the office.": "Your message lands directly with the office.",
 		"Your provider": "Su proveedor",
 		"Your sign-in is linked to more than one organisation.": "Su inicio de sesión está vinculado a más de una organización."
-	}
+	},
+	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

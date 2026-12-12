@@ -944,5 +944,6 @@
 		"Your message lands directly with the office.": "Ihre Nachricht landet direkt bei der Kanzlei.",
 		"Your provider": "Ihr Anbieter",
 		"Your sign-in is linked to more than one organisation.": "Ihre Anmeldung ist mit mehr als einer Organisation verknüpft."
-	}
+	},
+	"pluralForm": "nplurals=2; plural=(n != 1);"
 }
