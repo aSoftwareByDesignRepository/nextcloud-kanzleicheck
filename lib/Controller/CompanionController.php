@@ -250,7 +250,7 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 		$after = $this->strictId($this->request->getParam('after', 0)) ?? 0;
 		$msgs = array_map(fn($m) => [
 			'id' => (int)$m->getId(), 'author' => $m->getAuthor(), 'kind' => $m->getAuthorKind(),
-			'body' => $m->getBody(), 'createdAt' => $m->getCreatedAt()->format('c'),
+			'body' => $m->getBody(), 'clientUuid' => $m->getClientUuid(), 'createdAt' => $m->getCreatedAt()->format('c'),
 			'mine' => $m->getAuthor() === $this->actor(),
 		], $this->messages->listAfter((int)$conv->getId(), $after));
 		$poll = max(5000, $this->settings->getInt('poll_ms', 15000));
