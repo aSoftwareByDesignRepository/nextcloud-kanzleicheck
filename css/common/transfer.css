@@ -189,8 +189,8 @@
 }
 
 #content #app-content .kzc-form-row .kzc-transfer-dropzone:focus-visible {
-	outline: var(--kzc-focus, 3px solid var(--color-primary-element));
-	outline-offset: var(--kzc-focus-offset, 2px);
+	outline: 3px solid var(--color-primary-element, #0082c9);
+	outline-offset: 2px;
 }
 
 .kzc-transfer-dropzone__icon {
