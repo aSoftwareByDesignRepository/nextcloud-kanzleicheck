@@ -170,9 +170,13 @@ DELETE FROM oc_kzc_task WHERE id=${taskId};`);
 
 		// seeded portal_visibility='status' → open eye, pressed, transparent fill
 		const vis = () => page.locator(cardSel()).locator('[data-kzc-visibility-toggle]');
+		const translate = (msgid) => page.evaluate((s) => (window.OC && window.OC.L10N && window.OC.L10N.translate) ? window.OC.L10N.translate('kanzleicheck', s) : s, msgid);
+		const visibleTitle = await translate('Clients see title, status and note');
+		const hiddenTitle = await translate('Hidden from clients');
+		expect(hiddenTitle).not.toBe(visibleTitle);
 		await expect(vis()).toBeVisible();
 		await expect(vis()).toHaveAttribute('aria-pressed', 'true');
-		await expect(vis()).toHaveAttribute('title', /visible|sichtbar/i);
+		await expect(vis()).toHaveAttribute('title', visibleTitle);
 		await expect(vis()).not.toHaveClass(/kzc-card2__vis--off/);
 		// on-state must be genuinely transparent — NC core repaints bare
 		// <button>s with a pale fill at 0-1-1; the armor has to beat it
@@ -183,7 +187,7 @@ DELETE FROM oc_kzc_task WHERE id=${taskId};`);
 		await vis().click();
 		await expect(vis()).toHaveAttribute('aria-pressed', 'false', { timeout: 15000 });
 		await expect(vis()).toHaveClass(/kzc-card2__vis--off/);
-		await expect(vis()).toHaveAttribute('title', /hidden|unsichtbar/i);
+		await expect(vis()).toHaveAttribute('title', hiddenTitle);
 		const bg = await vis().evaluate((el) => getComputedStyle(el).backgroundColor);
 		expect(bg).not.toBe('rgba(0, 0, 0, 0)');
 		expect(bg).not.toBe('transparent');
@@ -192,6 +196,7 @@ DELETE FROM oc_kzc_task WHERE id=${taskId};`);
 		// keyboard path: native button takes Enter — back to visible
 		await vis().press('Enter');
 		await expect(vis()).toHaveAttribute('aria-pressed', 'true', { timeout: 15000 });
+		await expect(vis()).toHaveAttribute('title', visibleTitle);
 		await expect(vis()).not.toHaveClass(/kzc-card2__vis--off/);
 		expect(db(`SELECT portal_visibility FROM oc_kzc_task WHERE id=${taskId}`)).toBe('status');
 	});
