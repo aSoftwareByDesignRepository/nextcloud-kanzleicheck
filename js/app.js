@@ -512,9 +512,11 @@
 	}
 
 	/**
-	 * openDialog({ title, body, submitLabel, cancelLabel, danger, wide, onSubmit })
+	 * openDialog({ title, body, submitLabel, cancelLabel, danger, wide, noDirtyGuard, onSubmit })
 	 * body: Node | HTML string. onSubmit(formData, close) may return a Promise —
 	 * rejection keeps the dialog open and reports via handleError.
+	 * noDirtyGuard: true suppresses the unsaved-changes prompt on
+	 * Escape/Cancel/close (e.g. re-auth prompts with nothing to lose).
 	 * Returns { dialog, close }.
 	 */
 	function openDialog(cfg) {
@@ -551,11 +553,13 @@
 		var submitLabel = submit.textContent;
 
 		// Dirty-close guard: Escape / cancel with unsaved edits asks first.
+		// noDirtyGuard opts out entirely (re-auth prompts: nothing to lose).
+		var noDirtyGuard = !!cfg.noDirtyGuard;
 		var dirty = false;
-		form.addEventListener('input', function () { dirty = true; });
+		form.addEventListener('input', function () { if (!noDirtyGuard) dirty = true; });
 		function requestClose(ev) {
 			if (ev && ev.preventDefault) ev.preventDefault();
-			if (dirty) {
+			if (dirty && !noDirtyGuard) {
 				// Native window.confirm is banned — stack a real kzc-dialog
 				// on top; only an explicit Discard closes the dirty form.
 				confirmDialog(

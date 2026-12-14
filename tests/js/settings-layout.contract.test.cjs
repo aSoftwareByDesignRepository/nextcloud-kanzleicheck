@@ -69,7 +69,9 @@ assert(page.includes('SettingsSectionCatalog::retiredLocation'), 'the controller
 assert(page.includes("=> $this->l->t('General')"), 'the combined page is named General');
 assert(css.includes('.kzc-form.kzc-settings-form > .kzc-actions') && css.includes('(var(--kzc-space-3, 12px) - var(--kzc-space-6, 32px)) / 2'), 'the gap above Save is half the settings form gap plus actions margin');
 const surfaces = fs.readFileSync(path.join(root, 'css', 'common', 'surfaces.css'), 'utf8');
-assert(/\.kzc-check \{[^}]*border:\s*0/.test(surfaces), 'checkbox labels have no resting border');
+assert(/\.kzc-check \{[^}]*border:\s*1px solid var\(--kzc-control-border\)/.test(surfaces), 'checkbox chips keep the canonical resting border');
+assert(!/\.kzc-check \{[^}]*border:\s*0/.test(surfaces), 'the chip class is not forked into plain row styling');
+assert(src.includes('class="kzc-checkbox-row"'), 'ordinary boolean rows use the separate checkbox-row contract');
 
 const sponsorOpen = about.match(/<section[^>]*id="kzc-about-sponsor-card"[^>]*>/);
 assert(sponsorOpen && sponsorOpen[0].includes('kzc-settings-block'), 'the sponsor block is not a card');
