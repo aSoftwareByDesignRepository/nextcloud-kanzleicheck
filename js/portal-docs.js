@@ -115,8 +115,33 @@
 		return list.slice(s, s + PAGE_SIZE);
 	}
 
+	/**
+	 * Breadcrumb trail for a listing path "A/B/C" → [{name, path}] where
+	 * each path drills back to that level (last crumb is the current one —
+	 * the renderer marks it aria-current instead of linking it). A junk
+	 * path (non-string, empty segments) degrades to [] = root only, never
+	 * a crash.
+	 */
+	function crumbs(path) {
+		if (typeof path !== 'string' || path === '') {
+			return [];
+		}
+		var segs = path.split('/');
+		var out = [];
+		var acc = '';
+		for (var i = 0; i < segs.length; i++) {
+			if (segs[i] === '') {
+				return [];
+			}
+			acc = i === 0 ? segs[i] : acc + '/' + segs[i];
+			out.push({ name: segs[i], path: acc });
+		}
+		return out;
+	}
+
 	root.KzcPortalDocs = {
 		uploadState: uploadState,
+		crumbs: crumbs,
 		fmtSize: fmtSize,
 		uploadByline: uploadByline,
 		uploadRowModel: uploadRowModel,

@@ -59,16 +59,56 @@ class ChatService
 		return $c;
 	}
 
+	/** TW-07/TW-08 render contract: bodyHtml computed on read (never
+	 * stored); reply_to resolved server-side; attach block per §9.
+	 * Single DTO used by portal, staff and companion faces alike. */
+	public function messageDto(Message $m): array
+	{
+		$d = [
+			'id' => (int)$m->getId(),
+			'convId' => (int)$m->getConvId(),
+			'author' => $m->getAuthor(),
+			'authorKind' => $m->getAuthorKind(),
+			'body' => $m->getBody(),
+			'bodyHtml' => ChatRender::bodyHtml((string)$m->getBody()),
+			'clientUuid' => $m->getClientUuid(),
+			'uploadId' => $m->getUploadId(),
+			'fileId' => $m->getFileId(),
+			'reminder' => (bool)$m->getReminder(),
+			'replyToId' => $m->getReplyToId(),
+			'createdAt' => $m->getCreatedAt()->format('c'),
+		];
+		if ($m->getReplyToId() !== null) {
+			$t = $this->messages->find((int)$m->getReplyToId());
+			if ($t !== null && (int)$t->getConvId() === (int)$m->getConvId()) {
+				$d['reply_to'] = ['id' => (int)$t->getId(), 'authorKind' => $t->getAuthorKind(), 'preview' => ChatRender::preview($t->getBody())];
+			} else {
+				$d['reply_to'] = null; // target gone/hidden → quiet degrade (spec)
+			}
+		}
+		return $d;
+	}
+
+	public function postSystem(int $orgId, string $body, bool $reminder = false): ?Message
+	{
+		try {
+			$r = $this->post($orgId, 'system', 'system', $body, null, null, null, null, $reminder);
+			return $r['message'];
+		} catch (\Throwable) {
+			return null;
+		}
+	}
+
 	/**
 	 * Post a message. $clientUuid is the idempotency key — a retry with the
 	 * same uuid returns the existing row (201, same id, never a duplicate).
 	 *
 	 * @return array{message:Message,created:bool}
 	 */
-	public function post(int $orgId, string $actor, string $authorKind, string $body, ?string $clientUuid, ?int $uploadId = null): array
+	public function post(int $orgId, string $actor, string $authorKind, string $body, ?string $clientUuid, ?int $uploadId = null, ?int $replyToId = null, ?int $fileId = null, bool $reminder = false): array
 	{
 		$body = trim($body);
-		if ($body === '' && $uploadId === null) {
+		if ($body === '' && $uploadId === null && $fileId === null) {
 			throw new ValidationException('VALIDATION_FAILED', ['body' => 'required']);
 		}
 		if (mb_strlen($body) > self::MAX_BODY) {
@@ -104,8 +144,29 @@ class ChatService
 			$m->setAuthor($actor);
 			$m->setAuthorKind(in_array($authorKind, ['client', 'staff', 'system'], true) ? $authorKind : 'client');
 			$m->setClientUuid($clientUuid !== '' ? $clientUuid : null);
+			if ($replyToId !== null) {
+				$target = $this->messages->find($replyToId);
+				// cross-conversation rejects — a reply references its own
+				// thread only (TW-07); uniform rejection, no oracle leak.
+				if ($target === null || (int)$target->getConvId() !== $convId) {
+					// AC-TW07-2: cross-conv ≡ nonexistent — uniform 'foreign', no oracle
+					throw new ValidationException('VALIDATION_FAILED', ['replyToId' => 'foreign']);
+				}
+				$m->setReplyToId($replyToId);
+			}
+			if ($uploadId !== null) {
+				// foreign uploadId rejected — the attachment slot only takes
+				// uploads that belong to THIS org (TW-08 test-map).
+				$up = \OCP\Server::get(\OCA\KanzleiCheck\Db\UploadMapper::class)->find($uploadId);
+				if ($up === null || (int)$up->getOrgId() !== $orgId) {
+					// TW-08: foreign uploadId — uniform 'foreign' rejection
+					throw new ValidationException('VALIDATION_FAILED', ['uploadId' => 'foreign']);
+				}
+			}
 			$m->setBody($body !== '' ? $body : null);
 			$m->setUploadId($uploadId);
+			$m->setFileId($fileId);
+			$m->setReminder($reminder);
 			$m->setCreatedAt(new \DateTimeImmutable());
 			$m = $this->messages->insert($m);
 			$qb = $this->db->getQueryBuilder();

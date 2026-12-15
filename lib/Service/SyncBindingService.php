@@ -282,6 +282,11 @@ class SyncBindingService
 		if ((int)$org->getFolderId() !== (int)$folder->getId()) {
 			$org->setFolderId((int)$folder->getId());
 			$this->orgs->update($org);
+			// FM-08: skeleton apply on first bind — never breaks the bind
+			try {
+				$this->docs->applySkeletonOnBind($orgId);
+			} catch (\Throwable) {
+			}
 		}
 		$share = $this->createOrgShare($actor, $folder, $ncUid, $perms);
 		$state = $share->getStatus() === IShare::STATUS_PENDING ? SyncBinding::ST_PENDING : SyncBinding::ST_ACTIVE;
@@ -325,7 +330,35 @@ class SyncBindingService
 			throw $e;
 		}
 		$this->audit->log($actor, 'sync.enable', 'sync', (int)$b->getId(), ['uid' => $ncUid, 'identity' => $identityId, 'org' => $orgId, 'state' => $state]);
+		if ($perms === SyncBinding::PERMS_RO) {
+			$this->provisionManagedSubshares($actor, $b, $ncUid);
+		}
 		return $b;
+	}
+
+	// ── FM-09: managed writable-folder subshares ────────────────────
+
+	private function wflags(): FolderWriteFlagService
+	{
+		return \OCP\Server::get(FolderWriteFlagService::class);
+	}
+
+	/**
+	 * An ro binding gets one managed rw subshare per valid flagged folder
+	 * (share-union). Provision is best-effort: a miss surfaces as
+	 * broken_perms on the next verify, repair heals.
+	 */
+	private function provisionManagedSubshares(string $actor, SyncBinding $b, string $uid): void
+	{
+		foreach ($this->wflags()->flagsForOrg((int)$b->getOrgId()) as $flag) {
+			if (!$this->wflags()->flagStillValid($flag)) {
+				continue;
+			}
+			$node = $this->docs->findNodeById((int)$flag->getNodeId());
+			if ($node instanceof Folder) {
+				$this->wflags()->provisionSubshare($actor, (int)$b->getId(), $uid, $node);
+			}
+		}
 	}
 
 	private function createOrgShare(string $actor, Folder $folder, string $ncUid, string $perms): IShare
@@ -388,6 +421,33 @@ class SyncBindingService
 				}
 			}
 		}
+		// FM-09 subshare check (≤50 lookups — flag cap bounds the loop):
+		// an ro binding must carry a live managed rw subshare per valid
+		// flagged folder; a dead one degrades to broken_perms. Invalid
+		// flags are skipped here — pruning is the fs-listener/write-path
+		// job (NN-11 keeps verify read-only on shares).
+		if ($new === SyncBinding::ST_ACTIVE && $b->getPerms() === SyncBinding::PERMS_RO && $uid !== null && $uid !== '') {
+			foreach ($this->wflags()->flagsForOrg((int)$b->getOrgId()) as $flag) {
+				if (!$this->wflags()->flagStillValid($flag)) {
+					continue;
+				}
+				$ok = false;
+				$ws = $this->wflags()->wshareFor((int)$b->getId(), (int)$flag->getNodeId());
+				if ($ws !== null) {
+					try {
+						$s = $this->shareManager->getShareById($ws->getShareId());
+						$p = $s->getPermissions();
+						$ok = $s->getSharedWith() === $uid
+							&& $p === (Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE | Constants::PERMISSION_CREATE | Constants::PERMISSION_DELETE);
+					} catch (\Throwable) {
+					}
+				}
+				if (!$ok) {
+					$new = SyncBinding::ST_BROKEN_PERMS;
+					break;
+				}
+			}
+		}
 		$b->setState($new);
 		$b->setLastVerifyAt(new \DateTimeImmutable());
 		$b->setUpdatedAt(new \DateTimeImmutable());
@@ -436,6 +496,8 @@ class SyncBindingService
 
 	private function dropShare(SyncBinding $b): void
 	{
+		// FM-09: managed subshares die with the binding — always.
+		$this->wflags()->dropManagedSharesForBinding((int)$b->getId());
 		$identity = $this->identities->find((int)$b->getIdentityId());
 		$uid = $identity?->getNcUid();
 		$node = $this->orgFolderNode((int)$b->getOrgId());
@@ -493,6 +555,10 @@ class SyncBindingService
 		$b->setUpdatedAt(new \DateTimeImmutable());
 		$this->syncs->update($b);
 		$this->audit->log($actor, 'sync.repair', 'sync', $bindingId, ['state' => $b->getState()]);
+		if ($b->getPerms() === SyncBinding::PERMS_RO) {
+			// heal dead/missing managed subshares alongside the org share
+			$this->provisionManagedSubshares($actor, $b, $uid);
+		}
 		return $b;
 	}
 
@@ -522,6 +588,12 @@ class SyncBindingService
 		$b->setUpdatedAt(new \DateTimeImmutable());
 		$this->syncs->update($b);
 		$this->audit->log($actor, 'sync.perms', 'sync', $bindingId, ['perms' => $perms]);
+		// FM-09 transition law: rw→ro materializes subshares, ro→rw drops them.
+		if ($perms === SyncBinding::PERMS_RW) {
+			$this->wflags()->dropManagedSharesForBinding($bindingId);
+		} elseif ($uid !== null && $uid !== '') {
+			$this->provisionManagedSubshares($actor, $b, $uid);
+		}
 		return $b;
 	}
 

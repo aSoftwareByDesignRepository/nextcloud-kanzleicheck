@@ -80,6 +80,15 @@ class UploadMapper extends QBMapper
 		return $this->findEntities($qb);
 	}
 
+	/** @return list<Upload> rows referencing a file id (ledger exclusion, FM-03) */
+	public function findByFileId(int $fileId): array
+	{
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('file_id', $qb->createNamedParameter($fileId)));
+		return $this->findEntities($qb);
+	}
+
 	public function countByOrg(int $orgId): int
 	{
 		$qb = $this->db->getQueryBuilder();

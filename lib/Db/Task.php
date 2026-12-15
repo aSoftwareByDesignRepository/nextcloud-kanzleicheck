@@ -38,6 +38,14 @@ use OCP\AppFramework\Db\Entity;
  * @method void setCreatedBy(string $createdBy)
  * @method ?string getAssignee()
  * @method void setAssignee(?string $assignee)
+ * @method ?int getSeriesId()
+ * @method void setSeriesId(?int $seriesId)
+ * @method ?\DateTimeImmutable getOccurrenceDate()
+ * @method void setOccurrenceDate(?\DateTimeImmutable $occurrenceDate)
+ * @method ?int getSrcTaskId()
+ * @method void setSrcTaskId(?int $srcTaskId)
+ * @method ?string getProvenance()
+ * @method void setProvenance(?string $provenance)
  * @method \DateTimeImmutable getCreatedAt()
  * @method void setCreatedAt(\DateTimeImmutable $createdAt)
  * @method \DateTimeImmutable getUpdatedAt()
@@ -56,6 +64,10 @@ class Task extends Entity
 	protected $revision;
 	protected $createdBy;
 	protected $assignee;
+	protected $seriesId;
+	protected $occurrenceDate;
+	protected $srcTaskId;
+	protected $provenance;
 	protected $createdAt;
 	protected $updatedAt;
 
@@ -73,6 +85,10 @@ class Task extends Entity
 		$this->addType('revision', 'integer');
 		$this->addType('createdBy', 'string');
 		$this->addType('assignee', 'string');
+		$this->addType('seriesId', 'integer');
+		$this->addType('occurrenceDate', 'datetime_immutable');
+		$this->addType('srcTaskId', 'integer');
+		$this->addType('provenance', 'string');
 		$this->addType('createdAt', 'datetime_immutable');
 		$this->addType('updatedAt', 'datetime_immutable');
 	}

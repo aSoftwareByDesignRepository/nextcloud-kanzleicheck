@@ -72,6 +72,20 @@ class DocRequestMapper extends QBMapper
 		return $this->findEntities($qb);
 	}
 
+	/** Export paging (TW-M4): keyset pages beyond findByOrg's 500 cap. @return list<DocRequest> */
+	public function findByOrgPaged(int $orgId, int $afterId = 0, int $limit = 500): array
+	{
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('org_id', $qb->createNamedParameter($orgId)))
+			->orderBy('id', 'ASC')
+			->setMaxResults(max(1, min(1000, $limit)));
+		if ($afterId > 0) {
+			$qb->andWhere($qb->expr()->gt('id', $qb->createNamedParameter($afterId)));
+		}
+		return $this->findEntities($qb);
+	}
+
 	/** Idempotency lookup for recurrence — UNIQUE(template, org, period) backs it. */
 	public function findByPeriod(int $templateId, int $orgId, string $periodKey): ?DocRequest
 	{

@@ -32,6 +32,20 @@ class DiagnosticsService
 			'license' => ['status' => $this->license->status(), 'portalClients' => $this->license->portalClientsTotal()],
 			'mail' => ['configured' => true],
 		];
+		// FM-08: skeleton rollover heartbeat + literal-year warning.
+		$template = DocsFolderRules::normalizeLines($this->settings->getList('docs_folder_template'));
+		$rolloverOn = $this->settings->getBool('docs_skeleton_rollover');
+		$literalYear = DocsFolderRules::hasLiteralYear($template);
+		$skelLastRun = $this->settings->getInt('docs_skeleton_last_run', 0);
+		$snap['skeleton'] = [
+			'templateLines' => count($template),
+			'rollover' => $rolloverOn,
+			'applyOnBind' => $this->settings->getBool('docs_skeleton_on_bind'),
+			'scope' => $this->settings->get('docs_skeleton_scope') === 'active' ? 'active' : 'bound',
+			'lastRun' => $skelLastRun > 0 ? (new \DateTimeImmutable('@' . $skelLastRun))->format('c') : null,
+			'literalYear' => $literalYear,
+			'level' => $literalYear ? 'warn' : 'ok',
+		];
 		if ($this->syncBindings !== null && $this->door !== null) {
 			// US-S09: door × bindings consistency in one glance.
 			// staffBound > 0 is a FAIL finding — a bound client uid must never

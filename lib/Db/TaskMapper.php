@@ -59,7 +59,13 @@ class TaskMapper extends QBMapper
 	}
 
 	/** @return list<Task> board slice with filters */
-	public function boardQuery(array $filters, int $limit = 500): array
+	/** TW-01 whitelist — sort keys a client may name → safe SQL columns. */
+	public const SORT_MAP = [
+		'due' => 'due_date', 'title' => 'title', 'priority' => 'priority',
+		'status' => 'status', 'created' => 'created_at',
+	];
+
+	public function boardQuery(array $filters, int $limit = 500, ?string $sort = null, string $dir = 'asc'): array
 	{
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->getTableName());
@@ -75,6 +81,13 @@ class TaskMapper extends QBMapper
 		if (!empty($filters['assignee'])) {
 			$qb->andWhere($qb->expr()->eq('assignee', $qb->createNamedParameter((string)$filters['assignee'])));
 		}
+		if (!empty($filters['series'])) {
+			if ($filters['series'] === '1') {
+				$qb->andWhere($qb->expr()->isNotNull('series_id'));
+			} else {
+				$qb->andWhere($qb->expr()->eq('series_id', $qb->createNamedParameter((int)$filters['series'])));
+			}
+		}
 		$due = $filters['due'] ?? '';
 		$today = new \DateTimeImmutable('today');
 		if ($due === 'overdue') {
@@ -87,9 +100,31 @@ class TaskMapper extends QBMapper
 		} elseif ($due === 'none') {
 			$qb->andWhere($qb->expr()->isNull('due_date'));
 		}
-		$qb->orderBy($qb->createFunction('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END'), 'ASC')
-			->addOrderBy('due_date', 'ASC')->addOrderBy('id', 'ASC')
-			->setMaxResults(max(1, min(500, $limit)));
+		if ($sort !== null && isset(self::SORT_MAP[$sort])) {
+			$qb->orderBy(self::SORT_MAP[$sort], strtoupper($dir) === 'DESC' ? 'DESC' : 'ASC')
+				->addOrderBy('id', 'ASC');
+		} else {
+			$qb->orderBy($qb->createFunction('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END'), 'ASC')
+				->addOrderBy('due_date', 'ASC')->addOrderBy('id', 'ASC');
+		}
+		$qb->setMaxResults(max(1, min(500, $limit)));
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * Export paging (TW-M4): id-ordered pages BEYOND the board's 500 cap —
+	 * boardQuery() stays capped for UI surfaces; exports must not
+	 * silently truncate an org with >500 tasks.
+	 * @return list<Task>
+	 */
+	public function findAllForOrg(int $orgId, int $limit = 500, int $offset = 0): array
+	{
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('org_id', $qb->createNamedParameter($orgId)))
+			->orderBy('id', 'ASC')
+			->setMaxResults(max(1, min(1000, $limit)))
+			->setFirstResult(max(0, $offset));
 		return $this->findEntities($qb);
 	}
 
@@ -102,6 +137,45 @@ class TaskMapper extends QBMapper
 			->andWhere($qb->expr()->eq('portal_visibility', $qb->createNamedParameter('status')))
 			->orderBy('status', 'ASC')
 			->addOrderBy('due_date', 'ASC');
+		return $this->findEntities($qb);
+	}
+
+	public function findBySeriesOccurrence(int $seriesId, \DateTimeInterface $day): ?Task
+	{
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('series_id', $qb->createNamedParameter($seriesId)))
+			->andWhere($qb->expr()->eq('occurrence_date', $qb->createNamedParameter($day, 'date')));
+		try {
+			return $this->findEntity($qb);
+		} catch (DoesNotExistException) {
+			return null;
+		}
+	}
+
+	/** anchor=done dedupe (MF-4): UNIQUE(series_id, src_task_id). */
+	public function findBySeriesSrc(int $seriesId, int $srcTaskId): ?Task
+	{
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('series_id', $qb->createNamedParameter($seriesId)))
+			->andWhere($qb->expr()->eq('src_task_id', $qb->createNamedParameter($srcTaskId)));
+		try {
+			return $this->findEntity($qb);
+		} catch (DoesNotExistException) {
+			return null;
+		}
+	}
+
+	/** Open tasks due within N days (due_within sweep). @return list<Task> */
+	public function findDueWithin(\DateTimeInterface $until, int $limit = 500): array
+	{
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->isNotNull('due_date'))
+			->andWhere($qb->expr()->lte('due_date', $qb->createNamedParameter($until, 'date')))
+			->andWhere($qb->expr()->neq('status', $qb->createNamedParameter('done')))
+			->setMaxResults($limit);
 		return $this->findEntities($qb);
 	}
 

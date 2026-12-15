@@ -74,12 +74,14 @@ class TaskService
 		}
 		$t = $this->tasks->insert($t);
 		$this->audit->log($actor, 'task.create', 'task', (int)$t->getId());
+		$this->evaluateRules('task_created', $t, $actor);
 		return $t;
 	}
 
 	/** CAS write — expected revision must match or ConflictException. */
 	public function update(string $actor, int $id, array $fields, int $expectedRevision): Task
 	{
+		$statusChanged = null;
 		$this->db->beginTransaction();
 		try {
 			$t = $this->tasks->findForUpdate($id);
@@ -118,11 +120,24 @@ class TaskService
 				$from = $t->getStatus();
 				$this->applyStatus($t, $fields['status']);
 				$this->audit->log($actor, 'task.status', 'task', $id, ['from' => $from, 'to' => $fields['status']]);
+				$statusChanged = $fields['status'];
 			}
 			$t->setRevision($expectedRevision + 1);
 			$t->setUpdatedAt(new \DateTimeImmutable());
 			$this->tasks->update($t);
 			$this->db->commit();
+			if ($statusChanged !== null) {
+				$this->evaluateRules('status_enter', $t, $actor);
+				if ($statusChanged === 'done') {
+					// TW-02 anchor=done: completion spawns the next
+					// occurrence (src-deduped). Post-commit, never
+					// allowed to break the completed write.
+					try {
+						\OCP\Server::get(\OCA\KanzleiCheck\Service\TaskSeriesService::class)->spawnForDone($t);
+					} catch (\Throwable) {
+					}
+				}
+			}
 			return $t;
 		} catch (\Throwable $e) {
 			$this->db->rollBack();
@@ -137,6 +152,15 @@ class TaskService
 			throw new ValidationException('VALIDATION_FAILED', ['status' => 'invalid']);
 		}
 		return $this->update($actor, $id, ['status' => $status], $expectedRevision);
+	}
+
+/** Post-commit rule evaluation — never throws, provenance-guarded inside. */
+	private function evaluateRules(string $trigger, Task $t, string $actor): void
+	{
+		try {
+			\OCP\Server::get(\OCA\KanzleiCheck\Service\TaskRuleEngine::class)->evaluate($trigger, $t, $actor);
+		} catch (\Throwable) {
+		}
 	}
 
 	private function applyStatus(Task $t, string $status): void

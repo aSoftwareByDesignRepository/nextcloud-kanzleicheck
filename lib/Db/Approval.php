@@ -41,6 +41,8 @@ use OCP\AppFramework\Db\Entity;
  * @method ?string getReason()
  * @method void setReason(?string $reason)
  * @method ?string getConfirmMethod()
+ * @method ?string getConfirmName()
+ * @method void setConfirmName(?string $confirmName)
  * @method void setConfirmMethod(?string $confirmMethod)
  * @method ?int getOtpId()
  * @method void setOtpId(?int $otpId)
@@ -64,6 +66,7 @@ class Approval extends Entity
 	protected $decidedAt;
 	protected $reason;
 	protected $confirmMethod;
+	protected $confirmName;
 	protected $otpId;
 	protected $requestedBy;
 	protected $requestedAt;
@@ -84,6 +87,7 @@ class Approval extends Entity
 		$this->addType('decidedAt', 'datetime_immutable');
 		$this->addType('reason', 'string');
 		$this->addType('confirmMethod', 'string');
+		$this->addType('confirmName', 'string');
 		$this->addType('otpId', 'integer');
 		$this->addType('requestedBy', 'string');
 		$this->addType('requestedAt', 'datetime_immutable');

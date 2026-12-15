@@ -138,4 +138,51 @@ class PresetCatalog
 		}
 		return [];
 	}
+
+	/**
+	 * Folder skeleton per preset (folder-tree spec FM-06): one published-
+	 * root-relative path per line, {year}/{year-1}/{year+1} tokens allowed.
+	 * Industry content lives ONLY here as data (NN-FT07) — the engine never
+	 * contains it. Non-tax presets ship no skeleton ([] → feature inert).
+	 * @return list<string>
+	 */
+	public function folderTemplate(string $preset): array
+	{
+		if ($preset !== 'tax_office') {
+			return [];
+		}
+		$months = ['01_Januar', '02_Februar', '03_März', '04_April', '05_Mai', '06_Juni',
+			'07_Juli', '08_August', '09_September', '10_Oktober', '11_November', '12_Dezember'];
+		// One source for both year branches (spec: never hand-type the 20
+		// lines twice).
+		$yearBranch = static function (string $token) use ($months): array {
+			$root = '02_Buchhaltung ' . $token;
+			$lines = [$root];
+			foreach (['00_Finanzberichte', '00_Jahresabschluss', '01_Eingangsrechnungen',
+					'02_Ausgangsrechnungen', '03_Gesellschafter-Verrechnung', '04_Kontoauszüge'] as $child) {
+				$lines[] = $root . '/' . $child;
+			}
+			$lines[] = $root . '/05_Löhne';
+			foreach ($months as $m) {
+				$lines[] = $root . '/05_Löhne/' . $m;
+			}
+			return $lines;
+		};
+		return array_merge([
+			'00_Inbox',
+			'00_Inbox/00_Briefe',
+			'00_Inbox/01_Eingangsrechnungen',
+			'00_Inbox/02_Ausgangsrechnungen',
+			'00_Inbox/03_Gesellschafter-Verrechnung',
+			'00_Inbox/04_Kontoauszüge',
+			'01_Wichtige Dokumente',
+			'01_Wichtige Dokumente/01_Gesellschaftsdokumente',
+			'01_Wichtige Dokumente/02_Behörden u Steuern',
+			'01_Wichtige Dokumente/02_Behörden u Steuern/01_Gründungsdokumente',
+			'01_Wichtige Dokumente/02_Behörden u Steuern/02_Ertragssteuern',
+			'01_Wichtige Dokumente/02_Behörden u Steuern/03_Gewerbesteuer',
+			'01_Wichtige Dokumente/02_Behörden u Steuern/04_Umsatzsteuer',
+			'01_Wichtige Dokumente/03_Verträge',
+		], $yearBranch('{year}'), $yearBranch('{year-1}'));
+	}
 }

@@ -229,7 +229,7 @@ class IntakeHoldFlowTest extends TestCase
 		$orgFolder = $this->createMock(\OCP\Files\Folder::class);
 		$eingang = $this->createMock(\OCP\Files\Folder::class);
 		$docs->method('orgFolder')->willReturn($orgFolder);
-		$docs->method('ensureSubFolder')->with($orgFolder, DocumentService::DIR_INBOX)->willReturn($eingang);
+		$docs->method('inboxFolder')->with($orgFolder, true)->willReturn($eingang);
 		$appData = $this->createMock(IAppData::class);
 		$root = $this->createMock(ISimpleFolder::class);
 		$dir = $this->createMock(ISimpleFolder::class);
@@ -284,7 +284,7 @@ class IntakeHoldFlowTest extends TestCase
 		$orgFolder = $this->createMock(\OCP\Files\Folder::class);
 		$eingang = $this->createMock(\OCP\Files\Folder::class);
 		$docs->method('orgFolder')->willReturn($orgFolder);
-		$docs->method('ensureSubFolder')->willReturn($eingang);
+		$docs->method('inboxFolder')->with($orgFolder, true)->willReturn($eingang);
 		$appData = $this->createMock(IAppData::class);
 		$root = $this->createMock(ISimpleFolder::class);
 		$dir = $this->createMock(ISimpleFolder::class);

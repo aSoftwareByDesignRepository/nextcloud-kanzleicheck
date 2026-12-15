@@ -75,4 +75,10 @@ trait ApiTrait
 		}
 		throw new \OCA\KanzleiCheck\Exception\ValidationException('VALIDATION_FAILED', [$name => 'invalid']);
 	}
+
+	/** Strict bool acceptance for save paths that reject any other form. */
+	protected function isBoolParam(mixed $raw): bool
+	{
+		return is_bool($raw) || in_array($raw, [0, 1, '0', '1', 'true', 'false'], true);
+	}
 }

@@ -52,6 +52,8 @@ final class TransferHooks implements ConfigTransferHooks
 		'door_restricted',
 		'allow_http_login',
 		'inbound_enabled',
+		'docs_skeleton_on_bind',
+		'docs_skeleton_rollover',
 	];
 
 	private const TRIM190_KEYS = [
@@ -59,6 +61,9 @@ final class TransferHooks implements ConfigTransferHooks
 		'inbound_user',
 		'inbound_local',
 		'inbound_domain',
+		'docs_published_folder',
+		'docs_inbox_folder',
+		'docs_skeleton_scope',
 	];
 
 	public function __construct(
@@ -118,6 +123,12 @@ final class TransferHooks implements ConfigTransferHooks
 			$key === 'docs_root_id' => preg_match('/^\d+$/', $value) === 1 || $value === ''
 				? (string)(int)$value
 				: throw new \InvalidArgumentException('INVALID_FILE_ID'),
+			// parity with saveSettings: enum-reject on bad portal landing.
+			$key === 'portal_landing' => in_array($value, ['chat', 'tasks'], true)
+				? $value
+				: throw new \InvalidArgumentException('INVALID_LANDING'),
+			// list settings ride as a JSON array of lines (setList format).
+			$key === 'docs_folder_template', $key === 'docs_writable_paths' => $this->normalizeLineList($value),
 			in_array($key, self::BOOL_KEYS, true) => $this->normalizeBool($value),
 			in_array($key, self::TRIM190_KEYS, true) => mb_substr(trim($value), 0, 190),
 			$key === 'allowed_groups', $key === 'allowed_users', $key === 'app_admins' => $this->normalizeIdList($value),
@@ -135,6 +146,17 @@ final class TransferHooks implements ConfigTransferHooks
 			'0', 'false', '' => '0',
 			default => throw new \InvalidArgumentException('INVALID_BOOL'),
 		};
+	}
+
+	private function normalizeLineList(string $value): string
+	{
+		$list = json_decode($value, true, 8, JSON_THROW_ON_ERROR);
+		if (!is_array($list) || !array_is_list($list)) {
+			throw new \InvalidArgumentException('INVALID_LINE_LIST');
+		}
+		return (string)json_encode(
+			\OCA\KanzleiCheck\Service\DocsFolderRules::normalizeLines($list),
+			JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 	}
 
 	private function normalizeIdList(string $value): string

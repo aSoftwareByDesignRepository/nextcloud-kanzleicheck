@@ -21,6 +21,11 @@ class ValidationException extends \RuntimeException
 		parent::__construct($message);
 	}
 
+	public static function field(string $name, string $error): self
+	{
+		return new self('VALIDATION_FAILED', [$name => $error]);
+	}
+
 	/** @return array<string,string> */
 	public function getFields(): array
 	{

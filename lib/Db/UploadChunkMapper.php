@@ -30,7 +30,7 @@ class UploadChunkMapper
 		return $row === false ? null : $row;
 	}
 
-	public function create(string $uploadId, int $orgId, string $actor, string $fileName, int $totalBytes): void
+	public function create(string $uploadId, int $orgId, string $actor, string $fileName, int $totalBytes, bool $chatOnly = false): void
 	{
 		$now = new \DateTime();
 		$qb = $this->db->getQueryBuilder();
@@ -45,6 +45,7 @@ class UploadChunkMapper
 			'state' => $qb->createNamedParameter('receiving'),
 			'created_at' => $qb->createNamedParameter($now, 'datetime'),
 			'last_chunk_at' => $qb->createNamedParameter($now, 'datetime'),
+			'chat_only' => $qb->createNamedParameter($chatOnly, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_BOOL),
 		]);
 		$qb->executeStatement();
 	}

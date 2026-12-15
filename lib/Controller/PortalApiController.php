@@ -146,12 +146,15 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 			throw new NotFoundException();
 		}
 		$after = $this->strictId($this->request->getParam('after', 0)) ?? 0;
-		$msgs = array_map(fn($m) => [
-			'id' => (int)$m->getId(), 'author' => $m->getAuthor(), 'kind' => $m->getAuthorKind(),
-			'authorName' => $this->actors->displayName($m->getAuthor()),
-			'body' => $m->getBody(), 'uploadId' => $m->getUploadId(), 'createdAt' => $m->getCreatedAt()->format('c'),
-			'mine' => $m->getAuthor() === $this->actor(),
-		], $this->messages->listAfter((int)$conv->getId(), $after));
+		// TW-07/TW-08: the shared ChatService DTO (fileId, reply_to,
+		// bodyHtml, reminder) — face-specific keys layered on top.
+		$msgs = array_map(function ($m) {
+			$d = $this->chat->messageDto($m);
+			$d['kind'] = $d['authorKind'];
+			$d['authorName'] = $this->actors->displayName($m->getAuthor());
+			$d['mine'] = $m->getAuthor() === $this->actor();
+			return $d;
+		}, $this->messages->listAfter((int)$conv->getId(), $after));
 		$poll = max(5000, $this->settings->getInt('poll_ms', 15000));
 		return $this->ok(['messages' => $msgs, 'pollAfterMs' => (int)($poll * (0.7 + (lcg_value() * 0.6)))]);
 	}
@@ -160,15 +163,38 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 	public function sendMessage(int $orgId): JSONResponse
 	{
 		$this->org($orgId);
+		$uploadId = $this->strictId($this->request->getParam('uploadId'));
+		$fileId = null;
+		// TW-08: client fileRef = node id in the published subtree;
+		// unpublished ≡ nonexistent — one uniform rejection, no oracle.
+		if (($fileRef = $this->strictId($this->request->getParam('fileRef'))) !== null) {
+			try {
+				$org = $this->org($orgId);
+				$orgFolder = $this->docs->orgFolder($orgId, (string)$org->getName(), $org->getFolderId(), $org->getFolderPath());
+				$node = $this->docs->documentNodeForOrg($orgId, $fileRef);
+				$pub = $orgFolder !== null ? $this->docs->publishedFolder($orgFolder, false) : null;
+				if ($pub === null || !$this->docs->insideOrEqual($pub, $node)) {
+					throw new \RuntimeException('unpublished');
+				}
+				$fileId = $fileRef; // file_id slot: org-doc share (spec §9)
+			} catch (\Throwable) {
+				throw new \OCA\KanzleiCheck\Exception\ValidationException('VALIDATION_FAILED', ['fileRef' => 'invalid']);
+			}
+		}
 		$res = $this->chat->post($orgId, $this->actor(), 'client',
 			$this->strParam('body', ''),
 			$this->strParam('clientUuid', '') ?: null,
-			$this->strictId($this->request->getParam('uploadId')));
+			$uploadId,
+			$this->strictId($this->request->getParam('replyToId')),
+			$fileId);
+		if ($fileId !== null || $uploadId !== null) {
+			\OCP\Server::get(\OCA\KanzleiCheck\Service\AuditService::class)->log($this->actor(), 'chat.attach', 'message', (int)($res['message'])->getId(), ['placement' => 'chat']);
+		}
 		$m = $res['message'];
 		if ($res['created']) {
 			$this->notifyStaffNewMessage($orgId);
 		}
-		return $this->ok(['message' => ['id' => (int)$m->getId()]], 201);
+		return $this->ok(['message' => $this->chat->messageDto($m)], 201);
 	}
 
 	#[PublicPage] #[NoCSRFRequired]
@@ -263,7 +289,8 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 		$a = $this->approvals->decide($this->actor(), $this->portalIdentity->getEmail(), $id, $orgId,
 			$this->strParam('decision', ''),
 			$this->request->getParam('code') !== null ? $this->strParam('code') : null,
-			$this->request->getParam('reason') !== null ? $this->strParam('reason') : null);
+			$this->request->getParam('reason') !== null ? $this->strParam('reason') : null,
+			$this->request->getParam('confirmName') !== null ? $this->strParam('confirmName') : null);
 		return $this->ok(['state' => $a->getState()]);
 	}
 
@@ -427,6 +454,11 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 			// unique-conflict:ok folder_id rebind only — the unique ref column
 			// is never SET on this write path.
 			$this->orgs->update($org);
+			// FM-08: skeleton apply on first bind — never breaks the bind
+			try {
+				$this->docs->applySkeletonOnBind((int)$org->getId());
+			} catch (\Throwable) {
+			}
 		}
 		return $f;
 	}
@@ -434,7 +466,14 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 	#[PublicPage] #[NoCSRFRequired]
 	public function upload(int $orgId): JSONResponse
 	{
-		$eingang = $this->docs->ensureSubFolder($this->orgFolder($orgId), \OCA\KanzleiCheck\Service\DocumentService::DIR_INBOX);
+		// TW-08 placement choice: chatOnly → hidden .kzc-chat area (FM-03
+		// forbids inbox access for downloads; the msg-ACL download serves it)
+		$chatOnly = $this->request->getParam('chatOnly') === true || $this->request->getParam('chatOnly') === '1';
+		$orgFolder = $this->orgFolder($orgId);
+		$eingang = $chatOnly ? $this->docs->chatFolder($orgFolder, true) : $this->docs->inboxFolder($orgFolder, true);
+		if ($eingang === null) {
+			throw new \OCA\KanzleiCheck\Exception\ApiException(503, 'NO_DOCS_ROOT', 'document area unavailable');
+		}
 		$file = $_FILES['file'] ?? null;
 		if ($file === null || !is_uploaded_file($file['tmp_name'] ?? '')) {
 			throw new \OCA\KanzleiCheck\Exception\ApiException(400, 'VALIDATION_FAILED', 'no file');
@@ -463,7 +502,8 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 		$chunks = $this->chunkSvc();
 		$chunks->start($uploadId, $orgId, $this->actor(),
 			$this->strParam('fileName', 'upload'),
-			$this->intParam('totalBytes', 0));
+			$this->intParam('totalBytes', 0),
+			['chat_only' => ($this->request->getParam('chatOnly') === true || $this->request->getParam('chatOnly') === '1') ? '1' : '0']);
 		return $this->ok(['uploadId' => $uploadId], 201);
 	}
 
@@ -491,7 +531,11 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 			throw new NotFoundException();
 		}
 		$orgId = (int)$row['org_id'];
-		$eingang = $this->docs->ensureSubFolder($this->orgFolder($orgId), \OCA\KanzleiCheck\Service\DocumentService::DIR_INBOX);
+		$orgFolder = $this->orgFolder($orgId);
+		$eingang = (($row['chat_only'] ?? '0') === '1') ? $this->docs->chatFolder($orgFolder, true) : $this->docs->inboxFolder($orgFolder, true);
+		if ($eingang === null) {
+			throw new \OCA\KanzleiCheck\Exception\ApiException(503, 'NO_DOCS_ROOT', 'document area unavailable');
+		}
 		$res = $this->chunkSvc()->finish($uploadKey, $orgId, $this->actor());
 		$uploadSvc = new \OCA\KanzleiCheck\Service\UploadService($this->uploads, $this->settings, $this->docs);
 		try {
@@ -508,6 +552,90 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 	private function chunkSvc(): \OCA\KanzleiCheck\Service\ChunkUploadService
 	{
 		return \OCP\Server::get(\OCA\KanzleiCheck\Service\ChunkUploadService::class);
+	}
+
+	/** TW-08: message-scoped chat-attachment download — authorization is
+	 * conversation membership, NEVER the node path (.kzc-chat is not
+	 * listable/guessable). */
+	#[PublicPage] #[NoCSRFRequired]
+	public function chatFileDownload(int $orgId, int $msgId): \OCP\AppFramework\Http\Response
+	{
+		$this->org($orgId);
+		$msg = $this->messages->find($msgId);
+		if ($msg === null) {
+			throw new NotFoundException();
+		}
+		$conv = \OCP\Server::get(\OCA\KanzleiCheck\Db\ConversationMapper::class)->findByOrg($orgId);
+		if ($conv === null || (int)$msg->getConvId() !== (int)$conv->getId()) {
+			throw new NotFoundException();
+		}
+		// TW-C1: BOTH attachment forms serve here — uploadId (chat-only
+		// .kzc-chat file or inbox upload) and fileId (org-doc share).
+		// Authorization is the conversation membership just proven;
+		// confinement is the bound org folder. documentNodeForOrg() is
+		// WRONG here — it would reject .kzc-chat nodes by path law.
+		$fileId = null;
+		if ($msg->getUploadId() !== null) {
+			$up = $this->uploads->find((int)$msg->getUploadId());
+			if ($up === null || (int)$up->getOrgId() !== $orgId || $up->getFileId() === null) {
+				throw new NotFoundException();
+			}
+			$fileId = (int)$up->getFileId();
+		} elseif ($msg->getFileId() !== null) {
+			$fileId = (int)$msg->getFileId();
+		} else {
+			throw new NotFoundException();
+		}
+		$node = $this->docs->nodeForChatAttachment($orgId, $fileId);
+		if ($node === null) {
+			throw new NotFoundException();
+		}
+		$stream = $node->fopen('r');
+		if (!is_resource($stream)) {
+			throw new \OCA\KanzleiCheck\Exception\ApiException(500, 'READ_FAILED', 'file unreadable');
+		}
+		$r = new \OCP\AppFramework\Http\StreamResponse($stream);
+		$r->addHeader('Content-Type', $node->getMimeType() ?: 'application/octet-stream');
+		$r->addHeader('Content-Disposition', 'attachment; filename="' . rawurlencode($node->getName()) . '"');
+		return $r;
+	}
+
+	/** TW-11: portal task detail — uniform 404 unless the task belongs to
+	 * this org AND its portal_visibility permits the client (spec: staff
+	 * defaults 'status'). */
+	#[PublicPage] #[NoCSRFRequired]
+	public function taskDetail(int $orgId, int $taskId): JSONResponse
+	{
+		$this->org($orgId);
+		$t = $this->taskMapper->find($taskId);
+		if ($t === null || (int)$t->getOrgId() !== $orgId || $t->getPortalVisibility() !== 'status') {
+			throw new NotFoundException();
+		}
+		$checks = \OCP\Server::get(\OCA\KanzleiCheck\Service\TaskChecklistService::class)->itemsFor($taskId);
+		// TW-06 portal side: linked docs shown ONLY when the node sits
+		// under the published root — everything else unlinks silently
+		// (uniform oracle: no existence leak for inbox/managed nodes).
+		$linked = [];
+		$orgFolder = $this->docs->boundOrgFolder($orgId);
+		$published = $orgFolder !== null ? $this->docs->publishedFolder($orgFolder, false) : null;
+		if ($published !== null) {
+			$lm = \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskLinkMapper::class);
+			foreach ($lm->findByTask($taskId) as $l) {
+				$node = $this->docs->findNodeById((int)$l->getNodeId());
+				if ($node instanceof \OCP\Files\File && $this->docs->insideOrEqual($published, $node)) {
+					$linked[] = ['id' => (int)$node->getId(), 'name' => $node->getName()];
+				}
+			}
+		}
+		return $this->ok(['task' => [
+			'id' => (int)$t->getId(), 'title' => $t->getTitle(), 'note' => $t->getNote(),
+			'status' => $t->getStatus(), 'priority' => $t->getPriority(),
+			'dueDate' => $t->getDueDate()?->format('Y-m-d'),
+			'checklist' => array_map(static fn($c) => ['id' => (int)$c->getId(), 'text' => $c->getText(), 'done' => (bool)$c->getDone()], $checks),
+			'documents' => $linked,
+			'series' => $t->getSeriesId() !== null,
+			'createdAt' => $t->getCreatedAt()->format('c'),
+		]]);
 	}
 
 	// ── devices (revoke own) ─────────────────────────────────────────
@@ -535,19 +663,10 @@ class PortalApiController extends Controller implements \OCA\KanzleiCheck\Contra
 	public function documents(int $orgId): JSONResponse
 	{
 		$folder = $this->orgFolder($orgId);
-		$dir = $this->docs->subFolder($folder, \OCA\KanzleiCheck\Service\DocumentService::DIR_DOCS);
-		$files = [];
-		if ($dir !== null) {
-			foreach ($dir->getDirectoryListing() as $node) {
-				if ($node instanceof \OCP\Files\File) {
-					$files[] = ['id' => (int)$node->getId(), 'name' => $node->getName(), 'size' => $node->getSize(), 'mtime' => $node->getMTime(), 'mime' => $node->getMimeType()];
-				}
-			}
-		}
-		// Newest shared first — the directory listing order is filesystem
-		// order, which carries no meaning for the client.
-		usort($files, fn($a, $b) => $b['mtime'] <=> $a['mtime'] ?: strcmp($a['name'], $b['name']));
-		return $this->ok(['files' => $files, 'total' => count($files)]);
+		$level = $this->docs->listing($folder, $this->request->getParam('path'));
+		// nodeId is server-internal — client payloads carry name+path only (NN-FT05)
+		$folders = array_map(static fn (array $f): array => ['name' => $f['name'], 'path' => $f['path']], $level['folders']);
+		return $this->ok(['folders' => $folders, 'files' => $level['files'], 'path' => $level['path'], 'total' => count($level['files'])]);
 	}
 
 	/**

@@ -16,7 +16,7 @@ use OCP\IRequest;
 /** Client portal pages (guest layout + NC theming, no slate — BF-09). */
 class PortalController extends Controller
 {
-	public function __construct(string $appName, IRequest $request, private readonly UploadLinkService $ulinks)
+	public function __construct(string $appName, IRequest $request, private readonly UploadLinkService $ulinks, private readonly \OCA\KanzleiCheck\Service\SettingsService $settings)
 	{
 		parent::__construct($appName, $request);
 	}
@@ -30,7 +30,8 @@ class PortalController extends Controller
 	#[PublicPage] #[NoCSRFRequired]
 	public function index(): TemplateResponse
 	{
-		return new TemplateResponse(Application::APP_ID, 'portal/app', ['csrfCookie' => CsrfService::COOKIE_NAME], 'guest');
+		$landing = $this->settings->get('portal_landing');
+		return new TemplateResponse(Application::APP_ID, 'portal/app', ['csrfCookie' => CsrfService::COOKIE_NAME, 'landing' => in_array($landing, ['chat', 'tasks'], true) ? $landing : 'chat'], 'guest');
 	}
 
 	#[PublicPage] #[NoCSRFRequired]

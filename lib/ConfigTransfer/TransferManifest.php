@@ -52,6 +52,15 @@ final class TransferManifest extends AbstractTransferManifest
 			'inbound_user' => ['class' => 'plain', 'section' => 'settings'],
 			'inbound_local' => ['class' => 'plain', 'section' => 'settings'],
 			'inbound_domain' => ['class' => 'plain', 'section' => 'settings'],
+			// ── documents + portal settings (FM-06/TW-06) — plain config ──
+			'docs_published_folder' => ['class' => 'plain', 'section' => 'settings'],
+			'docs_inbox_folder' => ['class' => 'plain', 'section' => 'settings'],
+			'docs_folder_template' => ['class' => 'plain', 'section' => 'settings'],
+			'docs_writable_paths' => ['class' => 'plain', 'section' => 'settings'],
+			'docs_skeleton_on_bind' => ['class' => 'plain', 'section' => 'settings'],
+			'docs_skeleton_rollover' => ['class' => 'plain', 'section' => 'settings'],
+			'docs_skeleton_scope' => ['class' => 'plain', 'section' => 'settings'],
+			'portal_landing' => ['class' => 'plain', 'section' => 'settings'],
 			// ── secrets — redacted at export unless --include-secrets ──
 			'inbound_pass_enc' => 'secret',
 			'inbound_secret' => 'secret',
@@ -61,6 +70,8 @@ final class TransferManifest extends AbstractTransferManifest
 			'docs_root_id' => 'env',
 			// inbound_cursor is the IMAP sync cursor — live state, not config.
 			'inbound_cursor' => 'internal',
+			// skeleton apply timestamp — bookkeeping, not config.
+			'docs_skeleton_last_run' => 'internal',
 			// ── internal bookkeeping — never transferred ──
 			'uninstall_repair_pass' => 'internal',
 			// Upgrade-backup snapshot bookkeeping: rotation cap + pointer to

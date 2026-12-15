@@ -45,7 +45,9 @@ final class UpgradeRepairIntegrationTest extends TestCase
 				$out[$class] = [$class];
 			}
 		}
-		return $out;
+		// Apps without Ensure* steps get one sentinel row so PHPUnit does
+		// not error on an empty data provider; the test skips explicitly.
+		return $out === [] ? ['no Ensure repair steps registered' => ['']] : $out;
 	}
 
 	/**
@@ -66,6 +68,9 @@ final class UpgradeRepairIntegrationTest extends TestCase
 	 */
 	public function testEnsureStepRunsWithoutFatal(string $class): void
 	{
+		if ($class === '') {
+			$this->markTestSkipped('No Ensure* repair steps registered in info.xml.');
+		}
 		$step = \OCP\Server::get($class);
 		$output = $this->createMock(IOutput::class);
 		$output->method('info');

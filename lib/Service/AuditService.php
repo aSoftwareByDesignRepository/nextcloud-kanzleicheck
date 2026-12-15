@@ -22,4 +22,19 @@ class AuditService
 	{
 		$this->audits->add($actor, $action, $targetType, (string)$targetId, $detail);
 	}
+
+	/** Insert and return the row — reservation pattern (throttle slot
+	 *  claimed BEFORE the work, detail amended after). */
+	public function record(string $actor, string $action, string $targetType, string|int $targetId, ?array $detail = null): \OCA\KanzleiCheck\Db\Audit
+	{
+		return $this->audits->add($actor, $action, $targetType, (string)$targetId, $detail);
+	}
+
+	/** Amend a previously recorded row's detail (same row — a reserved
+	 *  throttle slot must not double-count as two exports). */
+	public function amend(\OCA\KanzleiCheck\Db\Audit $row, ?array $detail): void
+	{
+		$row->setDetail($detail === null ? null : (json_encode($detail, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: null));
+		$this->audits->update($row);
+	}
 }

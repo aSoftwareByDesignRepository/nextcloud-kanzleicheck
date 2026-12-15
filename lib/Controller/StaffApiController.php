@@ -162,8 +162,17 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		if ($this->request->getParam('mine') === '1') {
 			$orgIds = array_values(array_intersect($orgIds, $this->contactMapper()->orgsForUser($this->staffUid)));
 		}
-		$inbox = $this->chat->inboxForStaff($this->staffUid, $orgIds);
-		return $this->ok(['conversations' => $this->withOrgNames($inbox)]);
+		$inbox = $this->withOrgNames($this->chat->inboxForStaff($this->staffUid, $orgIds));
+		// TW-01: free-text q over org name+ref, min 2 chars; LIKE metachars
+		// are escaped so a literal %/_ searches as itself (spec §5).
+		$q = trim($this->strParam('q', ''));
+		if ($q !== '' && mb_strlen($q) >= 2) {
+			$needle = mb_strtolower(str_replace(['%', '_'], '', $q));
+			$inbox = array_values(array_filter($inbox, static fn (array $c): bool =>
+				mb_strpos(mb_strtolower((string)($c['orgName'] ?? '')), $needle) !== false
+				|| mb_strpos(mb_strtolower((string)($c['orgRef'] ?? '')), $needle) !== false));
+		}
+		return $this->ok(['conversations' => $inbox]);
 	}
 
 	private function withOrgNames(array $conversations): array
@@ -188,7 +197,14 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 			return $this->ok(['messages' => []]);
 		}
 		$after = $this->strictId($this->request->getParam('after', 0)) ?? 0;
-		$msgs = array_map(fn($m) => ['id' => (int)$m->getId(), 'author' => $m->getAuthor(), 'authorName' => $this->actors->displayName($m->getAuthor()), 'kind' => $m->getAuthorKind(), 'body' => $m->getBody(), 'uploadId' => $m->getUploadId(), 'createdAt' => $m->getCreatedAt()->format('c')], $this->messages->listAfter((int)$conv->getId(), $after));
+		// TW-07/TW-08: shared ChatService DTO (fileId, reply_to, bodyHtml,
+		// reminder) — staff face adds authorName + kind alias.
+		$msgs = array_map(function ($m) {
+			$d = $this->chat->messageDto($m);
+			$d['kind'] = $d['authorKind'];
+			$d['authorName'] = $this->actors->displayName($m->getAuthor());
+			return $d;
+		}, $this->messages->listAfter((int)$conv->getId(), $after));
 		return $this->ok(['messages' => $msgs, 'state' => $conv->getState()]);
 	}
 
@@ -196,12 +212,68 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	public function sendMessage(int $orgId): JSONResponse
 	{
 		$this->org($orgId);
-		$res = $this->chat->post($orgId, $this->staffUid, 'staff', $this->strParam('body', ''), $this->strParam('clientUuid', '') ?: null, $this->strictId($this->request->getParam('uploadId')));
+		// TW-08 staff doc-share: fileRef must resolve inside THIS org's
+		// folder tree (published or inbox — staff see everything); the
+		// client render decides visibility per reader, never here.
+		$fileId = null;
+		if (($fileRef = $this->strictId($this->request->getParam('fileRef'))) !== null) {
+			try {
+				\OCP\Server::get(\OCA\KanzleiCheck\Service\DocumentService::class)->orgNodeForOrg($orgId, $fileRef, null);
+				$fileId = $fileRef;
+			} catch (\Throwable) {
+				throw new \OCA\KanzleiCheck\Exception\ValidationException('VALIDATION_FAILED', ['fileRef' => 'invalid']);
+			}
+		}
+		$res = $this->chat->post($orgId, $this->staffUid, 'staff', $this->strParam('body', ''), $this->strParam('clientUuid', '') ?: null, $this->strictId($this->request->getParam('uploadId')), $this->strictId($this->request->getParam('replyToId')), $fileId);
 		$m = $res['message'];
+		if ($res['created'] && ($fileId !== null || $m->getUploadId() !== null)) {
+			$this->audit->log($this->staffUid, 'chat.attach', 'message', (int)$m->getId(), ['placement' => 'chat']);
+		}
 		if ($res['created']) {
 			$this->notify->clientMail($orgId, 'message');
 		}
-		return $this->ok(['message' => ['id' => (int)$m->getId()]], 201);
+		return $this->ok(['message' => $this->chat->messageDto($m)], 201);
+	}
+
+	/** TW-08 staff face of the msg-ACL chat download (same membership
+	 *  law as the portal door: conversation membership, org-folder
+	 *  confinement — both uploadId and fileId attachments serve). */
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function chatFileDownload(int $orgId, int $msgId): \OCP\AppFramework\Http\Response
+	{
+		$this->org($orgId);
+		$msg = $this->messages->find($msgId);
+		if ($msg === null) {
+			throw new \OCA\KanzleiCheck\Exception\NotFoundException();
+		}
+		$conv = $this->convs->findByOrg($orgId);
+		if ($conv === null || (int)$msg->getConvId() !== (int)$conv->getId()) {
+			throw new \OCA\KanzleiCheck\Exception\NotFoundException();
+		}
+		$fileId = null;
+		if ($msg->getUploadId() !== null) {
+			$up = $this->uploads->find((int)$msg->getUploadId());
+			if ($up === null || (int)$up->getOrgId() !== $orgId || $up->getFileId() === null) {
+				throw new \OCA\KanzleiCheck\Exception\NotFoundException();
+			}
+			$fileId = (int)$up->getFileId();
+		} elseif ($msg->getFileId() !== null) {
+			$fileId = (int)$msg->getFileId();
+		} else {
+			throw new \OCA\KanzleiCheck\Exception\NotFoundException();
+		}
+		$node = \OCP\Server::get(\OCA\KanzleiCheck\Service\DocumentService::class)->nodeForChatAttachment($orgId, $fileId);
+		if ($node === null) {
+			throw new \OCA\KanzleiCheck\Exception\NotFoundException();
+		}
+		$stream = $node->fopen('r');
+		if (!is_resource($stream)) {
+			throw new \OCA\KanzleiCheck\Exception\ApiException(500, 'READ_FAILED', 'file unreadable');
+		}
+		$r = new \OCP\AppFramework\Http\StreamResponse($stream);
+		$r->addHeader('Content-Type', $node->getMimeType() ?: 'application/octet-stream');
+		$r->addHeader('Content-Disposition', 'attachment; filename="' . rawurlencode($node->getName()) . '"');
+		return $r;
 	}
 
 	/** Mirror of portalApi#markRead / companion#markRead — staff unread
@@ -245,8 +317,27 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	#[NoAdminRequired] #[NoCSRFRequired]
 	public function board(): JSONResponse
 	{
-		$filters = ['orgId' => $this->strictId($this->request->getParam('orgId')), 'priority' => $this->request->getParam('priority') ?: null, 'due' => $this->request->getParam('due') ?: null, 'assignee' => $this->request->getParam('mine') === '1' ? $this->staffUid : ($this->request->getParam('assignee') ?: null)];
-		$tasks = $this->taskMapper->boardQuery(array_filter($filters));
+		// TW-01 contract: ?filter[field]=v&sort=col&dir=asc|desc — unknown
+		// sort column or unknown filter key is a field error, never silent.
+		$allowed = ['status', 'priority', 'assignee', 'due', 'orgId', 'series'];
+		$filter = $this->request->getParam('filter');
+		if (is_array($filter)) {
+			foreach ($filter as $k => $v) {
+				if (!in_array($k, $allowed, true)) {
+					throw \OCA\KanzleiCheck\Exception\ValidationException::field('filter', (string)$k);
+				}
+			}
+		} else {
+			$filter = [];
+		}
+		$sort = $this->strParam('sort', '');
+		if ($sort !== '' && !isset(\OCA\KanzleiCheck\Db\TaskMapper::SORT_MAP[$sort])) {
+			throw \OCA\KanzleiCheck\Exception\ValidationException::field('sort', $sort);
+		}
+		$dir = strtolower($this->strParam('dir', 'asc')) === 'desc' ? 'desc' : 'asc';
+		// legacy flat params keep working (board pre-TW-01 callers)
+		$filters = ['orgId' => $this->strictId($filter['orgId'] ?? $this->request->getParam('orgId')), 'status' => $filter['status'] ?? null, 'priority' => $filter['priority'] ?? ($this->request->getParam('priority') ?: null), 'due' => $filter['due'] ?? ($this->request->getParam('due') ?: null), 'series' => $filter['series'] ?? null, 'assignee' => $filter['assignee'] ?? ($this->request->getParam('mine') === '1' ? $this->staffUid : ($this->request->getParam('assignee') ?: null))];
+		$tasks = $this->taskMapper->boardQuery(array_filter($filters, static fn($v) => $v !== null && $v !== ''), 500, $sort !== '' ? $sort : null, $dir);
 		$p = $this->presets->get($this->settings->get('preset'), $this->presetLang());
 		$cols = [];
 		foreach (TaskService::STATUSES as $s) {
@@ -257,8 +348,14 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 			$orgNames[(int)$o->getId()] = $o->getName();
 		}
 		$today = new \DateTimeImmutable('today');
+		$checklistSvc = \OCP\Server::get(\OCA\KanzleiCheck\Service\TaskChecklistService::class);
+		$linkMapper = \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskLinkMapper::class);
 		foreach ($tasks as $t) {
-			$cols[$t->getStatus()]['cards'][] = ['id' => (int)$t->getId(), 'title' => $t->getTitle(), 'orgId' => (int)$t->getOrgId(), 'orgName' => $orgNames[(int)$t->getOrgId()] ?? '', 'priority' => $t->getPriority(), 'dueDate' => $t->getDueDate()?->format('Y-m-d'), 'overdue' => $t->getDueDate() !== null && $t->getStatus() !== 'done' && $t->getDueDate() < $today, 'revision' => (int)$t->getRevision(), 'visibility' => $t->getPortalVisibility()];
+			[$cdone, $ctotal] = $checklistSvc->progress((int)$t->getId());
+			$cols[$t->getStatus()]['cards'][] = ['id' => (int)$t->getId(), 'title' => $t->getTitle(), 'orgId' => (int)$t->getOrgId(), 'orgName' => $orgNames[(int)$t->getOrgId()] ?? '', 'priority' => $t->getPriority(), 'dueDate' => $t->getDueDate()?->format('Y-m-d'), 'overdue' => $t->getDueDate() !== null && $t->getStatus() !== 'done' && $t->getDueDate() < $today, 'revision' => (int)$t->getRevision(), 'visibility' => $t->getPortalVisibility(),
+				'checklist' => $ctotal > 0 ? [$cdone, $ctotal] : null,
+				'linkedDocs' => count($linkMapper->findByTask((int)$t->getId())),
+				'series' => $t->getSeriesId() !== null];
 		}
 		return $this->ok(['columns' => $cols, 'counts' => array_map(fn($c) => count($c['cards']), $cols)]);
 	}
@@ -294,6 +391,10 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 			'createdAt' => $task->getCreatedAt()->format(\DateTimeInterface::ATOM),
 			'updatedAt' => $task->getUpdatedAt()->format(\DateTimeInterface::ATOM),
 			'doneAt' => $task->getDoneAt()?->format(\DateTimeInterface::ATOM),
+			'seriesId' => $task->getSeriesId(),
+			'checklist' => array_map(static fn($c) => ['id' => (int)$c->getId(), 'pos' => (int)$c->getPos(), 'text' => $c->getText(), 'done' => (bool)$c->getDone(), 'doneBy' => $c->getDoneBy()], \OCP\Server::get(\OCA\KanzleiCheck\Service\TaskChecklistService::class)->itemsFor($id)),
+			'linkedDocs' => array_map(static fn($l) => ['id' => (int)$l->getId(), 'nodeId' => (int)$l->getNodeId()], \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskLinkMapper::class)->findByTask($id)),
+			'doneNotifiesByRule' => \OCP\Server::get(\OCA\KanzleiCheck\Service\TaskRuleEngine::class)->doneNotifiesByRule((int)$task->getOrgId()),
 		]]);
 	}
 
@@ -315,7 +416,31 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	public function moveTask(int $id): JSONResponse
 	{
 		$t = $this->tasks->move($this->staffUid, $id, $this->strParam('status', ''), $this->intParam('revision', 0));
-		return $this->ok(['task' => ['id' => (int)$t->getId(), 'revision' => (int)$t->getRevision()]]);
+		$out = ['task' => ['id' => (int)$t->getId(), 'revision' => (int)$t->getRevision()]];
+		// TW-05: options ride the same write — notify suppressed when an
+		// enabled status_enter→done rule already covers chat/remind; the
+		// follow-up task links back via src_task_id (spec §5 TW-05).
+		if ($t->getStatus() === 'done') {
+			$engine = \OCP\Server::get(\OCA\KanzleiCheck\Service\TaskRuleEngine::class);
+			$out['doneNotifiesByRule'] = $engine->doneNotifiesByRule((int)$t->getOrgId());
+			$notifyBody = trim($this->strParam('notifyBody', ''));
+			if ($this->request->getParam('notifyClient') === true && $notifyBody !== '' && !$out['doneNotifiesByRule']) {
+				$this->chat->post((int)$t->getOrgId(), $this->staffUid, 'staff', $notifyBody, null);
+			}
+			$fu = $this->request->getParam('followUp');
+			if (is_array($fu) && trim((string)($fu['title'] ?? '')) !== '') {
+				$days = max(0, min(365, (int)($fu['dueOffsetDays'] ?? 0)));
+				$follow = $this->tasks->create($this->staffUid, (int)$t->getOrgId(), [
+					'title' => (string)$fu['title'],
+					'dueDate' => (new \DateTimeImmutable('today'))->modify('+' . $days . ' days')->format('Y-m-d'),
+					'portalVisibility' => $t->getPortalVisibility(),
+				]);
+				$follow->setSrcTaskId((int)$t->getId());
+				$this->taskMapper->update($follow);
+				$out['followUpTaskId'] = (int)$follow->getId();
+			}
+		}
+		return $this->ok($out);
 	}
 
 	#[NoAdminRequired] #[NoCSRFRequired]
@@ -479,6 +604,15 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 				'sessDays' => $this->settings->getInt('sess_days', 30),
 				'auditKeepDays' => $this->settings->getInt('audit_keep_days', 1095),
 				'docsRootId' => $this->settings->get('docs_root_id'),
+				'docsPublishedFolder' => $this->settings->getNullable('docs_published_folder') ?? \OCA\KanzleiCheck\Service\DocumentService::DIR_DOCS,
+				'docsInboxFolder' => $this->settings->getNullable('docs_inbox_folder') ?? \OCA\KanzleiCheck\Service\DocumentService::DIR_INBOX,
+				'docsFolderTemplate' => $this->settings->getList('docs_folder_template'),
+				'docsWritablePaths' => $this->settings->getList('docs_writable_paths'),
+				'docsSkeletonOnBind' => $this->settings->getBool('docs_skeleton_on_bind'),
+				'portalLanding' => in_array($this->settings->get('portal_landing'), ['chat', 'tasks'], true) ? $this->settings->get('portal_landing') : 'chat',
+				'docsSkeletonRollover' => $this->settings->getBool('docs_skeleton_rollover'),
+				'docsSkeletonScope' => $this->settings->get('docs_skeleton_scope') !== '' ? $this->settings->get('docs_skeleton_scope') : 'bound',
+				'docsSkeletonLastRun' => $this->settings->getInt('docs_skeleton_last_run', 0),
 				'inbound' => [
 					'enabled' => $this->settings->getBool('inbound_enabled'),
 					'host' => $this->settings->get('inbound_host'),
@@ -520,6 +654,110 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		}
 		if (isset($p['docsRootId'])) {
 			$this->settings->set('docs_root_id', (string)(int)$p['docsRootId']);
+		}
+		// ── folder contract (folder-tree spec FM-01/06/08/10) ─────────
+		// Validate everything first — a partially stored settings write is a
+		// config footgun (MH-FT07): errors collect per named field, nothing
+		// is stored when any folder key is invalid.
+		$folderErrors = [];
+		if (array_key_exists('docsPublishedFolder', $p)) {
+			$v = is_string($p['docsPublishedFolder']) ? $p['docsPublishedFolder'] : ' ';
+			if (($err = \OCA\KanzleiCheck\Service\DocsFolderRules::publishedError($v)) !== null) {
+				$folderErrors['docsPublishedFolder'] = $err;
+			}
+		}
+		if (array_key_exists('docsInboxFolder', $p)) {
+			$v = is_string($p['docsInboxFolder']) ? $p['docsInboxFolder'] : ' ';
+			if (($err = \OCA\KanzleiCheck\Service\DocsFolderRules::inboxError($v)) !== null) {
+				$folderErrors['docsInboxFolder'] = $err;
+			}
+		}
+		foreach (['docsFolderTemplate' => [\OCA\KanzleiCheck\Service\DocsFolderRules::TEMPLATE_MAX_ENTRIES, 'docsFolderTemplate'],
+				'docsWritablePaths' => [\OCA\KanzleiCheck\Service\DocsFolderRules::WRITABLE_MAX_ENTRIES, 'docsWritablePaths']] as $param => [$cap, $field]) {
+			if (array_key_exists($param, $p)) {
+				$lines = is_array($p[$param]) ? $p[$param] : (is_string($p[$param]) ? explode("\n", (string)$p[$param]) : null);
+				if ($lines === null) {
+					$folderErrors[$field] = 'invalid';
+					continue;
+				}
+				$lines = \OCA\KanzleiCheck\Service\DocsFolderRules::normalizeLines($lines);
+				if (count($lines) > $cap || strlen((string)json_encode($lines)) > \OCA\KanzleiCheck\Service\DocsFolderRules::TEMPLATE_MAX_CHARS) {
+					$folderErrors[$field] = 'cap';
+					continue;
+				}
+				foreach ($lines as $line) {
+					if (($err = \OCA\KanzleiCheck\Service\DocsFolderRules::templateLineError($line)) !== null) {
+						$folderErrors[$field] = $err === 'empty' ? 'invalid' : $err;
+						break;
+					}
+				}
+			}
+		}
+		foreach (['docsSkeletonOnBind' => 'docsSkeletonOnBind', 'docsSkeletonRollover' => 'docsSkeletonRollover'] as $param => $field) {
+			if (array_key_exists($param, $p) && !$this->isBoolParam($p[$param])) {
+				$folderErrors[$field] = 'invalid';
+			}
+		}
+		if (array_key_exists('docsSkeletonScope', $p) && !in_array($p['docsSkeletonScope'], ['bound', 'active'], true)) {
+			$folderErrors['docsSkeletonScope'] = 'invalid';
+		}
+		// Conflict rule on the EFFECTIVE pair (submitted value or stored).
+		if (!isset($folderErrors['docsPublishedFolder']) && !isset($folderErrors['docsInboxFolder'])
+			&& (array_key_exists('docsPublishedFolder', $p) || array_key_exists('docsInboxFolder', $p))) {
+			$effP = array_key_exists('docsPublishedFolder', $p)
+				? \OCA\KanzleiCheck\Service\DocsFolderRules::segments((string)$p['docsPublishedFolder']) ?? []
+				: \OCA\KanzleiCheck\Service\DocsFolderRules::segments($this->settings->getNullable('docs_published_folder') ?? \OCA\KanzleiCheck\Service\DocumentService::DIR_DOCS) ?? [];
+			$effI = array_key_exists('docsInboxFolder', $p)
+				? trim((string)$p['docsInboxFolder'])
+				: ($this->settings->getNullable('docs_inbox_folder') ?? \OCA\KanzleiCheck\Service\DocumentService::DIR_INBOX);
+			if (\OCA\KanzleiCheck\Service\DocsFolderRules::conflictError($effP, $effI) !== null) {
+				$folderErrors['docsPublishedFolder'] = 'conflict';
+				$folderErrors['docsInboxFolder'] = 'conflict';
+			}
+		}
+		if ($folderErrors !== []) {
+			throw new ValidationException('VALIDATION_FAILED', $folderErrors);
+		}
+		$changedKeys = [];
+		if (array_key_exists('docsPublishedFolder', $p)) {
+			$this->settings->set('docs_published_folder', trim((string)$p['docsPublishedFolder']));
+			$changedKeys[] = 'docs_published_folder';
+		}
+		if (array_key_exists('docsInboxFolder', $p)) {
+			$this->settings->set('docs_inbox_folder', trim((string)$p['docsInboxFolder']));
+			$changedKeys[] = 'docs_inbox_folder';
+		}
+		if (array_key_exists('docsFolderTemplate', $p)) {
+			$lines = is_array($p['docsFolderTemplate']) ? $p['docsFolderTemplate'] : explode("\n", (string)$p['docsFolderTemplate']);
+			$this->settings->setList('docs_folder_template', \OCA\KanzleiCheck\Service\DocsFolderRules::normalizeLines($lines));
+			$changedKeys[] = 'docs_folder_template';
+		}
+		if (array_key_exists('docsWritablePaths', $p)) {
+			$lines = is_array($p['docsWritablePaths']) ? $p['docsWritablePaths'] : explode("\n", (string)$p['docsWritablePaths']);
+			$this->settings->setList('docs_writable_paths', \OCA\KanzleiCheck\Service\DocsFolderRules::normalizeLines($lines));
+			$changedKeys[] = 'docs_writable_paths';
+		}
+		if (array_key_exists('portalLanding', $p)) {
+			if (!in_array($p['portalLanding'], ['chat', 'tasks'], true)) {
+				throw \OCA\KanzleiCheck\Exception\ValidationException::field('portalLanding', 'invalid');
+			}
+			$this->settings->set('portal_landing', (string)$p['portalLanding']);
+			$changedKeys[] = 'portal_landing';
+		}
+		foreach (['docsSkeletonOnBind' => 'docs_skeleton_on_bind', 'docsSkeletonRollover' => 'docs_skeleton_rollover'] as $param => $key) {
+			if (array_key_exists($param, $p)) {
+				$this->settings->setBool($key, $p[$param] === true || $p[$param] === 1 || $p[$param] === '1');
+				$changedKeys[] = $key;
+			}
+		}
+		if (array_key_exists('docsSkeletonScope', $p)) {
+			$this->settings->set('docs_skeleton_scope', (string)$p['docsSkeletonScope']);
+			$changedKeys[] = 'docs_skeleton_scope';
+		}
+		if ($changedKeys !== []) {
+			// audit names keys only — never values (folder names are client data, NN-P04)
+			\OCP\Server::get(\OCA\KanzleiCheck\Service\AuditService::class)
+				->log($this->staffUid, 'settings.docs_folders', 'settings', 0, ['keys' => $changedKeys]);
 		}
 		if (isset($p['inbound']) && is_array($p['inbound'])) {
 			$in = $p['inbound'];
@@ -942,18 +1180,14 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		// reuse the orgDocuments reachability check so the UI can link a row's
 		// file only when it resolves in the caller's own mount view
 		$docs = \OCP\Server::get(\OCA\KanzleiCheck\Service\DocumentService::class);
-		$org = $this->orgs->find($orgId);
-		$folder = $org !== null ? $docs->orgFolder($orgId, (string)$org->getName(), $org->getFolderId(), $org->getFolderPath()) : null;
-		$dir = $folder !== null ? $docs->subFolder($folder, \OCA\KanzleiCheck\Service\DocumentService::DIR_DOCS) : null;
-		$readable = $dir !== null ? $docs->userReadableFileIds($dir, $this->staffUid) : [];
-		$out = array_map(function ($a) use ($readable) {
+		$out = array_map(function ($a) use ($docs) {
 			$this->approvals->checkVoid($a);
 			$fid = (int)$a->getFileId();
 			return ['id' => (int)$a->getId(), 'fileId' => $fid, 'fileName' => $a->getFileName(), 'state' => $a->getState(),
 				'deadline' => $a->getDeadline()?->format('Y-m-d'), 'requestedAt' => $a->getRequestedAt()->format('c'),
 				'decidedBy' => $a->getDecidedBy() !== null ? $this->actors->displayName($a->getDecidedBy()) : null,
 				'decidedAt' => $a->getDecidedAt()?->format('c'), 'sha' => $a->getFileSha256(),
-				'accessible' => isset($readable[$fid])];
+				'accessible' => $docs->userReadableFile($fid, $this->staffUid)];
 		}, $this->approvalMapper->findByOrg($orgId));
 		return $this->ok(['approvals' => $out]);
 	}
@@ -1422,22 +1656,29 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		$this->org($orgId);
 		$docs = \OCP\Server::get(\OCA\KanzleiCheck\Service\DocumentService::class);
 		$org = $this->orgs->find($orgId);
-		$files = [];
 		$folder = $org !== null ? $docs->orgFolder($orgId, (string)$org->getName(), $org->getFolderId(), $org->getFolderPath()) : null;
-		$dir = $folder !== null ? $docs->subFolder($folder, \OCA\KanzleiCheck\Service\DocumentService::DIR_DOCS) : null;
-		if ($dir !== null) {
-			// user-scoped reachability: the root view lists files a staff member
-			// may not see in Files (share ACLs differ) — the UI only links ids
-			// proven reachable in the caller's own mount view
-			$readable = $docs->userReadableFileIds($dir, $this->staffUid);
-			foreach ($dir->getDirectoryListing() as $node) {
-				if ($node instanceof \OCP\Files\File) {
-					$fid = (int)$node->getId();
-					$files[] = ['id' => $fid, 'name' => $node->getName(), 'size' => $node->getSize(), 'accessible' => isset($readable[$fid])];
-				}
-			}
+		if ($folder === null) {
+			return $this->ok(['folders' => [], 'files' => [], 'path' => '']);
 		}
-		return $this->ok(['files' => $files]);
+		$level = $docs->listing($folder, $this->request->getParam('path'));
+		// user-scoped reachability per level: the UI only links ids proven
+		// reachable in the caller's own mount view (share ACLs differ).
+		$published = $docs->publishedFolder($folder, false);
+		$readable = $published !== null ? $docs->userReadableFileIdsAt($published, $level['path'], $this->staffUid) : [];
+		$files = array_map(static function (array $f) use ($readable): array {
+			$f['accessible'] = isset($readable[$f['id']]);
+			return $f;
+		}, $level['files']);
+		$flagged = \OCP\Server::get(\OCA\KanzleiCheck\Service\FolderWriteFlagService::class)->flaggedNodeIds($orgId);
+		$year = (int)(new \DateTimeImmutable('today'))->format('Y');
+		$listedWritable = array_map(static fn (string $l): string => \OCA\KanzleiCheck\Service\DocsFolderRules::expandTokens($l, $year),
+			\OCA\KanzleiCheck\Service\DocsFolderRules::normalizeLines($this->settings->getList('docs_writable_paths')));
+		$folders = array_map(static function (array $f) use ($flagged, $listedWritable): array {
+			$f['writable'] = isset($flagged[(int)$f['nodeId']]);
+			$f['listedWritable'] = in_array($f['path'], $listedWritable, true);
+			return $f;
+		}, $level['folders']);
+		return $this->ok(['folders' => $folders, 'files' => $files, 'path' => $level['path']]);
 	}
 
 	#[NoAdminRequired] #[NoCSRFRequired]
@@ -1459,7 +1700,10 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		if (!$folder instanceof \OCP\Files\Folder) {
 			throw new ApiException(500, 'NO_DOCS_ROOT', 'org folder unavailable');
 		}
-		$dokumente = $docs->ensureSubFolder($folder, \OCA\KanzleiCheck\Service\DocumentService::DIR_DOCS);
+		$dokumente = $docs->publishedFolder($folder, true);
+		if ($dokumente === null) {
+			throw new ApiException(500, 'NO_DOCS_ROOT', 'published folder unavailable');
+		}
 		$target = $docs->uniqueName($dokumente, $node->getName());
 		$node->move(rtrim($dokumente->getPath(), '/') . '/' . $target);
 		$u->setFileId((int)$node->getId());
@@ -1492,6 +1736,87 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		return \OCP\Server::get(\OCA\KanzleiCheck\Db\ContactMapper::class);
 	}
 
+	// ── docs template apply / writable flags (FM-06/08/09) ──────────
+
+	/** Admin bulk preview — get-only counts, zero writes, zero audit (FM-06). */
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function docsTemplatePreview(): JSONResponse
+	{
+		$this->requireAdmin();
+		return $this->ok(['results' => $this->skeletonRun('preview'), 'paths' => count(\OCP\Server::get(\OCA\KanzleiCheck\Service\DocumentService::class)->expandedTemplatePaths())]);
+	}
+
+	/** Admin bulk apply — aggregates counts-only audit (FM-06). */
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function docsTemplateApply(): JSONResponse
+	{
+		$this->requireAdmin();
+		$results = $this->skeletonRun('apply');
+		$tot = ['created' => 0, 'skipped' => 0, 'failed' => 0, 'flagged' => 0, 'flagSkipped' => 0, 'orgs' => count($results)];
+		foreach ($results as $r) {
+			foreach (['created', 'skipped', 'failed', 'flagged', 'flagSkipped'] as $k) {
+				$tot[$k] += $r[$k] ?? 0;
+			}
+		}
+		$this->audit->log($this->staffUid, 'docs.template_apply', 'settings', 0, $tot);
+		return $this->ok(['results' => $results]);
+	}
+
+	private function skeletonRun(string $mode): array
+	{
+		$allOrgs = $this->isBoolParam($this->request->getParam('allOrgs')) && $this->boolParam('allOrgs');
+		$orgId = $this->strictId($this->request->getParam('orgId'));
+		// FM-06 XOR law: {orgId} XOR {allOrgs:true} — both or neither is
+		// VALIDATION_FAILED{orgId:'invalid'} (bulk is never a guess).
+		if (($allOrgs && $orgId !== null) || (!$allOrgs && $orgId === null)) {
+			throw new ValidationException('VALIDATION_FAILED', ['orgId' => 'invalid']);
+		}
+		$docs = \OCP\Server::get(\OCA\KanzleiCheck\Service\DocumentService::class);
+		$targets = $allOrgs
+			? array_map(static fn ($o) => (int)$o->getId(), $this->orgs->findAllOrdered())
+			: [$orgId];
+		$out = [];
+		foreach ($targets as $oid) {
+			// Per-org isolation: one org's failure never aborts the batch.
+			try {
+				$out[] = ['orgId' => $oid] + $docs->skeletonEnsure($oid, $mode);
+			} catch (\Throwable) {
+				$out[] = ['orgId' => $oid] + ($mode === 'apply'
+					? ['created' => 0, 'skipped' => 0, 'failed' => 1, 'flagged' => 0, 'flagSkipped' => 0]
+					: ['wouldCreate' => 0, 'alreadyPresent' => 0, 'conflicts' => 0]);
+			}
+		}
+		return $out;
+	}
+
+	/** Staff single-org apply — same uniform-404 door as every org route. */
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function orgDocsApply(int $id): JSONResponse
+	{
+		$this->org($id);
+		$docs = \OCP\Server::get(\OCA\KanzleiCheck\Service\DocumentService::class);
+		$r = $docs->skeletonEnsure($id, 'apply');
+		$this->audit->log($this->staffUid, 'docs.template_apply', 'org', $id, ['created' => $r['created'], 'skipped' => $r['skipped'], 'failed' => $r['failed'], 'flagged' => $r['flagged'], 'flagSkipped' => $r['flagSkipped']]);
+		return $this->ok($r);
+	}
+
+	/** FM-09 flag set/unset — FolderWriteFlagService is the single write path. */
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function orgFolderWritable(int $id): JSONResponse
+	{
+		$this->org($id);
+		$nodeId = $this->strictId($this->request->getParam('nodeId')) ?? 0;
+		if ($nodeId <= 0) {
+			throw new ValidationException('VALIDATION_FAILED', ['nodeId' => 'required']);
+		}
+		if (!$this->isBoolParam($this->request->getParam('on'))) {
+			throw new ValidationException('VALIDATION_FAILED', ['on' => 'required']);
+		}
+		$flags = \OCP\Server::get(\OCA\KanzleiCheck\Service\FolderWriteFlagService::class);
+		$flags->setWritable($this->staffUid, $id, $nodeId, $this->boolParam('on'), 'manual');
+		return $this->ok(['ok' => true]);
+	}
+
 	private function org(int $id): void
 	{
 		if ($this->orgs->find($id) === null) {
@@ -1504,5 +1829,488 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		if (!$this->staffIsAdmin) {
 			throw new \OCA\KanzleiCheck\Exception\ForbiddenException();
 		}
+	}
+
+	// ── TW-02 task series ────────────────────────────────────────────
+
+	private function seriesDto(\OCA\KanzleiCheck\Db\TaskSeries $s): array
+	{
+		return ['id' => (int)$s->getId(), 'orgId' => (int)$s->getOrgId(), 'title' => $s->getTitle(), 'note' => $s->getNote(),
+			'priority' => $s->getPriority(), 'assignee' => $s->getAssignee(), 'portalVisibility' => $s->getPortalVisibility(),
+			'rule' => json_decode((string)$s->getRule(), true), 'dueOffsetDays' => $s->getDueOffsetDays(),
+			'nextRun' => $s->getNextRun()?->format('Y-m-d'), 'endKind' => $s->getEndKind(), 'endValue' => $s->getEndValue(),
+			'spawnedCount' => (int)$s->getSpawnedCount(), 'enabled' => (bool)$s->getEnabled(),
+			'checklist' => json_decode((string)$s->getChecklist(), true) ?: [],
+			'revision' => (int)$s->getRevision()];
+	}
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function orgSeries(int $id): JSONResponse
+	{
+		$this->org($id);
+		$m = \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskSeriesMapper::class);
+		return $this->ok(['series' => array_map(fn($x) => $this->seriesDto($x), $m->findByOrg($id)),
+			'templates' => array_map(fn($t) => $this->tplDto($t), \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskTemplateMapper::class)->findForOrg($id))]);
+	}
+
+	private function tplDto(\OCA\KanzleiCheck\Db\TaskTemplate $t): array
+	{
+		return ['id' => (int)$t->getId(), 'orgId' => $t->getOrgId(), 'kind' => $t->getKind(), 'title' => $t->getTitle(),
+			'fields' => json_decode((string)$t->getFields(), true) ?: [], 'checklist' => json_decode((string)$t->getChecklist(), true) ?: [],
+			'builtin' => (bool)$t->getBuiltin(), 'enabled' => (bool)$t->getEnabled(), 'revision' => (int)$t->getRevision()];
+	}
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function createSeries(int $id): JSONResponse
+	{
+		$this->org($id);
+		$m = \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskSeriesMapper::class);
+		$title = trim($this->strParam('title', ''));
+		if ($title === '' || mb_strlen($title) > 190) {
+			throw \OCA\KanzleiCheck\Exception\ValidationException::field('title', 'required');
+		}
+		if ($m->findByOrgTitle($id, $title) !== null) {
+			throw new \OCA\KanzleiCheck\Exception\ApiException(409, 'CONFLICT', 'series title already exists');
+		}
+		$rule = $this->request->getParam('rule');
+		if (!is_array($rule)) {
+			throw \OCA\KanzleiCheck\Exception\ValidationException::field('rule', 'required');
+		}
+		$parsed = \OCA\KanzleiCheck\Service\TaskSeriesService::parseRule((string)json_encode($rule));
+		$start = $this->strParam('startDate', '');
+		$startDay = \DateTimeImmutable::createFromFormat('!Y-m-d', $start !== '' ? $start : (new \DateTimeImmutable('today'))->format('Y-m-d'));
+		if ($startDay === false) {
+			throw \OCA\KanzleiCheck\Exception\ValidationException::field('startDate', 'invalid');
+		}
+		$endKind = in_array($this->strParam('endKind', 'never'), ['never', 'until', 'count'], true) ? $this->strParam('endKind', 'never') : 'never';
+		$endValue = $this->strParam('endValue', '') ?: null;
+		if ($endKind === 'until' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$endValue)) {
+			throw \OCA\KanzleiCheck\Exception\ValidationException::field('endValue', 'invalid');
+		}
+		if ($endKind === 'count' && ((int)$endValue < 1 || (int)$endValue > 500)) {
+			throw \OCA\KanzleiCheck\Exception\ValidationException::field('endValue', 'invalid');
+		}
+		// Both anchors: the FIRST occurrence is the first rule date on
+		// or after the start date (spec TW-02 dialog: Startdatum =
+		// first next_run; UI label "First occurrence");
+		// anchor=done only re-bases SUBSEQUENT occurrences on done_at
+		// (spawnForDone hook), never the first spawn.
+		$next = \OCA\KanzleiCheck\Service\TaskSeriesService::firstOnOrAfter($parsed, $startDay, $endKind, $endValue, 0);
+		$now = new \DateTimeImmutable();
+		$s = new \OCA\KanzleiCheck\Db\TaskSeries();
+		$s->setOrgId($id);
+		$s->setTitle($title);
+		$s->setNote($this->strParam('note', '') !== '' ? mb_substr($this->strParam('note'), 0, 5000) : null);
+		$s->setPriority(in_array($this->strParam('priority', 'normal'), \OCA\KanzleiCheck\Service\TaskService::PRIORITIES, true) ? $this->strParam('priority') : 'normal');
+		$s->setAssignee($this->strParam('assignee', '') !== '' ? mb_substr($this->strParam('assignee'), 0, 64) : null);
+		$s->setPortalVisibility(in_array($this->strParam('portalVisibility', 'status'), \OCA\KanzleiCheck\Service\TaskService::VISIBILITIES, true) ? $this->strParam('portalVisibility') : 'status');
+		$s->setRule((string)json_encode($parsed));
+		$doff = $this->request->getParam('dueOffsetDays');
+		$s->setDueOffsetDays($doff === null || $doff === '' ? null : max(0, min(365, (int)$doff)));
+		$s->setNextRun($next);
+		$s->setEndKind($endKind);
+		$s->setEndValue($endKind === 'never' ? null : $endValue);
+		$s->setSpawnedCount(0);
+		$cl = $this->request->getParam('checklist');
+		$s->setChecklist(is_array($cl) ? (string)json_encode(array_slice($cl, 0, 50)) : null);
+		$s->setEnabled($this->request->getParam('enabled') !== '0');
+		$s->setCreatedBy($this->staffUid);
+		$s->setRevision(1);
+		$s->setCreatedAt($now);
+		$s->setUpdatedAt($now);
+		try {
+			$s = $m->insert($s);
+		} catch (\OCP\DB\Exception $e) {
+			if ($e->getReason() === \OCP\DB\Exception::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+				throw new \OCA\KanzleiCheck\Exception\ApiException(409, 'CONFLICT', 'series title already exists');
+			}
+			throw $e;
+		}
+		$this->audit->log($this->staffUid, 'task.series.create', 'org', $id, ['seriesId' => (int)$s->getId()]);
+		return $this->ok(['series' => $this->seriesDto($s)], 201);
+	}
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function updateSeries(int $id): JSONResponse
+	{
+		$m = \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskSeriesMapper::class);
+		$s = $m->find($id);
+		if ($s === null) {
+			throw new \OCA\KanzleiCheck\Exception\NotFoundException();
+		}
+		$this->org((int)$s->getOrgId());
+		// fail-closed CAS (api-security §3): revision must match
+		if ((int)$s->getRevision() !== $this->intParam('revision', -1)) {
+			throw new \OCA\KanzleiCheck\Exception\ConflictException('CONFLICT');
+		}
+		if ($this->request->getParam('title') !== null) {
+			$title = trim($this->strParam('title'));
+			if ($title === '' || mb_strlen($title) > 190) {
+				throw \OCA\KanzleiCheck\Exception\ValidationException::field('title', 'required');
+			}
+			$s->setTitle($title);
+		}
+		if ($this->request->getParam('rule') !== null) {
+			$rule = $this->request->getParam('rule');
+			$parsed = \OCA\KanzleiCheck\Service\TaskSeriesService::parseRule((string)json_encode(is_array($rule) ? $rule : json_decode((string)$rule, true)));
+			$s->setRule((string)json_encode($parsed));
+			// rule edits re-plan the calendar — history stays untouched.
+			// anchor=done mid-series: next_run is informational only
+			// (materializeDue skips spawnedCount>0; spawnForDone owns
+			// the value) — but a not-yet-spawned anchor=done series
+			// still needs its first next_run replanned here.
+			$cur = \OCA\KanzleiCheck\Service\TaskSeriesService::firstOnOrAfter($parsed, new \DateTimeImmutable('today'), (string)$s->getEndKind(), $s->getEndValue(), (int)$s->getSpawnedCount());
+			$s->setNextRun($cur);
+		}
+		if ($this->request->getParam('enabled') !== null) {
+			$s->setEnabled($this->request->getParam('enabled') !== '0' && $this->request->getParam('enabled') !== false);
+		}
+		foreach (['note' => 5000, 'assignee' => 64] as $f => $max) {
+			if ($this->request->getParam($f) !== null) {
+				$v = $this->strParam($f);
+				$s->{'set' . ucfirst($f)}($v === '' ? null : mb_substr($v, 0, $max));
+			}
+		}
+		if ($this->request->getParam('checklist') !== null) {
+			$cl = $this->request->getParam('checklist');
+			$s->setChecklist(is_array($cl) ? (string)json_encode(array_slice($cl, 0, 50)) : null);
+		}
+		$s->setRevision((int)$s->getRevision() + 1);
+		$s->setUpdatedAt(new \DateTimeImmutable());
+		$m->update($s);
+		return $this->ok(['series' => $this->seriesDto($s)]);
+	}
+
+	// ── TW-03 checklist toggle + template apply ─────────────────────
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function taskCheckToggle(int $id, int $itemId): JSONResponse
+	{
+		$t = $this->tasks->mustGet($id);
+		$this->org((int)$t->getOrgId());
+		$done = $this->request->getParam('done') === true || $this->request->getParam('done') === '1';
+		$r = \OCP\Server::get(\OCA\KanzleiCheck\Service\TaskChecklistService::class)->toggle($this->staffUid, $id, $itemId, $done);
+		// checklist_done hysteresis + re-arm (TW-04)
+		\OCP\Server::get(\OCA\KanzleiCheck\Service\TaskRuleEngine::class)->checklistTransition($id, $r['becameComplete'], $r['reopened'], $this->staffUid);
+		return $this->ok(['item' => ['id' => (int)$r['item']->getId(), 'done' => (bool)$r['item']->getDone()]]);
+	}
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function createTaskFromTemplate(int $id): JSONResponse
+	{
+		$this->org($id);
+		$tplId = $this->strictId($this->request->getParam('templateId'));
+		$tpl = $tplId !== null ? \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskTemplateMapper::class)->find($tplId) : null;
+		if ($tplId !== null && ($tpl === null || ($tpl->getOrgId() !== null && (int)$tpl->getOrgId() !== $id) || !$tpl->getEnabled())) {
+			throw new \OCA\KanzleiCheck\Exception\NotFoundException();
+		}
+		$fields = $tpl !== null ? (json_decode((string)$tpl->getFields(), true) ?: []) : [];
+		$fields['title'] = $this->request->getParam('title') !== null ? $this->strParam('title') : ($fields['title'] ?? ($tpl?->getTitle() ?? ''));
+		// template is a starting point — request fields override it
+		$fields = array_merge($fields, array_filter($this->request->getParams(), static fn($k) => in_array($k, ['note', 'priority', 'assignee', 'dueDate', 'portalVisibility'], true), ARRAY_FILTER_USE_KEY));
+		$t = $this->tasks->create($this->staffUid, $id, $fields);
+		if ($tpl !== null) {
+			$t->setProvenance('template');
+			$this->taskMapper->update($t);
+			\OCP\Server::get(\OCA\KanzleiCheck\Service\TaskChecklistService::class)->applyItems((int)$t->getId(), json_decode((string)$tpl->getChecklist(), true) ?: [], $this->staffUid);
+		}
+		return $this->ok(['task' => ['id' => (int)$t->getId()]], 201);
+	}
+
+	// ── TW-04 rules CRUD + dry-run ───────────────────────────────────
+
+	private function ruleDto(\OCA\KanzleiCheck\Db\TaskRule $r): array
+	{
+		return ['id' => (int)$r->getId(), 'orgId' => $r->getOrgId(), 'enabled' => (bool)$r->getEnabled(), 'trigger' => $r->getTrigger(),
+			'tparams' => json_decode((string)$r->getTparams(), true) ?: [], 'actions' => json_decode((string)$r->getActions(), true) ?: [],
+			'global' => $r->getOrgId() === null, 'revision' => (int)$r->getRevision()];
+	}
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function orgRules(int $id): JSONResponse
+	{
+		$this->org($id);
+		return $this->ok(['rules' => array_map(fn($r) => $this->ruleDto($r), \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskRuleMapper::class)->findForOrg($id)),
+			'vocabulary' => ['triggers' => \OCA\KanzleiCheck\Service\TaskRuleEngine::TRIGGERS, 'actions' => \OCA\KanzleiCheck\Service\TaskRuleEngine::ACTIONS]]);
+	}
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function createRule(int $id): JSONResponse
+	{
+		$this->org($id);
+		// Global rules (org_id NULL) are App-Admin only (TW-04 write
+		// door). A non-admin ASKING for global gets a uniform
+		// rejection — never a silent org-scoped downgrade the caller
+		// cannot distinguish from the rule they meant to create.
+		$global = $this->request->getParam('global') === true || $this->request->getParam('global') === '1';
+		if ($global && !$this->staffIsAdmin) {
+			throw new \OCA\KanzleiCheck\Exception\ForbiddenException();
+		}
+		$orgId = $global ? null : $id;
+		$actions = $this->request->getParam('actions');
+		$tparams = $this->request->getParam('tparams');
+		if (!is_array($actions)) {
+			throw \OCA\KanzleiCheck\Exception\ValidationException::field('actions', 'required');
+		}
+		\OCA\KanzleiCheck\Service\TaskRuleEngine::validateRule($orgId, $this->strParam('trigger', ''), is_array($tparams) ? $tparams : [], $actions);
+		$r = new \OCA\KanzleiCheck\Db\TaskRule();
+		$r->setOrgId($orgId);
+		$r->setEnabled(true);
+		$r->setTrigger($this->strParam('trigger'));
+		$r->setTparams(is_array($tparams) ? (string)json_encode($tparams) : null);
+		$r->setActions((string)json_encode($actions));
+		$r->setCreatedBy($this->staffUid);
+		$r->setRevision(1);
+		$r->setCreatedAt(new \DateTimeImmutable());
+		$r = \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskRuleMapper::class)->insert($r);
+		$this->audit->log($this->staffUid, 'rule.create', 'org', $id, ['ruleId' => (int)$r->getId()]);
+		return $this->ok(['rule' => $this->ruleDto($r)], 201);
+	}
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function updateRule(int $id): JSONResponse
+	{
+		$m = \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskRuleMapper::class);
+		$r = $m->find($id);
+		if ($r === null) {
+			throw new \OCA\KanzleiCheck\Exception\NotFoundException();
+		}
+		// write door: org rules → staff on that org; global → App-Admin only
+		if ($r->getOrgId() === null) {
+			if (!$this->staffIsAdmin) {
+				throw new \OCA\KanzleiCheck\Exception\NotFoundException(); // uniform — no global-rule oracle
+			}
+		} else {
+			$this->org((int)$r->getOrgId());
+		}
+		// Rules CRUD with CAS (TW-04 §5.5): stale revision → CONFLICT,
+		// never silent last-writer-wins.
+		if ((int)$r->getRevision() !== $this->intParam('revision', -1)) {
+			throw new \OCA\KanzleiCheck\Exception\ConflictException('CONFLICT');
+		}
+		if ($this->request->getParam('enabled') !== null) {
+			$r->setEnabled($this->request->getParam('enabled') !== '0' && $this->request->getParam('enabled') !== false);
+		}
+		$trigger = $this->request->getParam('trigger') !== null ? $this->strParam('trigger') : $r->getTrigger();
+		$tparams = $this->request->getParam('tparams');
+		$tp = is_array($tparams) ? $tparams : (json_decode((string)$r->getTparams(), true) ?: []);
+		$actions = $this->request->getParam('actions');
+		$ac = is_array($actions) ? $actions : (json_decode((string)$r->getActions(), true) ?: []);
+		if ($this->request->getParam('trigger') !== null || $actions !== null || $tparams !== null) {
+			\OCA\KanzleiCheck\Service\TaskRuleEngine::validateRule($r->getOrgId(), $trigger, $tp, $ac);
+			$r->setTrigger($trigger);
+			$r->setTparams((string)json_encode($tp));
+			$r->setActions((string)json_encode($ac));
+		}
+		$r->setRevision((int)$r->getRevision() + 1);
+		$m->update($r);
+		return $this->ok(['rule' => $this->ruleDto($r)]);
+	}
+
+	/** TW-04 dry-run: evaluates a rule against a task without executing —
+	 * returns trigger-match + would-run actions. */
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function testRule(int $id): JSONResponse
+	{
+		$m = \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskRuleMapper::class);
+		$r = $m->find($id);
+		if ($r === null || ($r->getOrgId() === null && !$this->staffIsAdmin)) {
+			throw new \OCA\KanzleiCheck\Exception\NotFoundException();
+		}
+		if ($r->getOrgId() !== null) {
+			$this->org((int)$r->getOrgId());
+		}
+		$taskId = $this->strictId($this->request->getParam('taskId'));
+		$t = $taskId !== null ? $this->taskMapper->find($taskId) : null;
+		if ($taskId !== null && ($t === null || ($r->getOrgId() !== null && (int)$t->getOrgId() !== (int)$r->getOrgId()))) {
+			throw new \OCA\KanzleiCheck\Exception\NotFoundException();
+		}
+		$match = true;
+		if ($r->getTrigger() === 'status_enter' && $t !== null) {
+			$tp = json_decode((string)$r->getTparams(), true);
+			$match = ($tp['status'] ?? '') === $t->getStatus();
+		}
+		$actions = json_decode((string)$r->getActions(), true) ?: [];
+		// TW-04 dry-run RETURNS THE RENDERED RESULT: template vars are
+		// substituted against the given task, nothing executes.
+		$engine = \OCP\Server::get(\OCA\KanzleiCheck\Service\TaskRuleEngine::class);
+		$uid = $this->staffUid;
+		$rendered = array_map(static fn (array $a) => $engine->renderActionPreview($a, $t, $uid), $actions);
+		return $this->ok(['match' => $match, 'actions' => $actions, 'rendered' => $rendered]);
+	}
+
+	// ── TW-10 org export bundle ───────────────────────────────────────
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function exportOrg(int $id): \OCP\AppFramework\Http\Response
+	{
+		$this->org($id); // uniform 404 on foreign/absent orgs
+		$include = $this->request->getParam('include');
+		$include = is_string($include) ? explode(',', $include) : (is_array($include) ? $include : \OCA\KanzleiCheck\Service\OrgExportService::INCLUDES);
+		$r = \OCP\Server::get(\OCA\KanzleiCheck\Service\OrgExportService::class)->build($this->staffUid, $id, $include);
+		$fh = fopen($r['path'], 'r');
+		if ($fh === false) {
+			throw new \OCA\KanzleiCheck\Exception\ApiException(500, 'EXPORT_FAILED', 'cannot read export');
+		}
+		$resp = new \OCP\AppFramework\Http\StreamResponse($fh);
+		$resp->addHeader('Content-Type', 'application/zip');
+		$resp->addHeader('Content-Disposition', 'attachment; filename="' . $r['name'] . '"');
+		register_shutdown_function(static fn() => @unlink($r['path']));
+		return $resp;
+	}
+
+	// ── TW-06 task↔doc links ─────────────────────────────────────────
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function taskLinks(int $id): JSONResponse
+	{
+		$t = $this->tasks->mustGet($id);
+		$this->org((int)$t->getOrgId());
+		$lm = \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskLinkMapper::class);
+		$out = [];
+		foreach ($lm->findByTask($id) as $l) {
+			$out[] = ['id' => (int)$l->getId(), 'nodeId' => (int)$l->getNodeId(), 'addedBy' => $l->getAddedBy(), 'createdAt' => $l->getCreatedAt()->format('c')];
+		}
+		return $this->ok(['links' => $out]);
+	}
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function addTaskLink(int $id): JSONResponse
+	{
+		$t = $this->tasks->mustGet($id);
+		$this->org((int)$t->getOrgId());
+		$nodeId = $this->strictId($this->request->getParam('nodeId')) ?? 0;
+		$lm = \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskLinkMapper::class);
+		if (count($lm->findByTask($id)) >= 20) {
+			throw \OCA\KanzleiCheck\Exception\ValidationException::field('cap', 'links');
+		}
+		// node must resolve inside the org's doc tree — foreign nodes are
+		// a uniform reject, never a cross-org link (NN-FT08 inherited).
+		\OCP\Server::get(\OCA\KanzleiCheck\Service\DocumentService::class)->documentNodeForOrg((int)$t->getOrgId(), $nodeId);
+		$lm = \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskLinkMapper::class);
+		$l = $lm->findByTaskAndNode($id, $nodeId);
+		if ($l === null) {
+			$l = new \OCA\KanzleiCheck\Db\TaskLink();
+			$l->setTaskId($id);
+			$l->setNodeId($nodeId);
+			$l->setAddedBy($this->staffUid);
+			$l->setCreatedAt(new \DateTimeImmutable());
+			try {
+				$l = $lm->insert($l);
+			} catch (\OCP\DB\Exception $e) {
+				if ($e->getReason() !== \OCP\DB\Exception::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+					throw $e;
+				}
+				$l = $lm->findByTaskAndNode($id, $nodeId);
+			}
+		}
+		$this->audit->log($this->staffUid, 'tlink.add', 'task', $id, ['taskId' => $id, 'nodeId' => $nodeId, 'actor' => $this->staffUid]);
+		return $this->ok(['link' => ['id' => $l !== null ? (int)$l->getId() : 0, 'nodeId' => $nodeId]], 201);
+	}
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function removeTaskLink(int $id, int $nodeId): JSONResponse
+	{
+		$t = $this->tasks->mustGet($id);
+		$this->org((int)$t->getOrgId());
+		$lm = \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskLinkMapper::class);
+		$l = $lm->findByTaskAndNode($id, $nodeId);
+		if ($l === null) {
+			throw new \OCA\KanzleiCheck\Exception\NotFoundException();
+		}
+		$lm->delete($l);
+		$this->audit->log($this->staffUid, 'tlink.remove', 'task', $id, ['taskId' => $id, 'nodeId' => $nodeId, 'actor' => $this->staffUid]);
+		return new JSONResponse(null, 204);
+	}
+
+	// ── TW-03 template CRUD ──────────────────────────────────────────
+
+	private function tplFromParams(\OCA\KanzleiCheck\Db\TaskTemplate $t, array $p, ?int $orgId): void
+	{
+		$kind = in_array($p['kind'] ?? 'task', ['task', 'checklist'], true) ? $p['kind'] : 'task';
+		$title = trim((string)($p['title'] ?? ''));
+		if ($title === '' || mb_strlen($title) > 190) {
+			throw \OCA\KanzleiCheck\Exception\ValidationException::field('title', 'required');
+		}
+		$t->setOrgId($orgId);
+		$t->setKind($kind);
+		$t->setTitle($title);
+		$fields = $p['fields'] ?? null;
+		$t->setFields(is_array($fields) ? (string)json_encode(array_intersect_key($fields, array_flip(['note', 'priority', 'assignee', 'portalVisibility', 'dueOffsetDays']))) : null);
+		$cl = $p['checklist'] ?? null;
+		$t->setChecklist(is_array($cl) ? (string)json_encode(array_slice($cl, 0, \OCA\KanzleiCheck\Service\TaskChecklistService::MAX_ITEMS)) : null);
+		if (isset($p['enabled'])) {
+			$t->setEnabled($p['enabled'] !== '0' && $p['enabled'] !== false);
+		}
+	}
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function createTaskTemplate(int $id): JSONResponse
+	{
+		$this->org($id);
+		$m = \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskTemplateMapper::class);
+		$t = new \OCA\KanzleiCheck\Db\TaskTemplate();
+		$this->tplFromParams($t, $this->request->getParams(), $id);
+		$t->setBuiltin(false);
+		// a freshly created preset is usable right away — enabled unless
+		// the caller explicitly disabled it.
+		if (!isset($this->request->getParams()['enabled'])) {
+			$t->setEnabled(true);
+		}
+		$t->setRevision(1);
+		$t->setCreatedAt(new \DateTimeImmutable());
+		$t = $m->insert($t);
+		$this->audit->log($this->staffUid, 'task.template.create', 'org', $id, ['templateId' => (int)$t->getId()]);
+		return $this->ok(['template' => $this->tplDto($t)], 201);
+	}
+
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function updateTaskTemplate(int $id): JSONResponse
+	{
+		$m = \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskTemplateMapper::class);
+		$t = $m->find($id);
+		// org rows → staff door on that org; global/builtin → App-Admin
+		// (same write-door law as rules, spec §5 TW-04/TW-03).
+		if ($t === null) {
+			throw new \OCA\KanzleiCheck\Exception\NotFoundException();
+		}
+		$forOrg = $this->strictId($this->request->getParam('forOrg'));
+		if ($t->getOrgId() === null && $forOrg !== null) {
+			// AC-TW03-3: DISABLE a global preset for ONE org — an org-scoped
+			// shadow row, never an edit of the shared preset. Works for
+			// admins too: forOrg means "org-scoped intent".
+			$orgId = $forOrg;
+			$this->org($orgId);
+			if (($this->request->getParam('enabled') ?? '1') !== '0') {
+				throw new \OCA\KanzleiCheck\Exception\NotFoundException(); // only disable crosses the door
+			}
+			$shadow = new \OCA\KanzleiCheck\Db\TaskTemplate();
+			$shadow->setOrgId($orgId);
+			$shadow->setShadowOf((int)$t->getId());
+			$shadow->setKind($t->getKind());
+			$shadow->setTitle($t->getTitle());
+			$shadow->setEnabled(false);
+			$shadow->setBuiltin(false);
+			$shadow->setRevision(1);
+			$shadow->setCreatedAt(new \DateTimeImmutable());
+			$shadow = $m->insert($shadow);
+			$this->audit->log($this->staffUid, 'task.template.disable', 'org', $orgId, ['templateId' => (int)$t->getId()]);
+			return $this->ok(['template' => $this->tplDto($shadow)]);
+		}
+		if ($t->getOrgId() === null) {
+			if (!$this->staffIsAdmin) {
+				throw new \OCA\KanzleiCheck\Exception\NotFoundException(); // uniform — no global-template oracle
+			}
+		} else {
+			$this->org((int)$t->getOrgId());
+		}
+		// fail-closed CAS on revision
+		if ((int)$t->getRevision() !== $this->intParam('revision', -1)) {
+			throw new \OCA\KanzleiCheck\Exception\ConflictException('CONFLICT');
+		}
+		$this->tplFromParams($t, $this->request->getParams(), $t->getOrgId());
+		$t->setRevision((int)$t->getRevision() + 1);
+		$m->update($t);
+		return $this->ok(['template' => $this->tplDto($t)]);
 	}
 }

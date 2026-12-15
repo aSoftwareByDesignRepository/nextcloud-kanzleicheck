@@ -368,7 +368,7 @@ Tamamen Nextcloud'unuzun içinde yaşayan müvekkil portalı: dış müvekkiller
 - MySQL／MariaDB、PostgreSQL 或 SQLite
 - Nextcloud 已設定可用的外寄郵件（用於客戶登入驗證碼）
 ]]></description>
-	<version>0.2.3</version>
+	<version>0.4.1</version>
 	<licence>agpl</licence>
 	<author>Alexander Mäule</author>
 	<namespace>KanzleiCheck</namespace>
@@ -395,6 +395,8 @@ Tamamen Nextcloud'unuzun içinde yaşayan müvekkil portalı: dış müvekkiller
 		<job>OCA\KanzleiCheck\BackgroundJob\RetentionJob</job>
 		<job>OCA\KanzleiCheck\BackgroundJob\ChunkCleanupJob</job>
 		<job>OCA\KanzleiCheck\BackgroundJob\SyncReconcileJob</job>
+		<job>OCA\KanzleiCheck\BackgroundJob\FolderSkeletonJob</job>
+		<job>OCA\KanzleiCheck\BackgroundJob\TaskSeriesJob</job>
 	</background-jobs>
 	<repair-steps>
 		<uninstall>
@@ -404,6 +406,9 @@ Tamamen Nextcloud'unuzun içinde yaşayan müvekkil portalı: dış müvekkiller
 			<step>OCA\KanzleiCheck\Repair\VerifyDeployedTree</step>
 			<step>OCA\KanzleiCheck\Repair\BackupBeforeUpdate</step>
 		</pre-migration>
+		<post-migration>
+			<step>OCA\KanzleiCheck\Repair\SeedBuiltinTemplates</step>
+		</post-migration>
 	</repair-steps>
 	<commands>
 		<command>OCA\KanzleiCheck\Command\UpgradeBackupCommand</command>

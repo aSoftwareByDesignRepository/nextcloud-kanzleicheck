@@ -86,7 +86,10 @@ class UlinkController extends Controller
 			if ($orgFolder === null) {
 				throw new ApiException(503, 'NO_DOCS_ROOT', 'uploads unavailable');
 			}
-			$eingang = $this->docs->ensureSubFolder($orgFolder, DocumentService::DIR_INBOX);
+			$eingang = $this->docs->inboxFolder($orgFolder, true);
+			if ($eingang === null) {
+				throw new ApiException(503, 'NO_DOCS_ROOT', 'uploads unavailable');
+			}
 			$res = $this->uploads->store($eingang, (int)$org->getId(), ActorResolver::ulink((int)$link->getId()), $tmp, (string)($file['name'] ?? ''), 'ulink', 'über Upload-Link: ' . $link->getLabel());
 		} catch (\Throwable $e) {
 			$this->links->refundSlot((int)$link->getId(), $size);

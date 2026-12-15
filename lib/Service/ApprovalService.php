@@ -135,7 +135,7 @@ class ApprovalService
 	 * client's page load and the code entry can never produce a stale
 	 * approval (§9.9 race row).
 	 */
-	public function decide(string $actor, string $email, int $approvalId, int $orgId, string $decision, ?string $code, ?string $reason): Approval
+	public function decide(string $actor, string $email, int $approvalId, int $orgId, string $decision, ?string $code, ?string $reason, ?string $confirmName = null): Approval
 	{
 		if (!in_array($decision, ['approve', 'reject'], true)) {
 			throw new ValidationException('VALIDATION_FAILED', ['decision' => 'invalid']);
@@ -177,8 +177,18 @@ class ApprovalService
 					$this->void($a, 'changed');
 					throw new ApiException(410, 'APPROVAL_VOID', 'document changed');
 				}
+				// TW-12 typed confirmation: the approver re-types their
+				// name — bound with timestamp + file hash + audit. Never
+				// marketed as a signature (D-15, §17-Q7).
+				$cn = trim((string)$confirmName);
+				if ($cn !== '') {
+					if (mb_strlen($cn) < 2 || mb_strlen($cn) > 190) {
+						throw new ValidationException('VALIDATION_FAILED', ['confirmName' => 'invalid']);
+					}
+					$a->setConfirmName($cn);
+				}
 				$a->setState('approved');
-				$a->setConfirmMethod('email_code');
+				$a->setConfirmMethod($cn !== '' ? 'email_code+name' : 'email_code');
 				$a->setOtpId($otpId);
 			}
 			$a->setDecidedBy($actor);

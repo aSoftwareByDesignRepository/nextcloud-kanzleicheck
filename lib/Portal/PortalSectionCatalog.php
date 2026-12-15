@@ -19,7 +19,6 @@ final class PortalSectionCatalog
 	 * which the portal template draws itself (the shared catalog has no bubble).
 	 */
 	public const SECTIONS = [
-		['id' => 'start', 'label' => 'Home', 'icon' => 'home'],
 		['id' => 'chat', 'label' => 'Chat', 'icon' => 'chat'],
 		['id' => 'docs', 'label' => 'Documents', 'icon' => 'file-text'],
 		['id' => 'tasks', 'label' => 'Tasks', 'icon' => 'clipboard-list'],

@@ -59,13 +59,13 @@ class ChunkUploadService
 	}
 
 	/** Start a chunked session — idempotent per upload_id (resume support). */
-	public function start(string $uploadId, int $orgId, string $actor, string $fileName, int $totalBytes): void
+	public function start(string $uploadId, int $orgId, string $actor, string $fileName, int $totalBytes, array $meta = []): void
 	{
 		if ($totalBytes <= 0) {
 			throw new ValidationException('VALIDATION_FAILED', ['size' => 'invalid']);
 		}
 		if ($this->chunks->find($uploadId) === null) {
-			$this->chunks->create($uploadId, $orgId, $actor, $fileName, $totalBytes);
+			$this->chunks->create($uploadId, $orgId, $actor, $fileName, $totalBytes, ($meta['chat_only'] ?? '0') === '1');
 		}
 	}
 

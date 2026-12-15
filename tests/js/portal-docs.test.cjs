@@ -15,7 +15,7 @@ sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(srcPath, 'utf8'), sandbox);
-const { uploadState, fmtSize, uploadByline, uploadRowModel, PAGE_SIZE, nextPageCount, pageSlice } = sandbox.KzcPortalDocs;
+const { uploadState, fmtSize, uploadByline, uploadRowModel, PAGE_SIZE, nextPageCount, pageSlice, crumbs } = sandbox.KzcPortalDocs;
 
 const t = (s) => s;
 let failures = 0;
@@ -132,6 +132,19 @@ eq(pageSlice(many, -5).length, 10, 'negative offset clamps to the head');
 eq(pageSlice(null, 0).length, 0, 'null list → empty');
 eq(pageSlice(undefined, 10).length, 0, 'missing list → empty');
 eq(pageSlice('bogus', 0).length, 0, 'non-array → empty');
+
+/* ── crumbs: breadcrumb trail for a drill-down path ── */
+eq(crumbs(''), [], 'root listing has no crumbs');
+eq(crumbs('Ablage'), [{ name: 'Ablage', path: 'Ablage' }], 'one level is a single crumb');
+eq(
+	crumbs('Ablage/2026'),
+	[{ name: 'Ablage', path: 'Ablage' }, { name: '2026', path: 'Ablage/2026' }],
+	'each ancestor keeps a drill-back path'
+);
+eq(crumbs('a//b'), [], 'empty segment junk degrades to root, no crash');
+eq(crumbs(null), [], 'null path is the root');
+eq(crumbs(undefined), [], 'missing path is the root');
+eq(crumbs(42), [], 'non-string path is the root');
 
 if (failures > 0) {
 	process.stderr.write(failures + ' failure(s)\n');

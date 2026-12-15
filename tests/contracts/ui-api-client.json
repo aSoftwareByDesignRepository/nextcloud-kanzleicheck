@@ -271,6 +271,167 @@
 					]
 				}
 			]
+		},
+		{
+			"id": "portal-chat-reply",
+			"param": "replyToId",
+			"description": "TW-07: chat replies carry replyToId; server rejects cross-conversation refs uniformly.",
+			"errorCodes": [
+				"VALIDATION_FAILED"
+			],
+			"server": [
+				{
+					"file": "lib/Controller/PortalApiController.php",
+					"needles": [
+						"getParam('replyToId')"
+					]
+				},
+				{
+					"file": "lib/Controller/CompanionController.php",
+					"needles": [
+						"getParam('replyToId')"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/portal-app.js",
+					"needles": [
+						"payload.replyToId"
+					]
+				}
+			],
+			"mobile": [
+				{
+					"file": "src/api/client.ts",
+					"needles": [
+						"replyToId"
+					]
+				},
+				{
+					"file": "src/api/staff.ts",
+					"needles": [
+						"replyToId"
+					]
+				}
+			]
+		},
+		{
+			"id": "portal-chat-file-ref",
+			"param": "fileRef",
+			"description": "TW-08: sharing an org document in chat sends fileRef (published-node id); unpublished ids are indistinguishable from missing (uniform invalid).",
+			"errorCodes": [
+				"VALIDATION_FAILED"
+			],
+			"server": [
+				{
+					"file": "lib/Controller/PortalApiController.php",
+					"needles": [
+						"getParam('fileRef')",
+						"'fileRef' => 'invalid'"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/portal-app.js",
+					"needles": [
+						"payload.fileRef",
+						"SHARE_DOC"
+					]
+				}
+			],
+			"mobile": null,
+			"mobileReason": "Companion chat is text+reply only for now; doc-share surface is web-portal exclusive this release."
+		},
+		{
+			"id": "approval-confirm-name",
+			"param": "confirmName",
+			"description": "TW-12: typed confirmation name stored with the approve decision on both portal and companion decide paths.",
+			"errorCodes": [
+				"VALIDATION_FAILED"
+			],
+			"server": [
+				{
+					"file": "lib/Controller/PortalApiController.php",
+					"needles": [
+						"getParam('confirmName')"
+					]
+				},
+				{
+					"file": "lib/Controller/CompanionController.php",
+					"needles": [
+						"getParam('confirmName')"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/portal-app.js",
+					"needles": [
+						"confirmName"
+					]
+				}
+			],
+			"mobile": null,
+			"mobileReason": "Companion approvals still use code+reason; typed confirmation is portal-first, companion parity scheduled."
+		},
+		{
+			"id": "staff-move-task-done-opts",
+			"param": "notifyClient+followUp",
+			"description": "TW-05: moving a task to done carries notifyClient/notifyBody and optional followUp — suppressed when a rule already notifies.",
+			"errorCodes": [
+				"VALIDATION_FAILED"
+			],
+			"server": [
+				{
+					"file": "lib/Controller/StaffApiController.php",
+					"needles": [
+						"getParam('notifyClient')",
+						"getParam('followUp')"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/pages/staff-app.js",
+					"needles": [
+						"notifyClient",
+						"followUp",
+						"notifyBody"
+					]
+				}
+			],
+			"mobile": null,
+			"mobileReason": "Companion has no board-move surface; done options are a staff-web interaction."
+		},
+		{
+			"id": "task-template-perorg-disable",
+			"param": "forOrg+enabled",
+			"description": "AC-TW03-3: disabling a builtin template for one org creates an org shadow row via forOrg — the shared preset is never edited.",
+			"errorCodes": [
+				"NOT_FOUND",
+				"VALIDATION_FAILED"
+			],
+			"server": [
+				{
+					"file": "lib/Controller/StaffApiController.php",
+					"needles": [
+						"getParam('forOrg')",
+						"setShadowOf"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/pages/staff-app.js",
+					"needles": [
+						"forOrg"
+					]
+				}
+			],
+			"mobile": null,
+			"mobileReason": "Template management is staff-web only."
 		}
 	]
 }

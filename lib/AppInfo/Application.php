@@ -13,6 +13,7 @@ use OCP\Lock\ILockingProvider;
 use OCP\App\IAppManager;
 use OCA\KanzleiCheck\Service\UpgradeBackupService;
 use OCA\KanzleiCheck\Repair\BackupBeforeUpdate;
+use OCA\KanzleiCheck\Repair\SeedBuiltinTemplates;
 use OCA\KanzleiCheck\Repair\VerifyDeployedTree;
 use OCA\KanzleiCheck\Middleware\ApiExceptionMiddleware;
 use OCA\KanzleiCheck\Middleware\CompanionSeatMiddleware;
@@ -67,6 +68,9 @@ class Application extends App implements IBootstrap
 
 		$context->registerService(VerifyDeployedTree::class, function ($c): VerifyDeployedTree {
 			return new VerifyDeployedTree();
+		});
+		$context->registerService(SeedBuiltinTemplates::class, function ($c): SeedBuiltinTemplates {
+			return new SeedBuiltinTemplates($c->get(\OCP\IDBConnection::class));
 		});
 
 		// afterException iterates in reverse — generic envelope registers FIRST.
@@ -148,5 +152,15 @@ class Application extends App implements IBootstrap
 			10,
 			static fn(string $uid): bool => $app->get(AccessDoorService::class)->isStaff($uid),
 		);
+
+		// FM-09 continuous eligibility: renames/moves/deletes under the docs
+		// root revalidate writable-folder flags (prune + subshare cleanup).
+		$dispatcher = $app->get(\OCP\EventDispatcher\IEventDispatcher::class);
+		$dispatcher->addListener(\OCP\Files\Events\Node\NodeRenamedEvent::class, static function ($event) use ($app): void {
+			$app->get(\OCA\KanzleiCheck\Service\FolderFlagWatch::class)->handle($event->getTarget());
+		});
+		$dispatcher->addListener(\OCP\Files\Events\Node\NodeDeletedEvent::class, static function ($event) use ($app): void {
+			$app->get(\OCA\KanzleiCheck\Service\FolderFlagWatch::class)->handle($event->getNode());
+		});
 	}
 }

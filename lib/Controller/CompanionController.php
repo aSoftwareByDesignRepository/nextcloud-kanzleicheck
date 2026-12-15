@@ -177,6 +177,11 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 			// unique-conflict:ok folder_id rebind only — the unique ref column
 			// is never SET on this write path.
 			$this->orgs->update($org);
+			// FM-08: skeleton apply on first bind — never breaks the bind
+			try {
+				$this->docs->applySkeletonOnBind((int)$org->getId());
+			} catch (\Throwable) {
+			}
 		}
 		return $f;
 	}
@@ -248,11 +253,14 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 			throw new NotFoundException();
 		}
 		$after = $this->strictId($this->request->getParam('after', 0)) ?? 0;
-		$msgs = array_map(fn($m) => [
-			'id' => (int)$m->getId(), 'author' => $m->getAuthor(), 'kind' => $m->getAuthorKind(),
-			'body' => $m->getBody(), 'clientUuid' => $m->getClientUuid(), 'createdAt' => $m->getCreatedAt()->format('c'),
-			'mine' => $m->getAuthor() === $this->actor(),
-		], $this->messages->listAfter((int)$conv->getId(), $after));
+		// TW-07/TW-08: shared ChatService DTO — mobile renders reply_to
+		// previews, attachment chips (uploadId/fileId) and reminders.
+		$msgs = array_map(function ($m) {
+			$d = $this->chat->messageDto($m);
+			$d['kind'] = $d['authorKind'];
+			$d['mine'] = $m->getAuthor() === $this->actor();
+			return $d;
+		}, $this->messages->listAfter((int)$conv->getId(), $after));
 		$poll = max(5000, $this->settings->getInt('poll_ms', 15000));
 		return $this->ok(['messages' => $msgs, 'pollAfterMs' => (int)($poll * (0.7 + (lcg_value() * 0.6)))]);
 	}
@@ -261,17 +269,76 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 	public function sendMessage(int $orgId): JSONResponse
 	{
 		$this->companionOrg($orgId);
+		// TW-08 client fileRef law (same as portal): published-subtree
+		// nodes only, one uniform rejection for every miss.
+		$fileId = null;
+		if (($fileRef = $this->strictId($this->request->getParam('fileRef'))) !== null) {
+			try {
+				$org = $this->orgs->find($orgId);
+				$orgFolder = $org !== null ? $this->docs->orgFolder($orgId, (string)$org->getName(), $org->getFolderId(), $org->getFolderPath()) : null;
+				$node = $this->docs->documentNodeForOrg($orgId, $fileRef);
+				$pub = $orgFolder !== null ? $this->docs->publishedFolder($orgFolder, false) : null;
+				if ($pub === null || !$this->docs->insideOrEqual($pub, $node)) {
+					throw new \RuntimeException('unpublished');
+				}
+				$fileId = $fileRef;
+			} catch (\Throwable) {
+				throw new \OCA\KanzleiCheck\Exception\ValidationException('VALIDATION_FAILED', ['fileRef' => 'invalid']);
+			}
+		}
 		$res = $this->chat->post($orgId, $this->actor(), 'client',
 			$this->strParam('body', ''),
 			$this->strParam('clientUuid', '') ?: null,
-			$this->strictId($this->request->getParam('uploadId')));
+			$this->strictId($this->request->getParam('uploadId')),
+			$this->strictId($this->request->getParam('replyToId')),
+			$fileId);
 		$m = $res['message'];
 		if ($res['created']) {
 			foreach ($this->notifyService->staffRecipients($orgId) as $uid) {
 				$this->notifyService->staffNotify($uid, 'portal_message', $orgId, $this->urls->linkToRouteAbsolute('kanzleicheck.page.index') . '?view=inbox&org=' . $orgId);
 			}
 		}
-		return $this->ok(['message' => ['id' => (int)$m->getId()]], 201);
+		return $this->ok(['message' => $this->chat->messageDto($m)], 201);
+	}
+
+	/** TW-08 companion face of the msg-ACL chat download (membership =
+	 *  companionOrg; both uploadId and fileId attachments serve). */
+	#[PublicPage] #[NoCSRFRequired]
+	public function chatFileDownload(int $orgId, int $msgId): \OCP\AppFramework\Http\Response
+	{
+		$this->companionOrg($orgId);
+		$msg = $this->messages->find($msgId);
+		if ($msg === null) {
+			throw new NotFoundException();
+		}
+		$conv = $this->convs->findByOrg($orgId);
+		if ($conv === null || (int)$msg->getConvId() !== (int)$conv->getId()) {
+			throw new NotFoundException();
+		}
+		$fileId = null;
+		if ($msg->getUploadId() !== null) {
+			$up = $this->uploads->find((int)$msg->getUploadId());
+			if ($up === null || (int)$up->getOrgId() !== $orgId || $up->getFileId() === null) {
+				throw new NotFoundException();
+			}
+			$fileId = (int)$up->getFileId();
+		} elseif ($msg->getFileId() !== null) {
+			$fileId = (int)$msg->getFileId();
+		} else {
+			throw new NotFoundException();
+		}
+		$node = $this->docs->nodeForChatAttachment($orgId, $fileId);
+		if ($node === null) {
+			throw new NotFoundException();
+		}
+		$stream = $node->fopen('r');
+		if (!is_resource($stream)) {
+			throw new \OCA\KanzleiCheck\Exception\ApiException(500, 'READ_FAILED', 'file unreadable');
+		}
+		$r = new \OCP\AppFramework\Http\StreamResponse($stream);
+		$r->addHeader('Content-Type', $node->getMimeType() ?: 'application/octet-stream');
+		$r->addHeader('Content-Disposition', 'attachment; filename="' . rawurlencode($node->getName()) . '"');
+		return $r;
 	}
 
 	#[PublicPage] #[NoCSRFRequired]
@@ -397,7 +464,10 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 
 	private function storeUpload(int $orgId, string $source): array
 	{
-		$eingang = $this->docs->ensureSubFolder($this->orgFolder($orgId), DocumentService::DIR_INBOX);
+		$eingang = $this->docs->inboxFolder($this->orgFolder($orgId), true);
+		if ($eingang === null) {
+			throw new ApiException(503, 'NO_DOCS_ROOT', 'document area unavailable');
+		}
 		$file = $_FILES['file'] ?? null;
 		if ($file === null || !is_uploaded_file($file['tmp_name'] ?? '')) {
 			throw new ApiException(400, 'VALIDATION_FAILED', 'no file');
@@ -473,7 +543,10 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 			throw new NotFoundException();
 		}
 		$orgId = (int)$row['org_id'];
-		$eingang = $this->docs->ensureSubFolder($this->orgFolder($orgId), DocumentService::DIR_INBOX);
+		$eingang = $this->docs->inboxFolder($this->orgFolder($orgId), true);
+		if ($eingang === null) {
+			throw new ApiException(503, 'NO_DOCS_ROOT', 'document area unavailable');
+		}
 		$res = $this->chunkSvc()->finish($uploadKey, $orgId, $this->actor());
 		try {
 			$this->uploadService->validateFile($res['tmp'], (string)$row['file_name'], $this->uploadService->maxBytes());
@@ -497,32 +570,9 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 	public function documents(int $orgId): JSONResponse
 	{
 		$folder = $this->orgFolder($orgId);
-		$dir = $this->docs->subFolder($folder, DocumentService::DIR_DOCS);
-		$files = [];
-		$folders = [];
-		if ($dir !== null) {
-			$base = rtrim($dir->getPath(), '/') . '/';
-			$rel = '/' . ltrim($this->strParam('path', ''), '/');
-			$target = $dir;
-			if ($rel !== '/' && $rel !== '') {
-				try {
-					$node = $dir->get(ltrim($rel, '/'));
-					if ($node instanceof \OCP\Files\Folder && $this->docs->inside($dir, $node)) {
-						$target = $node;
-					}
-				} catch (\OCP\Files\NotFoundException) {
-					throw new NotFoundException();
-				}
-			}
-			foreach ($target->getDirectoryListing() as $node) {
-				if ($node instanceof \OCP\Files\Folder) {
-					$folders[] = ['name' => $node->getName(), 'path' => substr(rtrim($node->getPath(), '/') . '/', strlen($base))];
-				} elseif ($node instanceof \OCP\Files\File) {
-					$files[] = ['id' => (int)$node->getId(), 'name' => $node->getName(), 'size' => $node->getSize(), 'mtime' => $node->getMTime(), 'mime' => $node->getMimeType()];
-				}
-			}
-		}
-		return $this->ok(['folders' => $folders, 'files' => $files]);
+		$level = $this->docs->listing($folder, $this->strParam('path', ''));
+		$folders = array_map(static fn (array $f): array => ['name' => $f['name'], 'path' => $f['path']], $level['folders']);
+		return $this->ok(['folders' => $folders, 'files' => $level['files'], 'path' => $level['path']]);
 	}
 
 	#[PublicPage] #[NoCSRFRequired]
@@ -581,7 +631,8 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 		$a = $this->approvals->decide($this->actor(), $this->identity()->getEmail(), $id, $orgId,
 			$this->strParam('decision', ''),
 			$this->request->getParam('code') !== null ? $this->strParam('code') : null,
-			$this->request->getParam('reason') !== null ? $this->strParam('reason') : null);
+			$this->request->getParam('reason') !== null ? $this->strParam('reason') : null,
+			$this->request->getParam('confirmName') !== null ? $this->strParam('confirmName') : null);
 		return $this->ok(['state' => $a->getState()]);
 	}
 

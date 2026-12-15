@@ -239,6 +239,17 @@ body:has(.kzc-portal) .kzc-toasts button.kzc-toast__close{
 .kzc-file__meta{color:var(--color-text-maxcontrast);font-size:var(--kzc-fs-sm,.875rem);}
 .kzc-file__badge{flex:0 0 auto;display:flex;align-items:center;}
 .kzc-file--static:hover{background:var(--kzc-bg-card,var(--color-main-background));}
+/* Folder drill-down row is a <button> — inherit the link-row look, keep
+   the focus ring and ≥44px target, drop the UA button chrome. */
+.kzc-file--folder{width:100%;font:inherit;text-align:start;cursor:pointer;min-height:44px;}
+/* Breadcrumb over the drill-down listing: root + ancestors are buttons,
+   the current level is plain text with aria-current — never a dead link. */
+.kzc-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:var(--kzc-space-1,4px);margin-bottom:var(--kzc-space-3,12px);font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-crumb{border:0;background:none;padding:var(--kzc-space-1,4px) var(--kzc-space-2,8px);font:inherit;color:var(--color-primary-element,#0082c9);cursor:pointer;border-radius:var(--kzc-radius-sm,6px);min-height:32px;}
+.kzc-crumb:hover{background:var(--color-background-hover,color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background)));}
+.kzc-crumb--current{color:inherit;font-weight:600;cursor:default;}
+.kzc-crumb--current:hover{background:none;}
+.kzc-crumb__sep{display:inline-flex;color:var(--color-text-maxcontrast);}
 /* Upload in flight: indeterminate bar (fetch has no progress events). */
 .kzc-progress{position:relative;overflow:hidden;width:8rem;max-width:30%;height:6px;border-radius:999px;background:color-mix(in srgb,var(--color-main-text) 12%,var(--color-main-background));flex:0 0 auto;}
 .kzc-progress::after{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:40%;border-radius:999px;background:var(--color-primary-element,#0082c9);animation:kzc-progress-slide 1.2s ease-in-out infinite;}
@@ -580,6 +591,7 @@ body:has(.kzc-portal--app) .kzc-skip-link:focus{transform:none;}
 	font-weight:600;
 	cursor:pointer;
 }
+.kzc-nav-toggle__label{font-size:var(--kzc-fs-sm,.875rem);}
 .kzc-nav-toggle:focus-visible{outline:3px solid color-mix(in srgb,var(--color-primary-element,#0082c9) 60%,transparent);outline-offset:2px;}
 .kzc-nav-toggle[aria-expanded="true"]{border-color:var(--color-primary-element,#0082c9);background:var(--kzc-tint-info);}
 @media (max-width:1023.98px){
@@ -679,3 +691,7 @@ body:has(.kzc-portal--app) .kzc-skip-link:focus{transform:none;}
 	.kzc-portal--gate > main.kzc-card{border:1px solid CanvasText;box-shadow:none;}
 	.kzc-portal--gate .kzc-gate__note{border:1px solid CanvasText;}
 }
+
+.kzc-filerow{display:flex;align-items:center;gap:var(--kzc-space-2)}
+.kzc-filerow .kzc-file{flex:1 1 auto;min-width:0}
+.kzc-filerow__share{flex:0 0 auto}

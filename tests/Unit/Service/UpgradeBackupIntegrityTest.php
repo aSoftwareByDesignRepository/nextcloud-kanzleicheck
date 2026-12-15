@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\KanzleiCheck\Tests\Unit\Service;
 
 use OCA\KanzleiCheck\Exception\UpgradeBackupException;
+use OCA\KanzleiCheck\Migration\KanzleiCheckTableCatalog;
 use OCA\KanzleiCheck\Service\UpgradeBackupCatalog;
 use OCA\KanzleiCheck\Service\UpgradeBackupIntegrity;
 use PHPUnit\Framework\TestCase;

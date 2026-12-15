@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- Document folder tree: the client portal, staff document list and
+  approval picker now browse the published folder per level (folders
+  first, natural sort) instead of a flat list; breadcrumb drill-down in
+  the portal
+- Configurable published/inbox folder names (App-Admin settings,
+  resolved by node identity with legacy fallback), optional folder
+  skeleton template with preview/apply, on-bind creation and daily
+  year-rollover job — all off by default
+- Per-org client-writable folders for NC-bound clients (read-only base
+  plus flagged writable exceptions backed by real NC subshares), incl.
+  writable paths carried by the skeleton template
+- Recurring tasks (series with monthly/weekly rules and a spawn job),
+  task checklists and task templates (incl. built-in presets with
+  per-org disable)
+- Bounded task rule engine (trigger → actions, depth-1, per-org/day
+  caps, dry-run test) and a done-options dialog (notify client /
+  follow-up task)
+- Task ↔ document links, chat replies with quote preview, a safe
+  markdown-lite chat rendering subset, chat attachments and
+  Share-in-chat for documents, system messages for lifecycle events
+- Operational export bundle per org (ZIP of CSVs + signed-off
+  manifest), portal landing on chat, portal task dialog, and optional
+  typed-name confirmation bound into approval records
+
+### Fixed
+
+- Transfer pack PHPDoc shape for table specs (`row_validator`,
+  `max_rows_per_group`) so static analysis is clean
+- Repair-step integration test no longer errors when an app registers
+  no `Ensure*` steps (explicit skip instead)
+
 ## 0.2.3 — 2026-12-10
 
 Test-system upload build (local upload to testnext only, no App Store

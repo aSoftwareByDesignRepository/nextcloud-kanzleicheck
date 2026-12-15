@@ -10,7 +10,7 @@ script($appId, 'portal-login');
 ?>
 <div class="kzc-stripe" aria-hidden="true"></div>
 <div id="kzc-portal" class="kzc-portal kzc-portal--gate">
-	<main class="kzc-card kzc-gate" aria-labelledby="kzc-login-title">
+	<main class="kzc-card" aria-labelledby="kzc-login-title">
 		<header class="kzc-gate__intro">
 			<div class="kzc-gate__brand">
 				<span class="kzc-well" aria-hidden="true"><?php print_unescaped(IconCatalog::render('shield', 'kzc-icon')); ?></span>

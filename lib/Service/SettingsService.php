@@ -41,6 +41,17 @@ class SettingsService
 		'allow_http_login' => '0',
 		'inbound_secret' => '',
 		'inbound_cursor' => '',
+		// folder-tree spec FM-01/06/08/10 — docs_published_folder deliberately
+		// absent: '' is a valid stored value (org folder itself), so absence
+		// must stay distinguishable via getNullable()
+		'docs_inbox_folder' => 'Eingang',
+		'docs_folder_template' => '[]',
+		'docs_writable_paths' => '[]',
+		'portal_landing' => 'chat',
+		'docs_skeleton_on_bind' => '0',
+		'docs_skeleton_rollover' => '0',
+		'docs_skeleton_scope' => 'bound',
+		'docs_skeleton_last_run' => '0',
 	];
 
 	public function __construct(
@@ -54,6 +65,19 @@ class SettingsService
 		$default = self::DEFAULTS[$key] ?? '';
 		$v = $this->config->getAppValue(Application::APP_ID, $key, $default);
 		return is_string($v) ? $v : $default;
+	}
+
+	/**
+	 * Absent-vs-empty read: returns null only when the key was never stored.
+	 * Needed where '' is a deliberate value distinct from the absent default
+	 * (docs_published_folder='' = the org folder itself, FM-01).
+	 */
+	public function getNullable(string $key): ?string
+	{
+		if (!in_array($key, $this->config->getAppKeys(Application::APP_ID), true)) {
+			return null;
+		}
+		return $this->get($key);
 	}
 
 	public function getInt(string $key, int $fallback = 0): int

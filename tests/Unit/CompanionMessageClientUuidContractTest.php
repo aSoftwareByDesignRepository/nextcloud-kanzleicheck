@@ -19,10 +19,20 @@ class CompanionMessageClientUuidContractTest extends TestCase
 		$src = file_get_contents(dirname(__DIR__, 2) . '/lib/Controller/CompanionController.php');
 		$this->assertIsString($src);
 		$this->assertStringContainsString('public function messages(int $orgId)', $src);
+		// TW-H1/H2 fix: the companion face serializes through the shared
+		// ChatService DTO — the contract now pins BOTH halves (face routes
+		// through messageDto; the DTO carries the stored clientUuid).
+		$this->assertStringContainsString(
+			'messageDto($m)',
+			$src,
+			'GET /companion/v1/orgs/{orgId}/messages must serialize via the shared ChatService DTO'
+		);
+		$dto = file_get_contents(dirname(__DIR__, 2) . '/lib/Service/ChatService.php');
+		$this->assertIsString($dto);
 		$this->assertStringContainsString(
 			"'clientUuid' => \$m->getClientUuid()",
-			$src,
-			'GET /companion/v1/orgs/{orgId}/messages must return the stored clientUuid for outbox reconciliation'
+			$dto,
+			'the shared DTO must return the stored clientUuid for outbox reconciliation'
 		);
 	}
 }

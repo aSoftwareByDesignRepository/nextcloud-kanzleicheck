@@ -210,7 +210,7 @@ class IntakeMailService
 		foreach ($this->extractParts($conn, $uid, $maxBytes) as [$name, $tmp]) {
 			$org = $this->orgOf($orgId);
 			$folder = $org !== null ? $this->docs->orgFolder($orgId, $org->getName(), $org->getFolderId(), $org->getFolderPath()) : null;
-			$eingang = $folder !== null ? $this->docs->ensureSubFolder($folder, DocumentService::DIR_INBOX) : null;
+			$eingang = $folder !== null ? $this->docs->inboxFolder($folder, true) : null;
 			try {
 				if ($eingang === null) {
 					throw new \RuntimeException('no eingang');

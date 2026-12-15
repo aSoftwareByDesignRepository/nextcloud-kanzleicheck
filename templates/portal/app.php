@@ -49,7 +49,7 @@ $chatSvg = '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 
 					}
 					?>
 					<li class="kzc-nav__item">
-						<button type="button" class="kzc-nav__link kzc-tab" data-view="<?php p($sid); ?>">
+						<button type="button" class="kzc-nav__link" data-view="<?php p($sid); ?>">
 							<span class="kzc-nav__icon" aria-hidden="true"><?php
 								if ($icon === 'chat') {
 									print_unescaped('<svg class="kzc-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . $chatSvg . '</svg>'); // l10n-ok: inline SVG markup is icon chrome, not user-facing prose.

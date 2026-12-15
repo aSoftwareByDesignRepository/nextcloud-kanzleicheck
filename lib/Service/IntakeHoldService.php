@@ -156,7 +156,7 @@ class IntakeHoldService
 			$canFile = $org !== null && $this->docs->rootHealthy();
 			if ($canFile && $dir !== null) {
 				$orgFolder = $this->docs->orgFolder($orgId, $org->getName(), $org->getFolderId(), $org->getFolderPath());
-				$eingang = $orgFolder !== null ? $this->docs->ensureSubFolder($orgFolder, DocumentService::DIR_INBOX) : null;
+				$eingang = $orgFolder !== null ? $this->docs->inboxFolder($orgFolder, true) : null;
 				foreach ($dir->getDirectoryListing() as $node) {
 					if (!$node instanceof ISimpleFile) {
 						continue;
