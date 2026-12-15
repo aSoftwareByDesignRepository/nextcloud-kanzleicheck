@@ -6,7 +6,7 @@ style($appId, 'app');
 style($appId, 'portal');
 script($appId, 'portal-ulink');
 $svg = static function (string $paths): string {
-	return '<svg class="kzc-icon" aria-hidden="true" focusable="false" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . $paths . '</svg>';
+	return '<svg class="kzc-icon" aria-hidden="true" focusable="false" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . $paths . '</svg>'; // guestcss:ok icon self-sizes via width/height + currentColor inside .kzc-drop
 };
 ?>
 <div class="kzc-stripe" aria-hidden="true"></div>
