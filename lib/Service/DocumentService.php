@@ -771,7 +771,7 @@ class DocumentService
 		}
 		// FM-10: writable paths materialize only inside a real apply.
 		if ($apply) {
-			$counts += $this->materializeWritablePaths($orgId, $published);
+			$counts = array_replace($counts, $this->materializeWritablePaths($orgId, $published));
 		}
 		return [
 			'created' => (int)($counts['created'] ?? 0), 'skipped' => (int)($counts['skipped'] ?? 0),

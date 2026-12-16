@@ -63,6 +63,17 @@ function staffAuthHeader() {
 	return 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
 }
 
+
+/* Combobox org pick inside an ask() dialog (initPicker single mode). */
+async function pickOrgInDialog(page, dlg, inputId, name) {
+	const inp = dlg.locator(`#${inputId}`);
+	await inp.click();
+	await inp.fill(name); // typeahead narrows the roster to the seeded org
+	const list = dlg.locator(`#${inputId}-results`);
+	await list.waitFor({ state: 'visible' });
+	await list.locator('li[role="option"]', { hasText: name }).first().click();
+}
+
 test.describe('questionnaires — staff send, preview, client todo', () => {
 	test.beforeAll(() => {
 		db(`DELETE FROM oc_kzc_member WHERE org_id IN (SELECT id FROM oc_kzc_org WHERE ref='${REF}');
@@ -139,7 +150,7 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(dlg.locator('#fd-tplId')).toBeVisible();
 		await expect(dlg.locator('#fd-orgId')).toBeVisible();
 		await dlg.locator('#fd-tplId').selectOption(String(tplId));
-		await dlg.locator('#fd-orgId').selectOption(String(orgId));
+		await pickOrgInDialog(page, dlg, 'fd-orgId', ORG_NAME);
 		const postResp = page.waitForResponse((r) => r.url().includes('/api/portal/forms') && r.request().method() === 'POST');
 		await dlg.locator('button[value="ok"]').click();
 		const resp = await postResp;
@@ -163,7 +174,7 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await page.locator('#kzc-page-actions .kzc-btn--primary').click();
 		const dlg2 = page.locator('dialog.kzc-dialog');
 		await dlg2.locator('#fd-tplId').selectOption(String(tplId));
-		await dlg2.locator('#fd-orgId').selectOption(String(orgId));
+		await pickOrgInDialog(page, dlg2, 'fd-orgId', ORG_NAME);
 		const postResp2 = page.waitForResponse((r) => r.url().includes('/api/portal/forms') && r.request().method() === 'POST');
 		await dlg2.locator('button[value="ok"]').click();
 		const resp2 = await postResp2;
@@ -257,7 +268,7 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(dlg).toBeVisible();
 		await expect(dlg.locator('#fd-orgId')).toBeVisible();
 		await expect(dlg.locator('#fd-tplId')).toHaveCount(0);
-		await dlg.locator('#fd-orgId').selectOption(String(orgId));
+		await pickOrgInDialog(page, dlg, 'fd-orgId', ORG_NAME);
 		const postResp = page.waitForResponse((r) => r.url().includes('/api/portal/forms') && r.request().method() === 'POST');
 		await dlg.locator('button[value="ok"]').click();
 		const sresp = await postResp;

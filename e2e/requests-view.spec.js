@@ -74,13 +74,16 @@ test.describe('requests grouped table', () => {
 		await page.selectOption('#kzc-f-state', 'open');
 		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
 		expect(seen.some(u => /[?&]state=open/.test(u))).toBe(true);
-		// client filter → ?orgId=<a real org id>
-		const firstOrg = await page.evaluate(() => { const s = document.querySelector('#kzc-f-client'); return s && s.options.length > 1 ? s.options[1].value : null; });
-		if (firstOrg) {
-			await page.selectOption('#kzc-f-client', firstOrg);
-			await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
-			expect(seen.some(u => new RegExp('[?&]orgId=' + firstOrg + '([&#]|$)').test(u))).toBe(true);
-		}
+		// client combobox → ?orgId=<picked org id>
+		const cinp = page.locator('#kzc-f-client');
+		await cinp.click(); // focus browses the roster
+		const cres = page.locator('#kzc-f-client-results');
+		await cres.waitFor({ state: 'visible' });
+		const firstOpt = cres.locator('li[role="option"][data-id]').first();
+		const firstOrg = await firstOpt.getAttribute('data-id');
+		await firstOpt.click();
+		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
+		expect(seen.some(u => new RegExp('[?&]orgId=' + firstOrg + '([&#]|$)').test(u))).toBe(true);
 		// mine checkbox → ?mine=1
 		await page.check('#kzc-mine');
 		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
@@ -169,7 +172,9 @@ test.describe('requests grouped table', () => {
 		expect(await page.evaluate(() => getComputedStyle(document.querySelector('.kzc-itemlist__row .kzc-itemlist__remove')).visibility)).toBe('hidden');
 		// typing in the trailing row spawns the next empty row
 		await dlg.locator('#fd-title').fill('Playwright Probe ' + Date.now());
-		await dlg.locator('#fd-orgId').selectOption({ index: 1 });
+		await dlg.locator('#fd-orgId').click();
+		await dlg.locator('#fd-orgId-results').waitFor({ state: 'visible' });
+		await dlg.locator('#fd-orgId-results li[role="option"][data-id]').first().click();
 		await list.locator('.kzc-itemlist__row').nth(0).locator('input').fill('Doc A');
 		await expect(list.locator('.kzc-itemlist__row')).toHaveCount(2);
 		await list.locator('.kzc-itemlist__row').nth(1).locator('input').fill('Doc B');

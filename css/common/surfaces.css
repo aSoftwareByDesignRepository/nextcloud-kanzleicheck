@@ -719,6 +719,11 @@
 	outline: none;
 }
 
+:is(#app-content.kzc-app, .kzc-dialog) .kzc-picker__result[aria-selected="true"] {
+	background: var(--kzc-tint-info);
+	font-weight: 600;
+}
+
 :is(#app-content.kzc-app, .kzc-dialog) .kzc-picker__empty {
 	padding: var(--kzc-space-2) var(--kzc-space-3);
 	min-height: var(--kzc-touch);
@@ -815,9 +820,14 @@ dialog.kzc-dialog {
 	border: 1px solid var(--kzc-border-strong);
 	border-radius: var(--kzc-radius-lg);
 	padding: var(--kzc-space-5);
+	box-sizing: border-box;
 	width: min(34rem, calc(100vw - 2 * var(--kzc-space-4)));
 	max-height: 85dvh;
-	overflow-y: auto;
+	/* The dialog is a flex column (dialogs.css): head/body/actions. The
+	   body scrolls, the footer stays pinned — overflow-y:auto here used to
+	   scroll the whole form, burying the footer below the fold on tall
+	   dialogs (dialog_footer_below_fold). */
+	overflow: hidden;
 	background: var(--kzc-bg-card);
 	color: var(--kzc-text);
 }
@@ -829,7 +839,10 @@ dialog.kzc-dialog::backdrop {
 dialog.kzc-dialog form {
 	display: flex;
 	flex-direction: column;
-	gap: var(--kzc-space-3);
+	/* No gap here: .kzc-dialog__form owns the column and .kzc-dialog__body
+	   owns the vertical rhythm (DESIGN-SYSTEM §4, one spacing owner). The
+	   (0,1,2) gap used to outrank __form's gap:0 and double every inset. */
+	gap: 0;
 }
 
 .kzc-dialog__title {
@@ -888,6 +901,10 @@ dialog.kzc-dialog form {
 	flex-direction: column;
 	gap: 0;
 	min-width: 0;
+	/* Flex child of the dialog column: shrinkable so __body (not the whole
+	   form) becomes the scroller and the footer never leaves the viewport. */
+	flex: 1 1 auto;
+	min-height: 0;
 }
 
 .kzc-dialog__head {
@@ -897,21 +914,24 @@ dialog.kzc-dialog form {
 	gap: var(--kzc-space-3);
 	padding-block-end: var(--kzc-space-3);
 	border-bottom: 1px solid var(--kzc-border);
+	flex: 0 0 auto;
 }
 
 .kzc-dialog__close {
-	/* 44px touch target, icon-only */
-	min-width: var(--kzc-touch, 44px);
-	min-height: var(--kzc-touch, 44px);
+	/* 48px touch target, icon-only: a VISIBLE soft disc with a real
+	   border — a transparent 15px glyph reads as decoration, not a
+	   button (20261215 dialog-chrome fix). */
+	min-width: var(--kzc-touch-lg, 48px);
+	min-height: var(--kzc-touch-lg, 48px);
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	font-size: var(--kzc-fs-xl);
 	line-height: 1;
-	background: transparent;
-	border: 1px solid transparent;
-	border-radius: var(--kzc-radius-sm);
-	color: var(--kzc-muted);
+	background: var(--kzc-bg-soft);
+	border: 1px solid var(--kzc-form-border);
+	border-radius: var(--kzc-radius-pill);
+	color: var(--kzc-text);
 	cursor: pointer;
 }
 
@@ -937,11 +957,18 @@ dialog.kzc-dialog button.kzc-dialog__close,
 	width: auto !important;
 	margin: 0 !important;
 	padding: 0 !important;
-	background: transparent !important;
-	border: 1px solid transparent !important;
-	border-radius: var(--kzc-radius-sm);
-	min-width: var(--kzc-touch);
-	min-height: var(--kzc-touch);
+	border: 1px solid var(--kzc-form-border) !important;
+	border-radius: var(--kzc-radius-pill);
+	background: var(--kzc-bg-soft);
+	color: var(--kzc-text);
+	font-size: var(--kzc-fs-xl);
+	min-width: var(--kzc-touch-lg, 48px);
+	min-height: var(--kzc-touch-lg, 48px);
+}
+
+dialog.kzc-dialog button.kzc-dialog__close:hover,
+.kzc-dialog button.kzc-dialog__close:hover {
+	background: color-mix(in srgb, var(--color-primary-element) 14%, var(--color-main-background));
 }
 
 .kzc-dialog__body {
@@ -951,6 +978,7 @@ dialog.kzc-dialog button.kzc-dialog__close,
 	gap: var(--kzc-space-4);
 	overflow-y: auto;
 	min-height: 0;
+	flex: 1 1 auto;
 }
 
 .kzc-dialog__text {
@@ -965,6 +993,7 @@ dialog.kzc-dialog button.kzc-dialog__close,
 	gap: var(--kzc-space-3);
 	padding-block-start: var(--kzc-space-4);
 	border-top: 1px solid var(--kzc-border);
+	flex: 0 0 auto;
 }
 
 dialog.kzc-dialog--wide {

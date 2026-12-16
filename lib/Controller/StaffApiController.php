@@ -454,7 +454,13 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		}
 		$dir = strtolower($this->strParam('dir', 'asc')) === 'desc' ? 'desc' : 'asc';
 		// legacy flat params keep working (board pre-TW-01 callers)
-		$filters = ['orgId' => $this->strictId($filter['orgId'] ?? $this->request->getParam('orgId')), 'status' => $filter['status'] ?? null, 'priority' => $filter['priority'] ?? ($this->request->getParam('priority') ?: null), 'due' => $filter['due'] ?? ($this->request->getParam('due') ?: null), 'series' => $filter['series'] ?? null, 'assignee' => $filter['assignee'] ?? ($this->request->getParam('mine') === '1' ? $this->staffUid : ($this->request->getParam('assignee') ?: null))];
+		$assignee = $filter['assignee'] ?? ($this->request->getParam('mine') === '1' ? $this->staffUid : ($this->request->getParam('assignee') ?: null));
+		if ($assignee === 'mine') {
+			// 'mine' is the UI alias for the calling staff member — the mapper
+			// compares literally, so the alias must resolve to a uid here.
+			$assignee = $this->staffUid;
+		}
+		$filters = ['orgId' => $this->strictId($filter['orgId'] ?? $this->request->getParam('orgId')), 'status' => $filter['status'] ?? null, 'priority' => $filter['priority'] ?? ($this->request->getParam('priority') ?: null), 'due' => $filter['due'] ?? ($this->request->getParam('due') ?: null), 'series' => $filter['series'] ?? null, 'assignee' => $assignee];
 		$tasks = $this->taskMapper->boardQuery(array_filter($filters, static fn($v) => $v !== null && $v !== ''), 500, $sort !== '' ? $sort : null, $dir);
 		$p = $this->presets->get($this->settings->get('preset'), $this->presetLang());
 		$cols = [];
@@ -730,6 +736,10 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 				'docsInboxFolder' => $this->settings->getNullable('docs_inbox_folder') ?? \OCA\KanzleiCheck\Service\DocumentService::DIR_INBOX,
 				'docsFolderTemplate' => $this->settings->getList('docs_folder_template'),
 				'docsWritablePaths' => $this->settings->getList('docs_writable_paths'),
+				// Preset starter layout for the "Insert suggested layout"
+				// button — read-only hint; stored only via a real save.
+				'docsFolderTemplateSuggestion' => $this->presets->folderTemplate($this->settings->get('preset')),
+				'docsWritablePathsSuggestion' => $this->presets->writableTemplate($this->settings->get('preset')),
 				'orgKinds' => \OCA\KanzleiCheck\Service\OrgService::KINDS,
 				'docsFolderTemplateByKind' => array_combine(\OCA\KanzleiCheck\Service\OrgService::KINDS, array_map(
 					fn($k) => $this->settings->getList('docs_folder_template_' . $k), \OCA\KanzleiCheck\Service\OrgService::KINDS)),

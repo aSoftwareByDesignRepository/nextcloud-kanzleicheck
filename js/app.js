@@ -253,12 +253,50 @@
 
 	/**
 	 * Accessible searchable picker: input combobox → async result listbox →
-	 * removable chips. cfg = { input, results, chips, search(term, signal),
-	 * onChange(ids), max?, renderItem? }.
+	 * removable chips. cfg = { input, results, chips?, hidden?,
+	 * search(term, signal)? OR items?, selected?, onChange(ids)?, onPick? ,
+	 * single?, minLen?, emptyText?, errorText?, max?, renderItem? }.
+	 *
+	 * single:true = §3.6.7 single-select combobox (client/entity pickers and
+	 * filter fields): the search input itself shows the committed label, the
+	 * committed id lives in cfg.hidden (an input[type=hidden] carrying the
+	 * serialized name), no chips. cfg.items supplies a local roster —
+	 * substring-filtered client-side, no network, minLen 0 so focus/ArrowDown
+	 * opens the full list; cfg.search keeps remote-search semantics
+	 * (minLen 2). Blur commits: empty text → cleared (onPick(null)),
+	 * unmatched text → reverts to the committed label. Escape restores the
+	 * committed label; Enter on the input picks the first listed option.
 	 */
 	function initPicker(cfg) {
 		var state = { items: [], aborter: null, selected: cfg.selected || [] };
 		var input = cfg.input, results = cfg.results;
+		var single = !!cfg.single;
+		var minLen = cfg.minLen != null ? cfg.minLen : (single ? 0 : 2);
+		var search = cfg.items
+			? function (term) {
+				var q = (term || '').toLowerCase();
+				return Promise.resolve(cfg.items.filter(function (x) {
+					return !q || String(x.label).toLowerCase().indexOf(q) !== -1;
+				}));
+			}
+			: cfg.search;
+		var suppressUntil = 0;
+
+		/* Commit/clear the single-select value — the one writer for
+		   hidden + label + callbacks so every path (pick, clear(), blur)
+		   emits the same change. A real 'change' event is dispatched so
+		   bound filter forms (CheckViewComponents.bindListFilter) live-apply
+		   on commit; 'input' is deliberately NOT fired — it would reopen the
+		   listbox through the picker's own input listener. */
+		function commit(item) {
+			state.selected = item ? [item] : [];
+			if (cfg.hidden) cfg.hidden.value = item ? String(item.id) : '';
+			input.value = item ? item.label : '';
+			renderChips(); emit();
+			if (cfg.onPick) cfg.onPick(item || null);
+			input.dispatchEvent(new Event('change', { bubbles: true }));
+			suppressUntil = Date.now() + 400;
+		}
 
 		function renderChips() {
 			if (!cfg.chips) return;
@@ -305,8 +343,29 @@
 		   When the space below is too small the list flips above the input
 		   instead of overflowing the viewport bottom. */
 		var anchored = false;
+		var dlgEl = null;
 		function inDialog() {
 			return !!(input.closest && input.closest('dialog'));
+		}
+		/* Esc while the listbox is open inside a dialog also fires the
+		   dialog's native 'cancel' — a UA-level close that keydown
+		   stopPropagation cannot block (cancel doesn't bubble). Veto it
+		   while the list is open so the first Escape only dismisses the
+		   dropdown; a second Escape closes the dialog as usual. The
+		   ancestor is resolved lazily like inDialog(): pickers are routinely
+		   built before their host joins a <dialog>. */
+		function armCancelVeto() {
+			var dlg = input.closest && input.closest('dialog');
+			if (!dlg || dlgEl === dlg) return;
+			if (dlgEl) dlgEl.removeEventListener('cancel', onDlgCancel);
+			dlgEl = dlg;
+			dlgEl.addEventListener('cancel', onDlgCancel);
+		}
+		function onDlgCancel(ev) {
+			if (results.hidden) return;
+			ev.preventDefault();
+			hideResults();
+			if (single) { var s = state.selected[0]; input.value = s ? s.label : ''; }
 		}
 		function anchorResults() {
 			if (!inDialog() || !results.parentElement) return;
@@ -343,10 +402,17 @@
 		function showResults() {
 			results.hidden = false;
 			input.setAttribute('aria-expanded', 'true');
+			armCancelVeto();
 			anchorResults();
 		}
 
 		function choose(item) {
+			if (single) {
+				commit(item); // commit sets suppressUntil → refocus won't reopen
+				hideResults();
+				input.focus();
+				return;
+			}
 			if (!state.selected.some(function (x) { return x.id === item.id; })) {
 				state.selected.push(item);
 				renderChips(); emit();
@@ -357,18 +423,21 @@
 		}
 
 		var doSearch = debounce(function () {
+			if (single && Date.now() < suppressUntil) return;
 			var term = input.value.trim();
-			if (term.length < 2) { hideResults(); return; }
+			if (term.length < minLen) { hideResults(); return; }
 			if (state.aborter) state.aborter.abort();
 			state.aborter = new AbortController();
-			cfg.search(term, state.aborter.signal).then(function (items) {
+			search(term, state.aborter.signal).then(function (items) {
 				state.items = items;
 				results.innerHTML = '';
+				var pickedId = single && state.selected[0] ? String(state.selected[0].id) : null;
 				items.slice(0, 8).forEach(function (item, i) {
 					var li = el('li', {
 						class: 'kzc-picker__result', role: 'option',
 						id: input.id + '-opt-' + i,
-						'aria-selected': 'false', tabindex: '-1',
+						'aria-selected': (pickedId !== null && String(item.id) === pickedId) ? 'true' : 'false',
+						tabindex: '-1',
 						'data-id': String(item.id), text: item.label
 					});
 					li.addEventListener('mousedown', function (ev) {
@@ -385,6 +454,12 @@
 						'aria-disabled': 'true', tabindex: '-1',
 						text: (typeof cfg.emptyText === 'function' ? cfg.emptyText() : cfg.emptyText) || t('No matches')
 					}));
+				} else if (items.length > 8) {
+					results.appendChild(el('li', {
+						class: 'kzc-picker__empty', role: 'option',
+						'aria-disabled': 'true', tabindex: '-1',
+						text: t('More matches — keep typing.')
+					}));
 				}
 				showResults();
 			}).catch(function (e) {
@@ -400,13 +475,57 @@
 		}, 250);
 
 		input.addEventListener('input', doSearch);
+		if (single) {
+			input.addEventListener('focus', function () {
+				if (Date.now() < suppressUntil) return;
+				doSearch();
+			});
+			/* External resets (form reset / filter-chip removal) clear the
+			   hidden carrier — keep the picker's committed state in step. */
+			input.addEventListener('kzc-combo-clear', function () { commit(null); });
+			if (input.form) {
+				input.form.addEventListener('reset', function () {
+					setTimeout(function () { commit(null); }, 0);
+				});
+			}
+			/* Leaving the field commits whatever the text means: empty →
+			   cleared filter/no client; unmatched partial text → revert to
+			   the committed label (never a half-typed ghost value). Focus
+			   moving INTO the listbox (arrows) is not leaving the picker. */
+			input.addEventListener('blur', function () {
+				setTimeout(function () {
+					if (results.contains(document.activeElement)) return;
+					hideResults();
+					var sel = state.selected[0] || null;
+					if (!input.value.trim()) { if (sel) commit(null); return; }
+					input.value = sel ? sel.label : '';
+				}, 120);
+			});
+		}
 		input.addEventListener('keydown', function (ev) {
 			if (ev.key === 'ArrowDown' && results.children.length) {
 				ev.preventDefault();
 				results.children[0].focus();
+			} else if (single && ev.key === 'ArrowDown') {
+				ev.preventDefault();
+				doSearch(); // closed list → open on ArrowDown (WAI-ARIA combobox)
 			} else if (ev.key === 'Escape') {
+				if (single) { var s = state.selected[0]; input.value = s ? s.label : ''; }
+				/* Escape dismisses the listbox FIRST — inside a dialog it must
+				   neither bubble to the dialog's own keydown-close handler nor
+				   trigger the native 'cancel' default action (preventDefault on
+				   the keydown suppresses cancel in Chromium; onDlgCancel covers
+				   engines that still fire it). */
+				if (!results.hidden) { ev.preventDefault(); ev.stopPropagation(); }
 				hideResults();
-			} else if (ev.key === 'Backspace' && input.value === '' && state.selected.length) {
+			} else if (single && ev.key === 'Enter') {
+				var first = results.querySelector('[data-id]');
+				if (first) {
+					ev.preventDefault();
+					var hit = state.items.filter(function (x) { return String(x.id) === first.getAttribute('data-id'); })[0];
+					if (hit) choose(hit);
+				}
+			} else if (!single && ev.key === 'Backspace' && input.value === '' && state.selected.length) {
 				state.selected.pop();
 				renderChips(); emit();
 			}
@@ -422,20 +541,28 @@
 				var id = cur.getAttribute('data-id');
 				var hit = state.items.filter(function (x) { return String(x.id) === id; })[0];
 				if (hit) choose(hit);
-			} else if (ev.key === 'Escape') { hideResults(); input.focus(); }
+			} else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); hideResults(); input.focus(); }
 		});
 		document.addEventListener('click', function (ev) {
 			if (ev.target !== input && !results.contains(ev.target)) hideResults();
 		});
 		renderChips();
+		if (single && state.selected[0]) input.value = state.selected[0].label;
 		return {
 			getSelected: function () { return state.selected.slice(); },
-			setSelected: function (items) { state.selected = items || []; renderChips(); emit(); },
-			clear: function () { state.selected = []; renderChips(); emit(); }
+			setSelected: function (items) {
+				if (single) { commit(items && items[0] ? items[0] : null); return; }
+				state.selected = items || []; renderChips(); emit();
+			},
+			clear: function () {
+				if (single) { commit(null); return; }
+				state.selected = []; renderChips(); emit();
+			}
 		};
 	}
 
 	function busyGuard(btn) {
+		if (!btn) return { tryStart: function () { return true; }, end: function () {} };
 		var inFlight = false;
 		return {
 			tryStart: function () {
@@ -512,12 +639,18 @@
 	}
 
 	/**
-	 * openDialog({ title, body, submitLabel, cancelLabel, danger, wide, noDirtyGuard, onSubmit })
+	 * openDialog({ title, body, submitLabel, cancelLabel, danger, wide, noDirtyGuard, hideSubmit, onSubmit })
 	 * body: Node | HTML string. onSubmit(formData, close) may return a Promise —
 	 * rejection keeps the dialog open and reports via handleError.
 	 * noDirtyGuard: true suppresses the unsaved-changes prompt on
 	 * Escape/Cancel/close (e.g. re-auth prompts with nothing to lose).
-	 * Returns { dialog, close }.
+	 * hideSubmit: true renders no submit button (read-only/detail dialogs
+	 * whose actions fire immediately); the footer is Cancel only and
+	 * implicit form submission (Enter in a field) is ignored.
+	 * Returns { dialog, body, close, markClean } — markClean() resets the
+	 * dirty flag after app code replaces the dialog contents in place
+	 * (refresh refill), so the guard never asks about edits that no
+	 * longer exist. Typing again re-arms it via the form input listener.
 	 */
 	function openDialog(cfg) {
 		cfg = cfg || {};
@@ -538,19 +671,20 @@
 		else if (cfg.body) body.appendChild(cfg.body);
 		var foot = el('div', { class: 'kzc-dialog__actions' });
 		var cancel = el('button', { type: 'button', class: 'kzc-btn kzc-btn--secondary', text: cfg.cancelLabel || t('Cancel') });
-		var submit = el('button', {
+		var submit = cfg.hideSubmit ? null : el('button', {
 			type: 'submit',
 			class: 'kzc-btn ' + (cfg.danger ? 'kzc-btn--danger' : 'kzc-btn--primary'),
 			text: cfg.submitLabel || t('Save')
 		});
-		foot.appendChild(cancel); foot.appendChild(submit);
+		foot.appendChild(cancel);
+		if (submit) foot.appendChild(submit);
 		form.appendChild(head); form.appendChild(body); form.appendChild(foot);
 		dlg.appendChild(form);
 		document.body.appendChild(dlg);
 
-		var api = { dialog: dlg, body: body, close: function (v) { closeDialog(dlg, v); } };
+		var api = { dialog: dlg, body: body, close: function (v) { closeDialog(dlg, v); }, markClean: function () { dirty = false; } };
 		var guard = busyGuard(submit);
-		var submitLabel = submit.textContent;
+		var submitLabel = submit ? submit.textContent : '';
 
 		// Dirty-close guard: Escape / cancel with unsaved edits asks first.
 		// noDirtyGuard opts out entirely (re-auth prompts: nothing to lose).
@@ -600,6 +734,7 @@
 
 		form.addEventListener('submit', function (ev) {
 			ev.preventDefault();
+			if (!submit) return; // hideSubmit: implicit Enter submission is a no-op
 			// novalidate + method="dialog" suppress native checks — run them
 			// manually and reveal invalid controls hidden in closed disclosures.
 			var invalid = form.querySelector(':invalid');
@@ -631,7 +766,7 @@
 
 		openDialogs.push(dlg);
 		dlg.showModal();
-		var first = body.querySelector('input,select,textarea,button') || submit;
+		var first = body.querySelector('input,select,textarea,button') || submit || cancel;
 		first.focus();
 		if (cfg.onOpen) cfg.onOpen(api);
 		return api;
@@ -761,6 +896,12 @@
 			if (c && c.tagName === 'SELECT') {
 				var opt = c.querySelector('option[value="' + CSS.escape(value) + '"]');
 				if (opt) value = opt.textContent.trim();
+			} else if (c && c.type === 'hidden') {
+				/* Combobox-backed filter field (initPicker single): the named
+				   control is the hidden id carrier — the human label is what
+				   the sibling search input displays. */
+				var combo = group && group.querySelector('input[role="combobox"]');
+				if (combo && combo.value) value = combo.value;
 			}
 			return label + ': ' + value;
 		}
@@ -785,6 +926,11 @@
 				chip.addEventListener('click', function () {
 					var c = form.elements.namedItem(kv[0]);
 					if (c && 'value' in c) c.value = '';
+					// combo-backed field: clear the visible label input too
+					// and tell the picker its committed value is gone.
+					var g = c && c.closest('.' + 'kzc' + '-filter-field');
+					var combo = g && g.querySelector('input[role="combobox"]');
+					if (combo) { combo.value = ''; combo.dispatchEvent(new Event('kzc-combo-clear')); }
 					apply();
 				});
 				summary.appendChild(chip);

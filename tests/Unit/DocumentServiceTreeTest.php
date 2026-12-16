@@ -267,7 +267,31 @@ class DocumentServiceTreeTest extends TestCase
 		$this->assertCount(54, $tpl);
 		$this->assertContains('01_Wichtige Dokumente/01_Gesellschaftsdokumente', $tpl);
 		$this->assertContains('02_Buchhaltung {year}/05_Löhne/12_Dezember', $tpl);
-		$this->assertSame([], (new \OCA\KanzleiCheck\Service\PresetCatalog())->folderTemplate('agency'));
+		$this->assertSame([], (new \OCA\KanzleiCheck\Service\PresetCatalog())->folderTemplate('unknown'));
+	}
+
+	/** Every preset ships a starter layout the "Insert suggested layout"
+	 *  button can offer: valid lines, within the entry cap, and every
+	 *  suggested writable path resolves inside the same expanded template. */
+	public function testPresetSuggestionValidForEveryPreset(): void
+	{
+		$cat = new \OCA\KanzleiCheck\Service\PresetCatalog();
+		foreach (\OCA\KanzleiCheck\Service\PresetCatalog::IDS as $id) {
+			$tpl = $cat->folderTemplate($id);
+			$this->assertNotEmpty($tpl, $id . ' ships a starter layout');
+			$this->assertLessThanOrEqual(\OCA\KanzleiCheck\Service\DocsFolderRules::TEMPLATE_MAX_ENTRIES, count($tpl), $id);
+			$expanded = array_map(
+				fn (string $l) => \OCA\KanzleiCheck\Service\DocsFolderRules::expandTokens($l, 2026), $tpl);
+			foreach ($tpl as $line) {
+				$this->assertNull(\OCA\KanzleiCheck\Service\DocsFolderRules::templateLineError($line), $id . ': ' . $line);
+			}
+			foreach ($cat->writableTemplate($id) as $w) {
+				$this->assertContains(
+					\OCA\KanzleiCheck\Service\DocsFolderRules::expandTokens($w, 2026), $expanded,
+					$id . ': writable suggestion outside the template — ' . $w);
+			}
+		}
+		$this->assertSame([], $cat->writableTemplate('unknown'));
 	}
 
 	public function testSkeletonPreviewCountsExpandedTemplate(): void
@@ -310,6 +334,52 @@ class DocumentServiceTreeTest extends TestCase
 		$p = $svc->skeletonEnsure(7, 'preview');
 		$this->assertSame(0, $p['wouldCreate']);
 		$this->assertSame(3, $p['alreadyPresent']);
+	}
+
+	public function testYearTokensExpandAcrossCalendarBoundary(): void
+	{
+		$this->settings->method('getList')->willReturnCallback(fn (string $k) =>
+			$k === 'docs_folder_template' ? ['{year-1}', '{year}', '{year+1}', '{year}/January'] : []);
+		$this->assertSame([['2025'], ['2026'], ['2027'], ['2026', 'January']], $this->svc->expandedTemplatePaths(2026));
+		$this->assertSame([['2026'], ['2027'], ['2028'], ['2027', 'January']], $this->svc->expandedTemplatePaths(2027));
+	}
+
+	public function testNewYearStructurePreservesPreviousYearAndCustomFolders(): void
+	{
+		$this->settings->method('getNullable')->willReturn(null);
+		$year = 2026;
+		$this->settings->method('getList')->willReturnCallback(function (string $k) use (&$year) {
+			return $k === 'docs_folder_template' ? [(string)$year, $year . '/January'] : [];
+		});
+		$store = new \ArrayObject();
+		$orgFolder = $this->applyDir(5, '/r/acme-7', $store);
+		$svc = $this->svcWithOrg(5, $orgFolder);
+		$this->assertSame(2, $svc->skeletonEnsure(7, 'apply')['created']);
+		$docs = $orgFolder->get('Dokumente');
+		$docs->newFolder('Client-specific');
+		$year = 2027;
+		$this->assertSame(2, $svc->skeletonEnsure(7, 'apply')['created']);
+		$this->assertTrue($docs->get('2026')->nodeExists('January'));
+		$this->assertTrue($docs->get('2027')->nodeExists('January'));
+		$this->assertTrue($docs->nodeExists('Client-specific'));
+		$this->assertSame(0, $svc->skeletonEnsure(7, 'apply')['created']);
+	}
+
+	public function testSkeletonReportsMissingWritablePath(): void
+	{
+		$this->settings->method('getNullable')->willReturn(null);
+		$this->settings->method('getList')->willReturnCallback(fn (string $k) => match ($k) {
+			'docs_folder_template' => ['A'],
+			'docs_writable_paths' => ['Missing'],
+			default => [],
+		});
+		$store = new \ArrayObject();
+		$orgFolder = $this->applyDir(5, '/r/acme-7', $store);
+		$svc = $this->svcWithOrg(5, $orgFolder);
+		$result = $svc->skeletonEnsure(7, 'apply');
+		$this->assertSame(1, $result['created']);
+		$this->assertSame(1, $result['flagSkipped']);
+		$this->assertSame(0, $result['flagged']);
 	}
 
 	public function testSkeletonFileConflictFailsPathNotSiblings(): void

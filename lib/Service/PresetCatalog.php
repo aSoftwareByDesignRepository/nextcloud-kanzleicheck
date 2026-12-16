@@ -143,13 +143,25 @@ class PresetCatalog
 	 * Folder skeleton per preset (folder-tree spec FM-06): one published-
 	 * root-relative path per line, {year}/{year-1}/{year+1} tokens allowed.
 	 * Industry content lives ONLY here as data (NN-FT07) — the engine never
-	 * contains it. Non-tax presets ship no skeleton ([] → feature inert).
+	 * contains it. Every preset ships a suggestion so a fresh install can
+	 * see the feature in one click; the admin edits or clears it freely.
 	 * @return list<string>
 	 */
 	public function folderTemplate(string $preset): array
 	{
-		if ($preset !== 'tax_office') {
-			return [];
+		switch ($preset) {
+			case 'generic':
+				return ['01_Eingänge', '02_Dokumente {year}', '03_Verträge', '04_Ablage'];
+			case 'agency':
+				return ['01_Briefings', '02_Entwürfe', '03_Freigaben', '04_Referenzen'];
+			case 'property':
+				return ['01_Eingänge', '02_Abrechnungen {year}', '03_Verträge', '04_Protokolle'];
+			case 'it_service':
+				return ['01_Eingänge', '02_Onboarding', '03_Dokumentation', '04_Abnahmen {year}'];
+			case 'tax_office':
+				break;
+			default:
+				return [];
 		}
 		$months = ['01_Januar', '02_Februar', '03_März', '04_April', '05_Mai', '06_Juni',
 			'07_Juli', '08_August', '09_September', '10_Oktober', '11_November', '12_Dezember'];
@@ -184,5 +196,22 @@ class PresetCatalog
 			'01_Wichtige Dokumente/02_Behörden u Steuern/04_Umsatzsteuer',
 			'01_Wichtige Dokumente/03_Verträge',
 		], $yearBranch('{year}'), $yearBranch('{year-1}'));
+	}
+
+	/**
+	 * FM-10 companion to folderTemplate(): the paths a preset suggests as
+	 * client-writable (read & write mounts). Every entry must resolve inside
+	 * that preset's folderTemplate() — a writable path without a folder is
+	 * skipped by the engine anyway (flagSkipped).
+	 * @return list<string>
+	 */
+	public function writableTemplate(string $preset): array
+	{
+		return match ($preset) {
+			'tax_office' => ['00_Inbox'],
+			'agency' => ['01_Briefings'],
+			'generic', 'property', 'it_service' => ['01_Eingänge'],
+			default => [],
+		};
 	}
 }

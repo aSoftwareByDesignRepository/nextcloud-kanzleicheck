@@ -37,6 +37,12 @@ assert(atlas.includes('#kzc-settings-appearance'), 'the rendered-surface contrac
 assert(!atlas.includes('.kzc-settings-block'), 'that contract does not wait for a block general no longer renders');
 assert(!fn.includes("card(t('Access (door)')"), 'the door form is not a card');
 assert(fn.includes("sectionCard(t('Documents')"), 'documents is a section on general');
+assert(fn.includes('docsFolderTemplateSuggestion') && fn.includes('docsWritablePathsSuggestion'), 'the preset starter layout reaches the tree editor');
+assert(fn.includes('id="s-fsuggest"') && fn.includes("t('Insert suggested layout')"), 'the suggested-layout button renders');
+assert(fn.includes('linesToTree(cur.t.concat(suggT),cur.w.concat(suggW))'), 'inserting the suggestion merges without dropping existing folders');
+assert(fn.includes('kzc-ftree__twist') && fn.includes('kzc-ftree__label') && fn.includes('aria-expanded'), 'the tree renders explorer rows with disclosure triangles');
+assert(fn.includes('kzc-form-actions') && fn.includes('id="s-fadd"'), 'Add/Insert buttons sit in the canonical actions row');
+assert(!fn.includes('kzc-btn--sm" id="s-fadd"'), 'bare kzc-btn variant-less buttons are gone from the tree toolbar');
 assert(fn.includes("sectionCard(t('Diagnostics')"), 'diagnostics is a section on general');
 assert(!fn.includes("sec==='documents'") && !fn.includes("sec==='diagnostics'"), 'retired sections are not their own pages');
 assert(fn.includes('diag.data.cron&&diag.data.outbox&&diag.data.docsRoot&&diag.data.license'), 'a partial health payload does not throw');

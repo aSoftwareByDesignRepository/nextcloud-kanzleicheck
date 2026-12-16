@@ -888,6 +888,8 @@ dialog .kzc-row,
 	border-radius: 0;
 	color: var(--kzc-text, var(--color-main-text)) !important;
 	padding: var(--kzc-space-3, 12px) var(--kzc-space-4, 16px);
+	min-height: var(--kzc-touch);
+	flex-shrink: 0;
 	width: 100%;
 }
 .kzc-app .kzc-row:hover,
@@ -921,6 +923,10 @@ dialog .kzc-row:active,
 .kzc-row--off .kzc-row__title{font-weight:400;} /* clients with app disabled read quiet — badge still carries the state, so weight is not the only signal */
 .kzc-row--unread .kzc-row__title{font-weight:700;}
 .kzc-row--unread .kzc-row__sub{font-weight:600;color:var(--color-main-text);}
+/* Archived chats read quiet in the All view — the Archived badge carries
+   the state, muted text only supports it (never color-alone). */
+.kzc-row--archived .kzc-row__title,
+.kzc-row--archived .kzc-row__sub{color:var(--color-text-maxcontrast);font-weight:400;}
 
 /* Requests grouped table — one tbody band per request, item rows beneath.
    The head row is a tinted separator carrying request-level facts; item rows
@@ -1230,7 +1236,7 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 .kzc-msg{background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));border-radius:var(--kzc-radius-md,12px);border-start-start-radius:4px;padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);max-width:75%;align-self:flex-start;}
 .kzc-msg--mine{background:color-mix(in srgb,var(--color-primary-element,var(--color-primary)) 15%,var(--color-main-background));color:var(--color-main-text);align-self:flex-end;border-start-start-radius:var(--kzc-radius-md,12px);border-start-end-radius:4px;}
 .kzc-msg__meta{display:flex;align-items:center;gap:var(--kzc-space-1,4px);font-size:var(--kzc-fs-xs,.75rem);color:var(--color-text-maxcontrast);margin-top:var(--kzc-space-1,4px);min-height:44px;}
-.kzc-msg--mine .kzc-msg__meta{justify-content:flex-end;}
+.kzc-msg--mine .kzc-msg__meta{justify-content:flex-end;color:var(--color-main-text);}
 /* always-visible reply — the action is primary, never hover-gated */
 .kzc-msg__reply{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-inline-start:var(--kzc-space-1,4px);padding:0;border:0;border-radius:var(--kzc-radius-sm,8px);background:transparent;color:var(--color-text-maxcontrast);cursor:pointer;vertical-align:middle;}
 .kzc-msg__reply:hover,.kzc-msg__reply:focus-visible{background:color-mix(in srgb,var(--color-main-text) 10%,transparent);color:var(--color-main-text);}
@@ -1241,7 +1247,7 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 .kzc-docsec__h{margin:var(--kzc-space-6,24px) 0 var(--kzc-space-1,4px);font-size:var(--kzc-fs-md,1rem);font-weight:600;}
 .kzc-docsec__hint{margin:0 0 var(--kzc-space-3,12px);max-width:70ch;}
 #app-content.kzc-app .kzc-ftree__empty{border:1px dashed var(--color-border);border-radius:var(--kzc-radius-md,8px);padding:var(--kzc-space-4,16px);}
-#app-content.kzc-app .kzc-settings-form #s-fadd{align-self:flex-start;margin:0;}
+#app-content.kzc-app .kzc-settings-form .kzc-form-actions{margin-block-start:var(--kzc-space-2,8px);}
 /* Composer sits right-aligned like own bubbles; the field keeps the same
    75% cap a message bubble has. flex-basis drives the width — the pack's
    width:100% on .kzc-textarea would otherwise out-spec a width here. */
@@ -1258,6 +1264,12 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 .kzc-fmt__btn .kzc-icon{width:16px;height:16px;}
 /* Pending-context chips (reply-to / attachment): one labeled pill + ×. */
 .kzc-replyto,.kzc-atchip{display:flex;align-items:center;gap:var(--kzc-space-2,8px);margin:0;padding:var(--kzc-space-1,4px) var(--kzc-space-3,12px);border-radius:var(--kzc-radius-sm,8px);background:color-mix(in srgb,var(--color-primary) 10%,var(--color-main-background));border-inline-start:3px solid var(--color-primary);font-size:var(--kzc-fs-sm,.875rem);}
+/* Empty thread placeholder + archived notice sit inside the message area /
+   composer slot — centered, quiet, never interactive. */
+.kzc-conv-empty{padding:var(--kzc-space-5,32px) var(--kzc-space-4,16px);text-align:center;}
+.kzc-conv-archived{margin-top:var(--kzc-space-2,8px);}
+/* Inbox empty state offers the next step instead of dead-ending. */
+.kzc-empty-state__cta{margin-top:var(--kzc-space-4,16px);}
 .kzc-atchip__ic{display:inline-flex;flex-shrink:0;}
 .kzc-atchip__ic .kzc-icon{width:14px;height:14px;}
 .kzc-replyto__text,.kzc-atchip__name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -1362,18 +1374,38 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 #app-content.kzc-app .kzc-finherit{display:flex;align-items:center;gap:var(--kzc-space-3,12px);flex-wrap:wrap;padding:var(--kzc-space-2,8px) 0;}
 #app-content.kzc-app .kzc-finherit > .kzc-muted{margin:0;}
 #app-content.kzc-app .kzc-ftree,#app-content.kzc-app .kzc-ftree__kids{margin:0;padding:0;}
-#app-content.kzc-app .kzc-ftree__kids{padding-inline-start:var(--kzc-space-5,24px);border-inline-start:1px solid color-mix(in srgb,var(--color-main-text) 12%,transparent);margin-inline-start:var(--kzc-space-2,8px);}
-#app-content.kzc-app .kzc-ftree__row{margin:var(--kzc-space-1,4px) 0;}
-#app-content.kzc-app .kzc-ftree__line{display:flex;align-items:center;gap:var(--kzc-space-2,8px);flex-wrap:wrap;}
-#app-content.kzc-app .kzc-ftree__name{flex:1 1 200px;min-width:0;margin-bottom:0;min-height:var(--kzc-touch,44px);}
+#app-content.kzc-app .kzc-ftree__kids{padding-inline-start:var(--kzc-space-4,20px);border-inline-start:1px solid color-mix(in srgb,var(--color-main-text) 12%,transparent);margin-inline-start:var(--kzc-space-3,12px);}
+#app-content.kzc-app .kzc-ftree__row{margin:1px 0;}
+#app-content.kzc-app .kzc-ftree__line{display:flex;align-items:center;gap:var(--kzc-space-2,8px);min-height:var(--kzc-touch,44px);border-radius:var(--kzc-radius-sm,8px);padding-inline-end:var(--kzc-space-1,4px);}
+#app-content.kzc-app .kzc-ftree__line:hover{background:color-mix(in srgb,var(--color-main-text) 5%,transparent);}
+/* disclosure triangle — invisible spacer (visibility keeps the column
+   aligned and drops it from the tab order) when a folder has no children */
+#app-content.kzc-app .kzc-ftree__twist{flex:0 0 auto;width:var(--kzc-touch,44px);min-height:var(--kzc-touch,44px);display:inline-flex;align-items:center;justify-content:center;border:0;padding:0;background:transparent;color:var(--color-text-maxcontrast);cursor:pointer;}
+#app-content.kzc-app .kzc-ftree__twist.is-empty{visibility:hidden;}
+#app-content.kzc-app .kzc-ftree__twist:hover{color:var(--color-main-text);}
+#app-content.kzc-app .kzc-ftree__twist:focus-visible{outline:var(--kzc-focus);outline-offset:var(--kzc-focus-offset);}
+#app-content.kzc-app .kzc-ftree__ico{flex:0 0 auto;display:inline-flex;color:var(--color-text-maxcontrast);}
+#app-content.kzc-app .kzc-ftree__acts{flex:0 0 auto;display:flex;align-items:center;gap:var(--kzc-space-1,4px);margin-inline-start:auto;}
+#app-content.kzc-app .kzc-ftree__label{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:var(--kzc-radius-sm,8px);background:transparent;color:var(--color-main-text);font:inherit;text-align:start;cursor:pointer;min-height:36px;padding:0 var(--kzc-space-2,8px);}
+#app-content.kzc-app .kzc-ftree__label:hover{background:color-mix(in srgb,var(--color-main-text) 8%,transparent);}
+#app-content.kzc-app .kzc-ftree__label:focus-visible{outline:var(--kzc-focus);outline-offset:var(--kzc-focus-offset);}
+#app-content.kzc-app .kzc-ftree__name{flex:0 1 320px;min-width:0;margin-bottom:0;min-height:var(--kzc-touch,44px);}
 #app-content.kzc-app .kzc-ftree__name[aria-invalid="true"]{border-color:var(--color-element-error,var(--color-error));}
-#app-content.kzc-app .kzc-ftree__pv{flex:0 0 auto;font-size:var(--kzc-fs-sm,.875rem);}
-#app-content.kzc-app .kzc-ftree__wr{flex:0 0 auto;min-height:36px;padding:0 var(--kzc-space-3,12px);border:1px solid var(--kzc-form-border,color-mix(in srgb,var(--color-main-text) 24%,transparent));border-radius:999px;background:transparent;color:var(--color-text-maxcontrast);cursor:pointer;font:inherit;font-size:var(--kzc-fs-sm,.875rem);}
+#app-content.kzc-app .kzc-ftree__pv{flex:0 0 auto;font-size:var(--kzc-fs-sm,.875rem);white-space:nowrap;}
+#app-content.kzc-app .kzc-ftree__wr{flex:0 0 auto;min-height:36px;padding:0 var(--kzc-space-3,12px);border:1px solid var(--kzc-form-border,color-mix(in srgb,var(--color-main-text) 24%,transparent));border-radius:999px;background:transparent;color:var(--color-text-maxcontrast);cursor:pointer;font:inherit;font-size:var(--kzc-fs-sm,.875rem);white-space:nowrap;}
 #app-content.kzc-app .kzc-ftree__wr.is-on{background:color-mix(in srgb,var(--color-primary-element,var(--color-primary)) 12%,var(--color-main-background));color:var(--color-primary-element,var(--color-primary));border-color:color-mix(in srgb,var(--color-primary-element,var(--color-primary)) 40%,transparent);font-weight:600;}
 #app-content.kzc-app .kzc-ftree__wr:focus-visible{outline:var(--kzc-focus);outline-offset:var(--kzc-focus-offset);}
-#app-content.kzc-app .kzc-ftree__sub,#app-content.kzc-app .kzc-ftree__del{flex:0 0 auto;min-width:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;padding:0 var(--kzc-space-2,8px);border:1px solid transparent;border-radius:var(--kzc-radius-sm,8px);background:transparent;color:var(--color-text-maxcontrast);cursor:pointer;font:inherit;font-size:var(--kzc-fs-md,1rem);font-weight:700;}
-#app-content.kzc-app .kzc-ftree__sub:hover,#app-content.kzc-app .kzc-ftree__del:hover{background:color-mix(in srgb,var(--color-main-text) 10%,transparent);color:var(--color-main-text);}
-#app-content.kzc-app .kzc-ftree__sub:focus-visible,#app-content.kzc-app .kzc-ftree__del:focus-visible{outline:var(--kzc-focus);outline-offset:var(--kzc-focus-offset);}
+#app-content.kzc-app .kzc-ftree__ren,#app-content.kzc-app .kzc-ftree__sub,#app-content.kzc-app .kzc-ftree__del{flex:0 0 auto;min-width:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;padding:0 var(--kzc-space-2,8px);border:1px solid transparent;border-radius:var(--kzc-radius-sm,8px);background:transparent;color:var(--color-text-maxcontrast);cursor:pointer;font:inherit;}
+#app-content.kzc-app .kzc-ftree__ren:hover,#app-content.kzc-app .kzc-ftree__sub:hover,#app-content.kzc-app .kzc-ftree__del:hover{background:color-mix(in srgb,var(--color-main-text) 10%,transparent);color:var(--color-main-text);}
+#app-content.kzc-app .kzc-ftree__ren:focus-visible,#app-content.kzc-app .kzc-ftree__sub:focus-visible,#app-content.kzc-app .kzc-ftree__del:focus-visible{outline:var(--kzc-focus);outline-offset:var(--kzc-focus-offset);}
+/* narrow screens: the name keeps the first row, the action cluster drops
+   right-aligned onto a second row — nothing truncates or scrolls sideways */
+#app-content.kzc-app .kzc-ftree__line{flex-wrap:wrap;}
+#app-content.kzc-app .kzc-ftree__acts{flex:1 0 100%;justify-content:flex-end;padding-block-end:var(--kzc-space-1,4px);}
+@media(min-width:768px){
+#app-content.kzc-app .kzc-ftree__line{flex-wrap:nowrap;}
+#app-content.kzc-app .kzc-ftree__acts{flex:0 0 auto;padding-block-end:0;}
+}
 #app-content.kzc-app .kzc-card__title:focus-visible{outline:var(--kzc-focus);outline-offset:var(--kzc-focus-offset);}
 #app-content.kzc-app .kzc-settings-health{margin-top:var(--kzc-space-5,24px);}
 @media (max-width:768.98px){

@@ -148,6 +148,42 @@ const searchDir=async(path,term,signal)=>{
   return ((r&&r.data&&(r.data.users||r.data.groups))||[]).map(u=>({id:u.uid||u.gid,label:(u.displayName&&u.displayName!==u.uid)?u.displayName+' ('+(u.uid||u.gid)+')':(u.uid||u.gid)}));
 };
 const dirPicker=(root,initial,path,onChange)=>KZC.initPicker({input:root.querySelector('input'),results:root.querySelector('.kzc-picker__results'),chips:root.querySelector('.kzc-picker__chips'),selected:(initial||[]).map(v=>({id:v,label:v})),search:(term,signal)=>searchDir(path,term,signal),onChange});
+/* §3.6.7 single-select combobox over the client roster — the client pick
+   everywhere (filter fields, scope pickers, dialog fields): visible search
+   input, committed id in a hidden input (name= is serialized by forms and
+   by ask()), local roster items, browse-on-focus. Empty = no client. */
+function comboFieldEl(id,name,ph){
+  return h('<div class="kzc-picker"><input id="'+esc(id)+'" class="kzc-input" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-autocomplete="list" aria-controls="'+esc(id)+'-results" placeholder="'+esc(ph||'')+'"><input type="hidden" id="'+esc(id)+'-v"'+(name?' name="'+esc(name)+'"':'')+'><ul id="'+esc(id)+'-results" class="kzc-picker__results" role="listbox" hidden></ul></div>').firstElementChild;
+}
+/* Server-backed variant for pickers fed from the page-capped /orgs roster —
+   typed terms must reach orgs beyond the 200-row cap (a capped endpoint
+   consumed as a complete roster is a dead end). ORG_LABELS remembers picked
+   id→name so re-renders keep the committed label; orgKnown validates a
+   persisted id without trusting the capped list. */
+const ORG_LABELS={};
+const searchOrgs=async(term,signal)=>{
+  const r=await fetch(base+'/api/portal/orgs?q='+encodeURIComponent(term),{headers:{Accept:'application/json'},signal}).then(x=>x.json()).catch(e=>{if(e&&e.name==='AbortError')throw e;return{};});
+  return ((r&&r.data&&r.data.orgs)||[]).map(o=>({id:o.id,label:o.name}));
+};
+const orgKnown=async(id,orgs)=>{
+  if(!id)return false;
+  if((orgs||[]).some(o=>String(o.id)===String(id)))return true;
+  if(ORG_LABELS[id])return true;
+  const d=await get('/api/portal/orgs/'+id).catch(()=>null);
+  const n=d&&d.success&&d.data&&d.data.org&&d.data.org.name;
+  if(n){ORG_LABELS[id]=n;return true;}
+  return false;
+};
+const orgCombo=(pickerEl,orgs,initialId,onPick,server)=>{
+  const items=(orgs||[]).map(o=>({id:o.id,label:o.name}));
+  if(initialId&&ORG_LABELS[initialId]&&!items.some(x=>String(x.id)===String(initialId)))items.push({id:initialId,label:ORG_LABELS[initialId]});
+  const sel=items.filter(x=>String(x.id)===String(initialId))[0]||null;
+  const hid=pickerEl.querySelector('input[type=hidden]');
+  if(initialId)hid.value=String(initialId);
+  const cfg={single:true,input:pickerEl.querySelector('input[role=combobox]'),results:pickerEl.querySelector('.kzc-picker__results'),hidden:hid,selected:sel?[sel]:[],emptyText:t('No clients match.'),onPick:item=>{if(item)ORG_LABELS[item.id]=item.label;if(onPick)onPick(item);}};
+  if(server){cfg.search=searchOrgs;cfg.minLen=0;}else{cfg.items=items;}
+  return KZC.initPicker(cfg);
+};
 let ME_ADMIN=false;
 /* per-loader generation counters — a superseded list fetch must never paint
    over a newer result (stale_response_render_clobber). Module scope so view
@@ -182,6 +218,7 @@ function ask(title,label,okLabel,fields){return new Promise(res=>{
     let frag='<div class="kzc-field"><label class="kzc-label" for="fd-'+esc(f.name)+'">'+esc(f.label)+'</label>';
     const dis=f.disabled?' disabled':'';
     frag+=f.type==='select'?'<select id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'"'+dis+'>'+(f.options||[]).map(o=>'<option value="'+esc(o[0])+'"'+(f.value===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>'
+      :f.type==='combo'?'<span data-combo-host="'+esc(f.name)+'"></span><p class="kzc-field-error" role="alert" hidden></p>'
       :f.type==='textarea'?'<textarea id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" rows="3"'+dis+'>'+(f.value?esc(f.value):'')+'</textarea>'
       :f.type==='itemlist'?'<div class="kzc-itemlist" data-name="'+esc(f.name)+'" data-max="'+(f.max||50)+'"></div>'
       :'<input id="fd-'+esc(f.name)+'" class="kzc-input" name="'+esc(f.name)+'" type="'+esc((f.type||'text'))+'" value="'+esc(f.value==null?'':f.value)+'" '+(f.required?'required':'')+(f.min!=null?' min="'+esc(f.min)+'"':'')+(f.max!=null?' max="'+esc(f.max)+'"':'')+dis+'>';
@@ -189,7 +226,29 @@ function ask(title,label,okLabel,fields){return new Promise(res=>{
     inner+=frag+'</div>';
   });
   const dlg=dlgShell(title,inner,okLabel);
-  (fields||[]).forEach(f=>{if(f.type==='itemlist'){const el=dlg.querySelector('.kzc-itemlist[data-name="'+f.name+'"]');if(el)mountItemList(el,f.values);}});
+  (fields||[]).forEach(f=>{
+    if(f.type==='itemlist'){const el=dlg.querySelector('.kzc-itemlist[data-name="'+f.name+'"]');if(el)mountItemList(el,f.values);}
+    if(f.type==='combo'){
+      const host=dlg.querySelector('[data-combo-host="'+f.name+'"]');
+      host.appendChild(comboFieldEl('fd-'+f.name,f.name,f.placeholder||t('Type to search…')));
+      orgCombo(host.querySelector('.kzc-picker'),(f.options||[]).map(o=>({id:o[0],name:o[1]})),f.value);
+    }
+  });
+  /* Required combos veto dialog close: the committed id lives in a hidden
+     input that native required-validation can't see — check it on submit
+     and pin the error on the visible search input instead. */
+  dlg.querySelector('form').addEventListener('submit',e=>{
+    let bad=null;
+    (fields||[]).forEach(f=>{
+      if(f.type!=='combo'||!f.required)return;
+      const hid=dlg.querySelector('#fd-'+f.name+'-v'),inp=dlg.querySelector('#fd-'+f.name);
+      const p=inp&&inp.closest('.kzc-field')?inp.closest('.kzc-field').querySelector('.kzc-field-error'):null;
+      if(hid&&hid.value){inp.removeAttribute('aria-invalid');if(p)p.hidden=true;return;}
+      bad=bad||inp;if(inp)inp.setAttribute('aria-invalid','true');
+      if(p){p.textContent=t('Pick a client.');p.hidden=false;}
+    });
+    if(bad){e.preventDefault();bad.focus();}
+  });
   dlg.addEventListener('close',()=>{
     if(dlg.returnValue!=='ok'){res(null);dlg.remove();return;}
     const out={};dlg.querySelectorAll('[name]').forEach(i=>{const v=i.type==='checkbox'?i.checked:i.value;out[i.name]=Object.hasOwn(out,i.name)?out[i.name]+'\n'+v:v;});res(out);dlg.remove();
@@ -553,29 +612,100 @@ async function vOverview(){
 }
 
 /* ── Messages (inbox + thread) ── */
-let INBOX_Q='';
-async function vInboxQ(mine,q){INBOX_Q=q;await vInbox(mine);}
-async function vInbox(mine){
+let INBOX_Q='',INBOX_SHOW='open',INBOX_MINE=false;
+/* "New message" — pick a client, land straight in the chat. The conv is
+   created lazily server-side on first read/write; the picker only needs the
+   org directory (page-capped — the search field narrows it). */
+function pickChatOrg(){
+  const picker=KZC.openDialog({title:t('New message'),
+    body:'<div class="kzc-field"><label class="kzc-label" for="kzc-pickq">'+esc(t('Client'))+'</label><input id="kzc-pickq" class="kzc-input" type="search" autocomplete="off" placeholder="'+esc(t('Search name or reference…'))+'"></div>'
+    +'<div class="kzc-docpick__list kzc-list"></div><p class="kzc-docpick__err kzc-field-error" role="alert" hidden></p>',cancelLabel:t('Close'),hideSubmit:true,noDirtyGuard:true});
+  const dlg=picker.dialog; // click-to-pick
+  const list=dlg.querySelector('.kzc-docpick__list'),errEl=dlg.querySelector('.kzc-docpick__err'),q=dlg.querySelector('#kzc-pickq');
+  let seq=0,timer=null;
+  const load=async()=>{
+    if(!dlg.open)return;
+    clearTimeout(timer);timer=null;
+    const my=++seq;errEl.hidden=true;
+    list.setAttribute('aria-busy','true');
+    list.innerHTML='<p class="kzc-muted kzc-docpick__loading">'+esc(t('Loading…'))+'</p>';
+    const r=await get('/api/portal/orgs'+(q.value.trim()?'?q='+encodeURIComponent(q.value.trim()):''));
+    if(my!==seq||!dlg.open)return;
+    list.innerHTML='';
+    list.setAttribute('aria-busy','false');
+    if(!r.success){errEl.hidden=false;errEl.textContent=r.message||t('Could not load clients — try again.');list.appendChild(btn(t('Please try again.'),load));return;}
+    const orgs=((r.data&&r.data.orgs)||[]).filter(o=>o.state==='active');
+    if(!orgs.length){list.appendChild(h('<p class="kzc-muted kzc-docpick__loading">'+esc(t('No clients match.'))+'</p>').firstElementChild);return;}
+    orgs.forEach(o=>list.appendChild(rowEl({icon:'users',title:o.name,sub:[o.ref,o.appOn?null:t('Portal off')].filter(Boolean).join(' · '),ariaLabel:o.name,onClick:()=>{picker.close();openConv(o.id,o.name);}})));
+    if((r.data.total||0)>orgs.length)list.appendChild(h('<p class="kzc-muted" role="note">'+esc(t('More clients exist — refine the search to find them.'))+'</p>').firstElementChild);
+  };
+  q.addEventListener('input',()=>{clearTimeout(timer);seq++;list.setAttribute('aria-busy','true');list.innerHTML='<p class="kzc-muted kzc-docpick__loading">'+esc(t('Loading…'))+'</p>';timer=setTimeout(load,250);});
+  q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(timer){load();return;}const first=list.querySelector('.kzc-row');if(first)first.click();}});
+  dlg.addEventListener('close',()=>{clearTimeout(timer);seq++;dlg.remove();});
+  load();q.focus();
+}
+async function vInbox(){
   VIEW_SEQ++;
   const body=chrome('inbox',t('Messages'),t('Client chats — replies go out as portal messages.'));
-  const flt=h('<div class="kzc-quick-filters"><span class="kzc-quick-filters__label">'+esc(t('Filter'))+'</span><label class="kzc-checkbox-row"><input type="checkbox" id="kzc-mine"> '+esc(t('Only my clients'))+'</label><input type="search" id="kzc-inbox-q" class="kzc-input" placeholder="'+esc(t('Search name or client number…'))+'" aria-label="'+esc(t('Search name or client number'))+'"></div>').firstElementChild;
-  flt.querySelector('#kzc-mine').checked=!!mine;
-  flt.querySelector('#kzc-mine').onchange=e=>vInbox(e.target.checked);
-  let qTimer=null;
-  flt.querySelector('#kzc-inbox-q').addEventListener('input',e=>{clearTimeout(qTimer);const v=e.target.value.trim();qTimer=setTimeout(()=>vInboxQ(mine,v),300);});
+  pa([{label:t('New message'),icon:'plus',primary:true,onClick:pickChatOrg}]);
+  /* §3.6c recipe B — two labelled pill bars (what to show, whose chats).
+     pillGroup fires onSelect once on install, which runs the first load. */
+  const flt=h('<div class="kzc-quick-filters">'
+    +'<span id="kzc-inbox-show-l" class="kzc-quick-filters__label">'+esc(t('Show'))+'</span>'
+    +'<div class="kzc-filter-bar" role="radiogroup" aria-labelledby="kzc-inbox-show-l">'
+    +'<button type="button" class="kzc-filter" data-value="open"'+(INBOX_SHOW==='open'?' aria-pressed="true"':'')+'>'+esc(t('Open'))+'</button>'
+    +'<button type="button" class="kzc-filter" data-value="archived"'+(INBOX_SHOW==='archived'?' aria-pressed="true"':'')+'>'+esc(t('Archived'))+'</button>'
+    +'<button type="button" class="kzc-filter" data-value="all"'+(INBOX_SHOW==='all'?' aria-pressed="true"':'')+'>'+esc(t('All'))+'</button></div>'
+    +'<span id="kzc-inbox-mine-l" class="kzc-quick-filters__label">'+esc(t('Clients'))+'</span>'
+    +'<div class="kzc-filter-bar" role="radiogroup" aria-labelledby="kzc-inbox-mine-l">'
+    +'<button type="button" class="kzc-filter" data-value=""'+(!INBOX_MINE?' aria-pressed="true"':'')+'>'+esc(t('All clients'))+'</button>'
+    +'<button type="button" class="kzc-filter" data-value="mine"'+(INBOX_MINE?' aria-pressed="true"':'')+'>'+esc(t('Mine'))+'</button></div>'
+    +'</div>').firstElementChild;
   body.appendChild(flt);
+  const sgrid=h('<div class="kzc-filter-grid kzc-filter-grid--search"><div class="kzc-field"><label class="kzc-label" for="kzc-inbox-q">'+esc(t('Search'))+'</label><input type="search" id="kzc-inbox-q" class="kzc-input" autocomplete="off" placeholder="'+esc(t('Search name or client number…'))+'"></div></div>').firstElementChild;
+  sgrid.querySelector('#kzc-inbox-q').value=INBOX_Q;
+  body.appendChild(sgrid);
   const list=h('<div class="kzc-list"></div>').firstElementChild;
   body.appendChild(list);
-  const r=await get('/api/portal/inbox?'+(mine?'mine=1&':'')+(INBOX_Q.length>=2?'q='+encodeURIComponent(INBOX_Q):''));
-  const qInp=flt.querySelector('#kzc-inbox-q');if(qInp&&qInp.value!==INBOX_Q)qInp.value=INBOX_Q;
-  if(!r.success){list.appendChild(emptyErr(t('Could not load conversations.'),r.message||t('Please try again.')));return;}
-  const convs=r.data.conversations||[];
-  if(!convs.length){list.appendChild(empty('inbox',t('No conversations.'),t('Client messages land here once a portal user writes to you.')));return;}
-  convs.forEach(cv=>{
-    const row=rowEl({icon:'inbox',title:cv.orgName,sub:(cv.lastAuthorName?cv.lastAuthorName+': ':'')+(cv.lastPreview||'')+(cv.state==='archived'?' '+t('(archived)'):''),ariaLabel:cv.orgName+(cv.unread?', '+t('Unread messages')+': '+cv.unread:''),meta:cv.unread?[h(badge('info',String(cv.unread)))]:[],onClick:()=>openConv(cv.orgId,cv.orgName)});
-    row.classList.add(cv.unread?'kzc-row--unread':'kzc-row--read');
-    list.appendChild(row);
-  });
+  let loadSeq=0,qTimer=null;
+  const load=async()=>{
+    const seq=++loadSeq,vseq=VIEW_SEQ;
+    list.setAttribute('aria-busy','true');
+    list.innerHTML='<p class="kzc-muted kzc-docpick__loading">'+esc(t('Loading…'))+'</p>';
+    const r=await get('/api/portal/inbox?'+(INBOX_MINE?'mine=1&':'')+(INBOX_Q.length>=2?'q='+encodeURIComponent(INBOX_Q):''));
+    if(seq!==loadSeq||vseq!==VIEW_SEQ)return; // superseded — never paint stale
+    list.innerHTML='';
+    list.setAttribute('aria-busy','false');
+    if(!r.success){const error=emptyErr(t('Could not load conversations.'),r.message||t('Please try again.')).firstElementChild;error.setAttribute('role','alert');error.appendChild(btn(t('Please try again.'),load));list.appendChild(error);return;}
+    let convs=r.data.conversations||[];
+    if(INBOX_SHOW!=='all')convs=convs.filter(cv=>(cv.state==='archived')===(INBOX_SHOW==='archived'));
+    if(!convs.length){
+      const searching=INBOX_Q.length>=2;
+      const es=empty('inbox',
+        searching?t('No chats match your search.'):(INBOX_SHOW==='archived'?t('No archived chats.'):t('No open chats.')),
+        searching?t('Try different words, or check the other filters.'):t('Client messages land here once a portal user writes to you — or start one yourself.')).firstElementChild;
+      if(searching||INBOX_MINE||INBOX_SHOW!=='open'){
+        const cta=btn(t('Clear filters'),()=>{INBOX_Q='';INBOX_SHOW='open';INBOX_MINE=false;vInbox();});
+        cta.classList.add('kzc-empty-state__cta');
+        es.appendChild(cta);
+      }
+      list.appendChild(es);
+      return;
+    }
+    convs.forEach(cv=>{
+      const meta=[];
+      if(cv.unread)meta.push(h(badge('info',String(cv.unread))));
+      if(cv.state==='archived')meta.push(h(badge('neutral',t('Archived'))));
+      const row=rowEl({icon:'inbox',title:cv.orgName,sub:(cv.lastAuthorName?cv.lastAuthorName+': ':'')+(cv.lastPreview||''),ariaLabel:cv.orgName+(cv.unread?', '+t('Unread messages')+': '+cv.unread:'')+(cv.state==='archived'?', '+t('archived'):''),meta,onClick:()=>openConv(cv.orgId,cv.orgName)});
+      row.classList.add(cv.unread?'kzc-row--unread':'kzc-row--read');
+      if(cv.state==='archived')row.classList.add('kzc-row--archived');
+      list.appendChild(row);
+    });
+  };
+  sgrid.querySelector('#kzc-inbox-q').addEventListener('input',e=>{clearTimeout(qTimer);loadSeq++;INBOX_Q=e.target.value.trim();list.setAttribute('aria-busy','true');list.innerHTML='<p class="kzc-muted kzc-docpick__loading">'+esc(t('Loading…'))+'</p>';qTimer=setTimeout(load,300);});
+  const bars=flt.querySelectorAll('.kzc-filter-bar');
+  window.CheckViewComponents.pillGroup(bars[0],v=>{INBOX_SHOW=v;load();});
+  window.CheckViewComponents.pillGroup(bars[1],v=>{INBOX_MINE=(v==='mine');load();});
 }
 /* Exactly ONE self-rescheduling chain per conversation generation:
    - CONV_GEN invalidates orphan chains on re-open/view-switch (a stale
@@ -661,7 +791,7 @@ async function pickOrgTask(orgId,ta){
   document.body.appendChild(dlg);dlg.showModal();
 }
 /* ── UX-01..UX-06 staff chat furniture (mirror of the portal row builder) ── */
-const SCONV_STATE={day:'',unreadDone:false,lastRead:0,windowed:false,pinnedCount:0,latestPinned:null};
+const SCONV_STATE={day:'',unreadDone:false,lastRead:0,windowed:false,pinnedCount:0,latestPinned:null,archived:false};
 const SC_PREVIEW_MIMES=['image/png','image/jpeg','image/webp','image/gif'];
 const sDayKey=iso=>{const d=new Date(iso);return isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const sDayLabel=iso=>{const d=new Date(iso);return sDayKey(iso)===sDayKey(new Date().toISOString())?t('Today'):d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});};
@@ -764,12 +894,12 @@ async function openConv(orgId,name){
   VIEW_SEQ++;
   if(CONV_TIMER){clearTimeout(CONV_TIMER);CONV_TIMER=null;}
   CONV_ORG=orgId;CONV_LAST=0;CONV_MARKED=0;
-  SCONV_STATE.day='';SCONV_STATE.unreadDone=false;SCONV_STATE.lastRead=0;SCONV_STATE.windowed=false;SCONV_STATE.pinnedCount=0;SCONV_STATE.latestPinned=null;
+  SCONV_STATE.day='';SCONV_STATE.unreadDone=false;SCONV_STATE.lastRead=0;SCONV_STATE.windowed=false;SCONV_STATE.pinnedCount=0;SCONV_STATE.latestPinned=null;SCONV_STATE.archived=false;
   const gen=++CONV_GEN;
   const body=chrome('inbox',t('Chat')+' — '+name);
   // the client name already lives in the page H1 + breadcrumb — a third
-  // repetition as card title is clutter, header keeps lead + actions only
-  const c=card(null,t('Client conversation — new replies poll every 15 seconds.'));
+  // repetition as card title is clutter, header keeps navigation only
+  const c=card(null,null);
   c.actions.appendChild(backBtn(t('All messages'),'inbox'));
   c.body.appendChild(h('<div id="kzc-pinbanner" class="kzc-pinbanner__host"></div>'));
   /* UX-06 in-chat search (staff face) — same ?q= → hits → ?around flow. */
@@ -856,17 +986,20 @@ async function openConv(orgId,name){
   /* textarea: Enter sends (input parity), Shift+Enter = newline, IME
      composition Enter must not send (isComposing — CJK input). */
   ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit();}});
+  const sendBusy=KZC.busyGuard(form.querySelector('.kzc-btn--primary'));
   form.addEventListener('submit',async e=>{
-    e.preventDefault();const inp=ta,v=inp.value.trim();
+    e.preventDefault();const inp=ta,draft=inp.value,v=draft.trim();
     if(!v&&!pendingFile)return; // a bare attachment is a legal message (TW-08)
+    if(!sendBusy.tryStart())return;
+    const reply=window.__KZC_CONV_REPLY,attachment=pendingFile;
     const payload={body:v,clientUuid:crypto.randomUUID()};
-    if(window.__KZC_CONV_REPLY)payload.replyToId=window.__KZC_CONV_REPLY.id;
-    if(pendingFile){if(pendingFile.uploadId)payload.uploadId=pendingFile.uploadId;else payload.fileRef=pendingFile.fileRef;}
-    window.__KZC_CONV_REPLY=null;replyChip.hidden=true;
+    if(reply)payload.replyToId=reply.id;
+    if(attachment){if(attachment.uploadId)payload.uploadId=attachment.uploadId;else payload.fileRef=attachment.fileRef;}
     const r=await post('/api/portal/orgs/'+orgId+'/messages',payload);
+    sendBusy.end();
     // send triggers the pending poll EARLY on the same chain — clear the
     // armed timer first, never invoke a second self-rescheduling chain.
-    if(r.success){inp.value='';setAttach(null);if(CONV_TIMER){clearTimeout(CONV_TIMER);CONV_TIMER=null;}pullConv(gen);}else err(r.message||t('Error'));
+    if(r.success){if(inp.value===draft)inp.value='';if(pendingFile===attachment)setAttach(null);if(gen!==CONV_GEN)return;if(window.__KZC_CONV_REPLY===reply)setReplyTo(null);if(CONV_TIMER){clearTimeout(CONV_TIMER);CONV_TIMER=null;}pullConv(gen);}else err(r.message||t('Error'));
   });
   pullConv(gen);
 }
@@ -889,11 +1022,23 @@ async function pullConv(gen){
       sPaintMsg(box,o,m);
     });
     if(r.data.messages.length){
+      box.querySelector('.kzc-conv-empty')?.remove();
       const nearEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;
       if(nearEnd||!SCONV_STATE.windowed)box.scrollTop=box.scrollHeight;
       else{const pill=document.getElementById('kzc-latest');if(pill)pill.hidden=false;}
     }
-    if(r.data.state==='archived'){document.getElementById('kzc-cf')?.remove();status(t('Conversation archived (read only).'));}
+    if(r.data.state==='archived'){
+      /* Archived is terminal (sends are 409 server-side): swap the composer
+         for an in-place read-only notice where the input was (role=status
+         announces it), correct the polling lead, don't re-arm the chain. */
+      SCONV_STATE.archived=true;
+      const cf=document.getElementById('kzc-cf');
+      if(cf)cf.replaceWith(h('<div class="kzc-callout kzc-conv-archived" role="status"><strong>'+esc(t('This chat is archived'))+'</strong> — '+esc(t('you can read the history, but replies are turned off.'))+'</div>').firstElementChild);
+      const ep=box.querySelector('.kzc-conv-empty');if(ep)ep.textContent=t('No messages.');
+      const lead=document.querySelector('.kzc-card__lead');if(lead)lead.textContent=t('Archived — read only.');
+    }else if(!box.childElementCount&&!SCONV_STATE.windowed){
+      box.appendChild(h('<p class="kzc-conv-empty kzc-muted">'+esc(t('No messages yet — write the first one below.'))+'</p>').firstElementChild);
+    }
   }
   /* Unread badge: advance the server read marker to the highest PAINTED id
      (CONV_LAST only grows inside the paint loop). CONV_MARKED retries any
@@ -903,13 +1048,14 @@ async function pullConv(gen){
     const mark=CONV_LAST;
     post('/api/portal/orgs/'+o+'/read',{lastReadId:mark}).then(rr=>{if(rr&&rr.success&&o===CONV_ORG&&mark>CONV_MARKED)CONV_MARKED=mark;}).catch(()=>{});
   }
-  CONV_TIMER=setTimeout(()=>{CONV_TIMER=null;pullConv(gen);},15000);
+  if(!SCONV_STATE.archived)CONV_TIMER=setTimeout(()=>{CONV_TIMER=null;pullConv(gen);},15000);
 }
 
 /* ── Task board ── */
 let BOARD_MOVE_IN_FLIGHT=false; // one CAS move at a time — drop/select during a write is ignored
 let BOARD_DRAG=null;            // card element mid-drag (may outlive its column if the board re-renders)
 let BOARD_FILTER={};
+let BOARD_FILTER_FOCUS=null;    // id of the filter control last touched — refocused after each quiet rebuild
 async function vBoard(quiet){
   const seq=++VIEW_SEQ;
   const qs=Object.entries(BOARD_FILTER).map(([k,v])=>'filter['+k+']='+encodeURIComponent(v)).join('&');
@@ -921,7 +1067,7 @@ async function vBoard(quiet){
     // UX-09: org picked first — its enabled templates (org ∪ global,
     // uniform-404 handled server-side) then drive the create endpoint.
     const orgPick=await ask(t('New task'),null,t('Continue'),[
-      {name:'orgId',label:t('Client'),type:'select',options:orgs.map(o=>[o.id,o.name])},
+      {name:'orgId',label:t('Client'),type:'combo',required:true,options:orgs.map(o=>[o.id,o.name])},
     ]);
     if(!orgPick)return;
     const oid=+orgPick.orgId;
@@ -944,43 +1090,70 @@ async function vBoard(quiet){
    {label:t('Task templates'),icon:'check-square',onClick:()=>vTemplates()}]);
   if(!r.success){body.appendChild(emptyErr(t('Could not load the board.'),r.message||t('Please try again.')));commitBody(body,seq);return;}
   const cols=r.data.columns||{};
-  // TW-01 quick-pills — design-system recipe B (.kzc-quick-filters /
-  // .kzc-filter-bar / .kzc-filter), independent toggles via aria-pressed.
-  const pills=h('<div class="kzc-quick-filters" role="group"></div>').firstElementChild;
-  pills.setAttribute('aria-label',t('Filters'));
-  const grp=label=>{const g=h('<div class="kzc-filter-bar" role="group"></div>').firstElementChild;g.setAttribute('aria-label',label);pills.appendChild(g);return g;};
-  const pill=(bar,key,val,label)=>{const on=BOARD_FILTER[key]===val;const b=document.createElement('button');b.type='button';b.className='kzc-filter';b.textContent=label;b.setAttribute('aria-pressed',on?'true':'false');b.addEventListener('click',()=>{if(on)delete BOARD_FILTER[key];else BOARD_FILTER[key]=val;vBoard(true);});bar.appendChild(b);};
-  const gDue=grp(t('Due date'));
-  [['overdue',t('Overdue')],['7d',t('Due in 7 days')],['30d',t('Due in 30 days')],['none',t('No due date')]].forEach(([v,l])=>pill(gDue,'due',v,l));
-  const gPrio=grp(t('Priority'));
-  ['low','normal','high','urgent'].forEach(pr=>pill(gPrio,'priority',pr,t(pr==='low'?'Low':pr==='normal'?'Normal':pr==='high'?'High':'Urgent')));
-  const gWho=grp(t('Task scope'));
-  pill(gWho,'assignee','mine',t('Assigned to me'));
-  pill(gWho,'series','1',t('Recurring'));
-  // UX-10 Mandant filter — one pill per client (orgId is already in the
-  // mapper allowlist; the pill is the missing UI affordance). Cached so
-  // re-pills on filter changes don't refetch the roster.
+  // §3.6b recipe-A filter panel — labeled selects + Apply/Clear + removable
+  // active-filter chips (initFilterPanel). Control names double as the
+  // filter[] contract keys; BOARD_FILTER persists across quiet re-renders.
   if(!window.__KZC_BOARD_ORGS){const or=await get('/api/portal/orgs').catch(()=>null);window.__KZC_BOARD_ORGS=(or&&or.success&&or.data&&or.data.orgs)||[];}
+  if(seq!==VIEW_SEQ)return;
   const orgRows=window.__KZC_BOARD_ORGS;
-  if(orgRows.length){
-    const gOrg=grp(t('Client'));
-    if(orgRows.length>20){
-      // §3.6 combobox variant — >20 orgs would overflow the pill row; the
-      // roster is already local so the picker searches it synchronously.
-      const pick=h(pickerField('kzc-board-orgpick',t('Client'),t('Search clients…'))).firstElementChild;
-      gOrg.appendChild(pick);
-      KZC.initPicker({input:pick.querySelector('input'),results:pick.querySelector('.kzc-picker__results'),chips:pick.querySelector('.kzc-picker__chips'),
-        selected:BOARD_FILTER.orgId?orgRows.filter(o=>String(o.id)===String(BOARD_FILTER.orgId)).map(o=>({id:String(o.id),label:o.name})):[],
-        // the cached roster is page-capped server-side — a typed term must
-        // go to the API or orgs past the cap are unreachable in the filter
-        search:(term,signal)=>api('/api/portal/orgs?q='+encodeURIComponent(term),{signal}).then(r=>r.success&&r.data?(r.data.orgs||[]).map(o=>({id:String(o.id),label:o.name})):[]),
-        onChange:ids=>{BOARD_FILTER.orgId=ids[ids.length-1]||'';vBoard(true);}});
-    }else{
-      orgRows.forEach(o=>pill(gOrg,'orgId',String(o.id),o.name));
-    }
+  const field=(id,label)=>{
+    const f=h('<div class="kzc-filter-field"><label class="kzc-filter-field__label"></label><div class="kzc-filter-field__control"><select class="kzc-input"></select></div></div>').firstElementChild;
+    const lb=f.querySelector('label'),sel=f.querySelector('select');
+    lb.setAttribute('for',id);lb.textContent=label;sel.id=id;sel.name=id.replace('kzc-bf-','');
+    return {f,sel};
+  };
+  const opt=(sel,v,label)=>{const o=document.createElement('option');o.value=v;o.textContent=label;sel.appendChild(o);};
+  const panel=h('<section class="kzc-card kzc-filter-panel" aria-labelledby="kzc-board-filter-title"><header class="kzc-filter-panel__head"><h2 id="kzc-board-filter-title"></h2><p class="kzc-filter-panel__intro"></p></header><div class="kzc-filter-panel__body"><form class="kzc-filter-panel__form" role="search" novalidate><div class="kzc-filter-grid" role="group"></div><div class="kzc-filter-summary" data-filter-summary hidden></div></form></div></section>').firstElementChild;
+  panel.querySelector('#kzc-board-filter-title').textContent=t('Filters');
+  panel.querySelector('.kzc-filter-panel__intro').textContent=t('Narrow the board — it updates as you choose.');
+  panel.querySelector('form').setAttribute('aria-label',t('Filter tasks'));
+  panel.querySelector('.kzc-filter-grid').setAttribute('aria-label',t('Filter options'));
+  const grid=panel.querySelector('.kzc-filter-grid');
+  const clientF=h('<div class="kzc-filter-field"><label class="kzc-filter-field__label" for="kzc-bf-orgId"></label><div class="kzc-filter-field__control"></div></div>').firstElementChild;
+  clientF.querySelector('label').textContent=t('Client');
+  clientF.querySelector('.kzc-filter-field__control').appendChild(comboFieldEl('kzc-bf-orgId','orgId',t('All clients')));
+  if(BOARD_FILTER.orgId&&!(await orgKnown(BOARD_FILTER.orgId,orgRows))){delete BOARD_FILTER.orgId;vBoard(true);return;} // selected client vanished — refire unfiltered once
+  grid.appendChild(clientF);
+  orgCombo(clientF.querySelector('.kzc-picker'),orgRows,BOARD_FILTER.orgId,null,true);
+  const due=field('kzc-bf-due',t('Due'));
+  [['',t('Any due date')],['overdue',t('Overdue')],['7d',t('Due in 7 days')],['30d',t('Due in 30 days')],['none',t('No due date')]].forEach(([v,l])=>opt(due.sel,v,l));
+  due.sel.value=BOARD_FILTER.due||'';
+  grid.appendChild(due.f);
+  const prio=field('kzc-bf-priority',t('Priority'));
+  [['',t('Any priority')],['low',t('Low')],['normal',t('Normal')],['high',t('High')],['urgent',t('Urgent')]].forEach(([v,l])=>opt(prio.sel,v,l));
+  prio.sel.value=BOARD_FILTER.priority||'';
+  grid.appendChild(prio.f);
+  const who=field('kzc-bf-assignee',t('Assignee'));
+  [['',t('Anyone')],['mine',t('Assigned to me')]].forEach(([v,l])=>opt(who.sel,v,l));
+  who.sel.value=BOARD_FILTER.assignee||'';
+  grid.appendChild(who.f);
+  const kind=field('kzc-bf-series',t('Task type'));
+  [['',t('All tasks')],['1',t('Recurring only')]].forEach(([v,l])=>opt(kind.sel,v,l));
+  kind.sel.value=BOARD_FILTER.series||'';
+  grid.appendChild(kind.f);
+  const acts=h('<div class="kzc-filter-field kzc-filter-field--actions"><button type="submit" class="kzc-btn kzc-btn--primary"></button><button type="button" class="kzc-btn kzc-btn--ghost" data-filter-clear></button></div>').firstElementChild;
+  acts.querySelector('[type=submit]').textContent=t('Apply');
+  acts.querySelector('[data-filter-clear]').textContent=t('Clear');
+  grid.appendChild(acts);
+  // Remember which control fired so the rebuilt panel can hand focus back —
+  // selects are swapped wholesale on every quiet reload (same pattern as
+  // the requests filter; CheckFocusPreservation is the backstop).
+  panel.querySelector('form').addEventListener('change',e=>{if(e.target&&e.target.id)BOARD_FILTER_FOCUS=e.target.id;});
+  body.appendChild(panel);
+  KZC.initFilterPanel({form:panel.querySelector('form'),deepLink:false,onApply:params=>{
+    const next={};
+    ['orgId','due','priority','assignee','series'].forEach(k=>{const v=params.get(k);if(v)next[k]=v;});
+    if(JSON.stringify(next)!==JSON.stringify(BOARD_FILTER)){BOARD_FILTER=next;vBoard(true);}
+  }});
+  const totalCards=Object.values(cols).reduce((a,c)=>a+c.cards.length,0);
+  if(totalCards===0&&Object.keys(BOARD_FILTER).length){
+    const es=empty('search',t('No tasks match these filters.'),t('Try widening them or clear everything.'));
+    es.firstElementChild.appendChild(btn(t('Clear filters'),()=>{BOARD_FILTER={};vBoard(true);},{variant:'primary'}));
+    body.appendChild(es);
+    commitBody(body,seq);
+    if(BOARD_FILTER_FOCUS){const foc=document.getElementById(BOARD_FILTER_FOCUS);if(foc)foc.focus();}
+    return;
   }
-  if(Object.keys(BOARD_FILTER).length)pills.appendChild(btn(t('Clear filters'),()=>{BOARD_FILTER={};vBoard(true);},{sm:true,variant:'ghost'}));
-  body.appendChild(pills);
   const wrap=h('<div class="kzc-board"></div>').firstElementChild;
   Object.entries(cols).forEach(([key,col])=>{
     const c=h('<div class="kzc-col"><div class="kzc-col__head"><span class="kzc-col__marker" aria-hidden="true"></span><h2></h2><span class="kzc-col__count"></span></div><div class="kzc-col__cards"></div></div>').firstElementChild;
@@ -997,6 +1170,7 @@ async function vBoard(quiet){
   wireBoardDnd(wrap);
   body.appendChild(wrap);
   commitBody(body,seq);
+  if(BOARD_FILTER_FOCUS){const foc=document.getElementById(BOARD_FILTER_FOCUS);if(foc)foc.focus();}
 }
 function taskCard(it,status,cols){
   const c=h('<div class="kzc-card2" data-task-id="" data-status="" data-revision=""><div class="kzc-card2__head"><span class="kzc-card2__statuswrap"></span><span class="kzc-card2__tools"><button type="button" class="kzc-card2__vis" data-kzc-visibility-toggle></button><button type="button" class="kzc-card2__drag" draggable="true"></button></span></div><button type="button" class="kzc-card2__title"></button><div class="kzc-muted kzc-card2__org"></div><div class="kzc-cardmeta"></div></div>').firstElementChild;
@@ -1102,11 +1276,10 @@ async function orgScope(body,reload){
   const or=(await get('/api/portal/orgs')).data;
   const orgs=(or&&or.orgs)||[];
   if(!orgs.length){body.appendChild(empty('users',t('No clients yet'),t('Add a client first — this feature works per client.')));return null;}
-  if(!SCOPE_ORG||!orgs.some(o=>o.id===SCOPE_ORG))SCOPE_ORG=null;
-  const bar=h('<div class="kzc-field kzc-scope"><label class="kzc-label" for="kzc-scope">'+esc(t('Client'))+'</label><select id="kzc-scope" class="kzc-input kzc-scope__sel"></select></div>').firstElementChild;
-  const sel=bar.querySelector('select');
-  sel.innerHTML='<option value="">'+esc(t('Choose a client…'))+'</option>'+orgs.map(o=>'<option value="'+o.id+'"'+(o.id===SCOPE_ORG?' selected':'')+'>'+esc(o.name)+'</option>').join('');
-  sel.addEventListener('change',()=>{SCOPE_ORG=+sel.value||null;reload();});
+  if(SCOPE_ORG&&!(await orgKnown(SCOPE_ORG,orgs)))SCOPE_ORG=null;
+  const bar=h('<div class="kzc-field kzc-scope"><label class="kzc-label" for="kzc-scope">'+esc(t('Client'))+'</label><span id="kzc-scope-host"></span></div>').firstElementChild;
+  bar.querySelector('#kzc-scope-host').appendChild(comboFieldEl('kzc-scope',null,t('Choose a client…')));
+  orgCombo(bar.querySelector('.kzc-picker'),orgs,SCOPE_ORG,item=>{SCOPE_ORG=item?+item.id:null;reload();},true);
   body.appendChild(bar);
   if(!SCOPE_ORG)body.appendChild(empty('users',t('Pick a client above'),t('Series, rules and templates live with a client.')));
   return SCOPE_ORG;
@@ -1455,7 +1628,7 @@ async function vRequests(F){
   pa([{label:t('New request'),icon:'plus',primary:true,onClick:async()=>{
     const orgs=(await get('/api/portal/orgs')).data.orgs;
     const f=await ask(t('New request'),null,t('Create'),[
-      {name:'orgId',label:t('Client'),type:'select',options:orgs.map(o=>[o.id,o.name])},
+      {name:'orgId',label:t('Client'),type:'combo',required:true,options:orgs.map(o=>[o.id,o.name])},
       {name:'title',label:t('Title'),required:true},
       {name:'items',label:t('Required documents'),type:'itemlist',max:50},
       {name:'deadline',label:t('Deadline'),type:'date'},
@@ -1466,27 +1639,28 @@ async function vRequests(F){
     const r=await post('/api/portal/requests',{orgId:+f.orgId,title:f.title,deadline:f.deadline||null,items});
     r.success?ok(t('Created.')):err(r.message||t('Error'));if(r.success)vRequests();
   }}]);
-  const flt=h('<div class="kzc-filter-grid kzc-req-filters"><div class="kzc-field"><label class="kzc-label" for="kzc-f-client">'+esc(t('Client'))+'</label><select class="kzc-input" id="kzc-f-client"><option value="">'+esc(t('All clients'))+'</option></select></div><div class="kzc-field"><label class="kzc-label" for="kzc-f-state">'+esc(t('State'))+'</label><select class="kzc-input" id="kzc-f-state"><option value="">'+esc(t('All states'))+'</option>'+['open','complete','closed'].map(s=>'<option value="'+s+'">'+esc(t(s))+'</option>').join('')+'</select></div><div class="kzc-field"><span class="kzc-label" aria-hidden="true">&nbsp;</span><label class="kzc-checkbox-row"><input type="checkbox" id="kzc-mine"> '+esc(t('Only my clients'))+'</label></div></div>').firstElementChild;
-  const orgSel=flt.querySelector('#kzc-f-client'),stateSel=flt.querySelector('#kzc-f-state');
+  const flt=h('<div class="kzc-filter-grid kzc-req-filters"><div class="kzc-field"><label class="kzc-label" for="kzc-f-client">'+esc(t('Client'))+'</label><span id="kzc-f-client-host"></span></div><div class="kzc-field"><label class="kzc-label" for="kzc-f-state">'+esc(t('State'))+'</label><select class="kzc-input" id="kzc-f-state"><option value="">'+esc(t('All states'))+'</option>'+['open','complete','closed'].map(s=>'<option value="'+s+'">'+esc(t(s))+'</option>').join('')+'</select></div><div class="kzc-field"><span class="kzc-label" aria-hidden="true">&nbsp;</span><label class="kzc-checkbox-row"><input type="checkbox" id="kzc-mine"> '+esc(t('Only my clients'))+'</label></div></div>').firstElementChild;
+  const stateSel=flt.querySelector('#kzc-f-state');
   stateSel.value=F.state||'';
   flt.querySelector('#kzc-mine').checked=!!F.mine;
   // Rebuilding the view swaps the DOM — keep keyboard users on the control
   // they just touched (a11y): change events record the id, refocus post-render.
   const refire=e=>{
     if(e.target.id==='kzc-mine')F.mine=e.target.checked;
-    else if(e.target.id==='kzc-f-client')F.orgId=e.target.value;
     else F.state=e.target.value;
     F.lastFocus=e.target.id;vRequests(F);
   };
-  [orgSel,stateSel,flt.querySelector('#kzc-mine')].forEach(c=>{c.onchange=refire;});
+  [stateSel,flt.querySelector('#kzc-mine')].forEach(c=>{c.onchange=refire;});
   body.appendChild(flt);
   const qs=new URLSearchParams();
   if(F.mine)qs.set('mine','1');if(F.orgId)qs.set('orgId',F.orgId);if(F.state)qs.set('state',F.state);
   const [r,orr]=await Promise.all([get('/api/portal/requests'+(qs.toString()?'?'+qs:'')),get('/api/portal/orgs')]);
   if(seq!==VIEW_SEQ)return; // superseded — a newer view owns the canvas
-  if(orr.success){((orr.data&&orr.data.orgs)||[]).forEach(o=>{const op=document.createElement('option');op.value=o.id;op.textContent=o.name;orgSel.appendChild(op);});}
-  orgSel.value=F.orgId||'';
-  if(orgSel.value===''&&F.orgId){F.orgId='';vRequests(F);return;} // selected org vanished — refire unfiltered once
+  const orgRows=orr.success?((orr.data&&orr.data.orgs)||[]):[];
+  if(F.orgId&&!(await orgKnown(F.orgId,orgRows))){F.orgId='';vRequests(F);return;} // selected org vanished — refire unfiltered once
+  const host=flt.querySelector('#kzc-f-client-host');
+  host.appendChild(comboFieldEl('kzc-f-client',null,t('All clients')));
+  orgCombo(host.querySelector('.kzc-picker'),orgRows,F.orgId,item=>{F.orgId=item?String(item.id):'';F.lastFocus='kzc-f-client';vRequests(F);},true);
   if(F.lastFocus){const foc=document.getElementById(F.lastFocus);if(foc)foc.focus();}
   if(!r.success){body.appendChild(emptyErr(t('Could not load the requests.'),r.message||t('Please try again.')));return;}
   const reqs=r.data.requests||[];
@@ -2347,18 +2521,19 @@ async function vSettings(section){
       +'<div class="kzc-field"><span class="kzc-label" id="s-root-lbl">'+esc(t('Parent folder in your files'))+'</span>'
       +'<div class="kzc-rootpick"><span class="kzc-rootpick__cur" id="s-root-cur" aria-live="polite"></span>'
       +'<input id="s-root" class="kzc-input" type="number" hidden aria-label="'+esc(t('Root folder file ID'))+'">'
-      +'<button type="button" class="kzc-btn kzc-btn--sm" id="s-root-pick">'+esc(t('Choose folder…'))+'</button></div>'
+      +'<button type="button" class="kzc-btn kzc-btn--secondary" id="s-root-pick">'+esc(t('Choose folder…'))+'</button></div>'
       +'<p class="kzc-field__hint kzc-muted">'+esc(t('New client folders are created inside this folder. Existing client folders stay where they are.'))+'</p></div>'
       +'<div class="kzc-field"><label class="kzc-label" for="s-inbf">'+esc(t('Private inbox — name of the folder'))+'</label><input id="s-inbf" class="kzc-input" type="text" value="'+esc(s.docsInboxFolder)+'"><p class="kzc-field__hint kzc-muted">'+esc(t('Client uploads and incoming mail land here. Clients never see inside. One name, no slashes.'))+'</p><p class="kzc-field-error" id="s-inbf-err" role="alert" hidden></p></div>'
       +'<div class="kzc-field"><label class="kzc-label" for="s-pubf">'+esc(t('Shared folder — name of the folder'))+'</label><input id="s-pubf" class="kzc-input" type="text" value="'+esc(s.docsPublishedFolder)+'"><p class="kzc-field__hint kzc-muted">'+esc(t('Everything inside is visible to the client in the portal and via sync. Empty = the whole client folder is shared.'))+'</p><p class="kzc-field-error" id="s-pubf-err" role="alert" hidden></p></div>'
       +'<h3 class="kzc-docsec__h">'+esc(t('Folder layout inside the shared folder'))+'</h3>'
-      +'<p class="kzc-docsec__hint kzc-muted">'+esc(t('This layout is created in every client folder — set it up once. A folder marked “uploads allowed” stays writable for the client even though sync is read-only. Type {year} to get the current year automatically.'))+'</p>'
+      +'<p class="kzc-docsec__hint kzc-muted">'+esc(t('This layout is created in every client folder — set it up once. A folder marked “read & write” lets a client with a linked account view, upload, edit and delete inside it — it shows up for them as a separate writable folder. Type {year} to get the current year automatically.'))+'</p>'
       +'<div class="kzc-field">'
       +'<div class="kzc-quick-filters kzc-fkinds" id="s-fkinds" aria-label="'+esc(t('Client type'))+'"></div>'
       +'<p class="kzc-field__hint kzc-muted" id="s-fkinds-hint">'+esc(t('Different layout per client type? Pick one — a type without its own layout uses the “Every client” layout.'))+'</p>'
       +'<div class="kzc-finherit" id="s-finherit" hidden></div>'
       +'<div class="kzc-ftree" id="s-ftree" role="group" aria-label="'+esc(t('Folder layout'))+'"></div>'
-      +'<button type="button" class="kzc-btn kzc-btn--sm" id="s-fadd">'+esc(t('Add folder'))+'</button>'
+      +'<div class="kzc-form-actions"><button type="button" class="kzc-btn kzc-btn--secondary" id="s-fadd">'+esc(t('Add folder'))+'</button>'
+      +'<button type="button" class="kzc-btn kzc-btn--secondary" id="s-fsuggest" hidden>'+esc(t('Insert suggested layout'))+'</button></div>'
       +'<p class="kzc-field-error" id="s-ftree-err" role="alert" hidden></p></div>'
       +'<h3 class="kzc-docsec__h">'+esc(t('Keeping client folders up to date'))+'</h3>'
       +checkField('s-onbind',t('Create the layout automatically when a client folder is linked'))
@@ -2418,16 +2593,28 @@ async function vSettings(section){
     const fRowMsg={token:t('Only {year}, {year-1} and {year+1} are allowed in braces.'),invalid:t('Invalid name — no slashes, no . or .., not empty.'),deep:t('Folders can nest at most 4 levels.'),dup:t('A sibling folder already has this name.')};
     const rowCheck=(n,sibs,depth)=>{const e=segBad(n.name);if(e)return fRowMsg[e];if(depth>4)return fRowMsg.deep;if(sibs.filter(x=>x!==n&&x.name===n.name).length)return fRowMsg.dup;return null;};
     const linesToTree=(tpl,wr)=>{const wset=new Set(wr||[]);const roots=[];
-      (tpl||[]).concat(wr||[]).forEach(l=>{let lvl=roots,path='';String(l).split('/').map(x=>x.trim()).filter(x=>x!=='').forEach(sg=>{path=path?path+'/'+sg:sg;let n=lvl.find(x=>x.name===sg);if(!n){n={name:sg,w:false,kids:[]};lvl.push(n);}if(wset.has(path))n.w=true;lvl=n.kids;});});
+      (tpl||[]).concat(wr||[]).forEach(l=>{let lvl=roots,path='';String(l).split('/').map(x=>x.trim()).filter(x=>x!=='').forEach(sg=>{path=path?path+'/'+sg:sg;let n=lvl.find(x=>x.name===sg);if(!n){n={name:sg,w:false,kids:[],open:true,editing:false};lvl.push(n);}if(wset.has(path))n.w=true;lvl=n.kids;});});
       return roots;};
     const treeLines=nodes=>{const tl=[],wl=[];const walk=(ns,pre)=>{ns.forEach(n=>{const p=pre?pre+'/'+n.name:n.name;tl.push(p);if(n.w)wl.push(p);walk(n.kids,p);});};walk(nodes,'');return{t:tl,w:wl};};
     const FT={'':linesToTree(s.docsFolderTemplate,s.docsWritablePaths)};
     FKinds.forEach(k=>{FT[k]=linesToTree((s.docsFolderTemplateByKind||{})[k]||[],(s.docsWritablePathsByKind||{})[k]||[]);});
+    /* Preset starter layout: one click fills the editor (merged into what
+       exists, duplicate paths collapse) — stored only on Save. Inserted
+       trees land collapsed like a copied folder; chevrons drill in. */
+    const suggT=s.docsFolderTemplateSuggestion||[],suggW=s.docsWritablePathsSuggestion||[];
+    const fSuggest=docs.querySelector('#s-fsuggest');
+    fSuggest.addEventListener('click',()=>{
+      const cur=treeLines(FT[fKind]);
+      FT[fKind]=linesToTree(cur.t.concat(suggT),cur.w.concat(suggW));
+      (function collapse(ns){ns.forEach(n=>{n.open=false;collapse(n.kids);});})(FT[fKind]);
+      renderTree();
+    });
     let fKind='';
     const ftree=docs.querySelector('#s-ftree'),finh=docs.querySelector('#s-finherit'),fterr=docs.querySelector('#s-ftree-err');
     const renderTree=()=>{
       const nodes=FT[fKind];
       ftree.innerHTML='';finh.hidden=true;finh.innerHTML='';
+      fSuggest.hidden=!suggT.length;
       if(fKind!==''&&!nodes.length){
         finh.hidden=false;
         finh.appendChild(h('<p class="kzc-muted"></p>').firstElementChild).textContent=t('This client type uses the “Every client” layout.');
@@ -2436,35 +2623,73 @@ async function vSettings(section){
       if(fKind===''&&!nodes.length){
         ftree.appendChild(h('<div class="kzc-ftree__empty kzc-muted">'+esc(t('No folders yet — clients see the shared folder as it is. Add a folder to give them a structure.'))+'</div>').firstElementChild);
       }
+      /* Explorer-style rows: disclosure triangle + folder icon + name; the
+         name (or the pencil) opens an in-place rename, like a file manager.
+         Enter/blur commits, Esc cancels — an Esc or empty commit on a brand
+         new row removes it instead of leaving a dead empty row. */
       const build=(ns,ul,depth)=>{
         ns.forEach(n=>{
           const li=h('<div class="kzc-ftree__row"><div class="kzc-ftree__line">'
-            +'<input class="kzc-input kzc-ftree__name" type="text" maxlength="255" aria-label="'+esc(t('Folder name'))+'">'
+            +'<button type="button" class="kzc-ftree__twist" aria-label="'+esc(t('Toggle subfolders'))+'" aria-expanded="true"></button>'
+            +'<span class="kzc-ftree__ico" aria-hidden="true">'+icon('folder')+'</span>'
+            +'<button type="button" class="kzc-ftree__label" title="'+esc(t('Rename folder'))+'"></button>'
+            +'<input class="kzc-input kzc-ftree__name" type="text" maxlength="255" aria-label="'+esc(t('Folder name'))+'" hidden>'
+            +'<button type="button" class="kzc-btn kzc-btn--flat kzc-btn--sm kzc-ftree__tok" title="'+esc(t('Insert the year placeholder'))+'" hidden>{year}</button>'
             +'<span class="kzc-ftree__pv kzc-muted" hidden></span>'
-            +'<button type="button" class="kzc-btn kzc-btn--flat kzc-btn--sm kzc-ftree__tok" title="'+esc(t('Insert the year placeholder'))+'">{year}</button>'
+            +'<span class="kzc-ftree__acts">'
             +'<button type="button" class="kzc-ftree__wr" aria-pressed="false"></button>'
-            +(depth<4?'<button type="button" class="kzc-ftree__sub" title="'+esc(t('Add folder inside'))+'" aria-label="'+esc(t('Add folder inside'))+'">+</button>':'')
-            +'<button type="button" class="kzc-ftree__del" aria-label="'+esc(t('Remove folder'))+'">×</button>'
-            +'</div><p class="kzc-field-error kzc-ftree__err" role="alert" hidden></p><div class="kzc-ftree__kids"></div></div>').firstElementChild;
+            +'<button type="button" class="kzc-ftree__ren" title="'+esc(t('Rename folder'))+'" aria-label="'+esc(t('Rename folder'))+'">'+icon('edit')+'</button>'
+            +(depth<4?'<button type="button" class="kzc-ftree__sub" title="'+esc(t('Add folder inside'))+'" aria-label="'+esc(t('Add folder inside'))+'">'+icon('plus')+'</button>':'')
+            +'<button type="button" class="kzc-ftree__del" aria-label="'+esc(t('Remove folder'))+'">'+icon('x')+'</button>'
+            +'</span></div><p class="kzc-field-error kzc-ftree__err" role="alert" hidden></p><div class="kzc-ftree__kids"></div></div>').firstElementChild;
           li.style.setProperty('--d',depth);
-          const inp=li.querySelector('.kzc-ftree__name'),pv=li.querySelector('.kzc-ftree__pv'),
-            wrBtn=li.querySelector('.kzc-ftree__wr'),rowErr=li.querySelector('.kzc-ftree__err');
+          const twist=li.querySelector('.kzc-ftree__twist'),label=li.querySelector('.kzc-ftree__label'),
+            inp=li.querySelector('.kzc-ftree__name'),tok=li.querySelector('.kzc-ftree__tok'),
+            pv=li.querySelector('.kzc-ftree__pv'),wrBtn=li.querySelector('.kzc-ftree__wr'),
+            renBtn=li.querySelector('.kzc-ftree__ren'),rowErr=li.querySelector('.kzc-ftree__err'),
+            kidsBox=li.querySelector('.kzc-ftree__kids');
           inp.value=n.name;
-          const refresh=()=>{
-            n.name=inp.value;
-            const e=rowCheck(n,ns,depth);rowErr.hidden=!e;rowErr.textContent=e||'';inp.setAttribute('aria-invalid',e?'true':'false');
-            tokRE.lastIndex=0;const hasTok=tokRE.test(inp.value);pv.hidden=!hasTok;if(hasTok)pv.textContent='→ '+expandSeg(inp.value);
-            wrBtn.setAttribute('aria-pressed',n.w?'true':'false');wrBtn.className='kzc-ftree__wr'+(n.w?' is-on':'');wrBtn.textContent=n.w?t('uploads allowed'):t('read-only');wrBtn.title=t('Allow the client to upload into this folder');
+          const paint=()=>{
+            const hasKids=n.kids.length>0,ed=!!n.editing;
+            twist.classList.toggle('is-empty',!hasKids);
+            twist.setAttribute('aria-expanded',n.open?'true':'false');
+            twist.innerHTML=icon(n.open?'chevron-down':'chevron-right');
+            kidsBox.hidden=!(hasKids&&n.open);
+            label.hidden=ed;inp.hidden=!ed;tok.hidden=!ed;
+            li.querySelector('.kzc-ftree__acts').hidden=ed;
+            [renBtn,li.querySelector('.kzc-ftree__sub'),li.querySelector('.kzc-ftree__del'),wrBtn].forEach(b=>{if(b)b.hidden=ed;});
+            label.textContent=n.name||'—';
+            tokRE.lastIndex=0;const shown=ed?inp.value:n.name;const hasTok=tokRE.test(shown);
+            pv.hidden=!hasTok;if(hasTok)pv.textContent='→ '+expandSeg(shown);
+            wrBtn.setAttribute('aria-pressed',n.w?'true':'false');wrBtn.className='kzc-ftree__wr'+(n.w?' is-on':'');wrBtn.textContent=n.w?t('Read & write'):t('Read only');wrBtn.title=n.w?t('Client can view, upload, edit and delete in this folder'):t('Client can view and download in this folder');
+            const e=rowCheck(n,ns,depth);rowErr.hidden=!e;rowErr.textContent=e||'';
+            inp.setAttribute('aria-invalid',e?'true':'false');
           };
-          inp.addEventListener('input',refresh);
-          li.querySelector('.kzc-ftree__tok').addEventListener('click',()=>{inp.value=inp.value.trim()?inp.value.trim()+' {year}':'{year}';inp.dispatchEvent(new Event('input'));inp.focus();});
-          wrBtn.addEventListener('click',()=>{n.w=!n.w;refresh();});
+          const startEdit=()=>{n.editing=true;n._orig=n.name;paint();inp.focus();inp.select();};
+          const commit=refocus=>{
+            n.editing=false;n.name=inp.value.trim();
+            if(n.name===''){if(n._orig===undefined){ns.splice(ns.indexOf(n),1);renderTree();return;}n.name=n._orig;}
+            paint();if(refocus)label.focus();
+          };
+          inp.addEventListener('input',()=>{n.name=inp.value;
+            const e=rowCheck(n,ns,depth);rowErr.hidden=!e;rowErr.textContent=e||'';inp.setAttribute('aria-invalid',e?'true':'false');
+            tokRE.lastIndex=0;const hasTok=tokRE.test(inp.value);pv.hidden=!hasTok;if(hasTok)pv.textContent='→ '+expandSeg(inp.value);});
+          inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit(true);}else if(e.key==='Escape'){e.preventDefault();
+            if(n._orig===undefined){ns.splice(ns.indexOf(n),1);renderTree();return;}
+            n.name=n._orig;n.editing=false;paint();label.focus();}});
+          inp.addEventListener('blur',()=>{if(n.editing)commit();});
+          tok.addEventListener('click',()=>{inp.value=inp.value.trim()?inp.value.trim()+' {year}':'{year}';inp.dispatchEvent(new Event('input'));inp.focus();});
+          wrBtn.addEventListener('click',()=>{n.w=!n.w;paint();});
+          twist.addEventListener('click',()=>{n.open=!n.open;paint();});
+          label.addEventListener('click',startEdit);
+          renBtn.addEventListener('click',startEdit);
           const sub=li.querySelector('.kzc-ftree__sub');
-          if(sub)sub.addEventListener('click',()=>{n.kids.push({name:'',w:false,kids:[]});renderTree();});
+          if(sub)sub.addEventListener('click',()=>{n.kids.push({name:t('New folder'),w:false,kids:[],open:true,editing:true});n.open=true;renderTree();
+            const inps=ftree.querySelectorAll('.kzc-ftree__name:not([hidden])');inps[inps.length-1].focus();inps[inps.length-1].select();});
           li.querySelector('.kzc-ftree__del').addEventListener('click',()=>{ns.splice(ns.indexOf(n),1);renderTree();});
-          refresh();
+          paint();
           ul.appendChild(li);
-          build(n.kids,li.querySelector('.kzc-ftree__kids'),depth+1);
+          build(n.kids,kidsBox,depth+1);
         });
       };
       build(nodes,ftree,1);
@@ -2475,8 +2700,8 @@ async function vSettings(section){
     const kfPills=window.CheckViewComponents.pillGroup(kf,v=>{fKind=v;renderTree();});
     docs.querySelector('#s-fadd').addEventListener('click',()=>{
       if(fKind!==''&&!FT[fKind].length){const d=treeLines(FT['']);FT[fKind]=linesToTree(d.t,d.w);} // first add on a kind tab customizes
-      FT[fKind].push({name:'',w:false,kids:[]});renderTree();
-      const inps=ftree.querySelectorAll('.kzc-ftree__name');inps[inps.length-1].focus();
+      FT[fKind].push({name:t('New folder'),w:false,kids:[],open:true,editing:true});renderTree();
+      const inps=ftree.querySelectorAll('.kzc-ftree__name:not([hidden])');inps[inps.length-1].focus();inps[inps.length-1].select();
     });
     renderTree();
     saveBtn(docs,()=>{
@@ -2727,7 +2952,7 @@ async function vForms(){
   if(tpls.length&&orgList.length)acts.push({label:t('Send questionnaire'),icon:'inbox',primary:true,onClick:async()=>{
     const f=await ask(t('Send questionnaire'),null,t('Send'),[
       {name:'tplId',label:t('Template'),type:'select',options:tpls.map(tp=>[tp.id,tp.name])},
-      {name:'orgId',label:t('Client'),type:'select',options:orgList.map(o=>[o.id,o.name])},
+      {name:'orgId',label:t('Client'),type:'combo',required:true,options:orgList.map(o=>[o.id,o.name])},
     ]);
     if(!f)return;
     const rr=await post('/api/portal/forms',{orgId:+f.orgId,tplId:+f.tplId});
@@ -2768,7 +2993,7 @@ async function vForms(){
     const used=(tp.sentCount||0)>0;
     if(orgList.length)tacts.appendChild(btn(t('Send questionnaire'),async()=>{
       const f=await ask(t('Send questionnaire'),null,t('Send'),[
-        {name:'orgId',label:t('Client'),type:'select',options:orgList.map(o=>[o.id,o.name])},
+        {name:'orgId',label:t('Client'),type:'combo',required:true,options:orgList.map(o=>[o.id,o.name])},
       ]);
       if(!f)return;
       const rr=await post('/api/portal/forms',{orgId:+f.orgId,tplId:+tp.id});

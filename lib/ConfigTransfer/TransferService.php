@@ -429,6 +429,7 @@ final class TransferService
 						'step' => 'referential_integrity',
 						'before' => $baselineDangling,
 						'after' => $afterDangling,
+						'columns' => $this->danglingReferenceColumns(),
 					]);
 				}
 				$this->db->commit();
@@ -451,6 +452,10 @@ final class TransferService
 
 			$receipt['result'] = 'applied';
 			$receipt['counts'] = $plan['report']['counts'];
+			// Receipt BEFORE the terminal job state: status pollers treat
+			// 'done' as "reload and render lastReceipt" — declaring done first
+			// lets a fast reload render the previous receipt permanently.
+			$this->persistReceipt($receipt);
 			$this->receiptStore->setJobState('done', 'finished', 100, ['actor' => $actor, 'startedAt' => $startedAt]);
 			$this->auditSafely('import', $actor, [
 				'mode' => $mode,
@@ -464,6 +469,7 @@ final class TransferService
 			]);
 		} catch (\Throwable $e) {
 			$receipt['error'] = $e instanceof TransferException ? $e->getMessage() : 'TRANSFER_APPLY_FAILED';
+			$this->persistReceipt($receipt);
 			$this->receiptStore->setJobState('failed', 'failed', 100, [
 				'actor' => $actor, 'startedAt' => $startedAt, 'errorCode' => $receipt['error'],
 			]);
@@ -475,22 +481,13 @@ final class TransferService
 			]);
 			$this->logger->error($this->appId . ': config transfer import rolled back — nothing was changed', [
 				'app' => $this->appId, 'mode' => $mode, 'exception' => $e,
+				'context' => $e instanceof TransferException ? $e->getContext() : [],
 			]);
 			if ($e instanceof TransferException) {
 				throw $e;
 			}
 			throw new TransferException('TRANSFER_APPLY_FAILED', [], $e);
 		} finally {
-			// Receipt persistence must never strand the exclusive lock — a
-			// failing appconfig write would otherwise block all future
-			// transfers until the lock TTL expired.
-			try {
-				$this->receiptStore->addReceipt($receipt);
-			} catch (\Throwable $receiptError) {
-				$this->logger->error($this->appId . ': config transfer receipt write failed', [
-					'app' => $this->appId, 'exception' => $receiptError,
-				]);
-			}
 			if ($backupLockAcquired) {
 				$this->locking->releaseLock(UpgradeBackupService::LOCK_KEY, ILockingProvider::LOCK_SHARED);
 			}
@@ -498,6 +495,23 @@ final class TransferService
 		}
 
 		return $receipt;
+	}
+
+	/**
+	 * Receipt persistence must never strand the exclusive lock or the apply —
+	 * a failing appconfig write is logged, never thrown.
+	 *
+	 * @param array<string,mixed> $receipt
+	 */
+	private function persistReceipt(array $receipt): void
+	{
+		try {
+			$this->receiptStore->addReceipt($receipt);
+		} catch (\Throwable $receiptError) {
+			$this->logger->error($this->appId . ': config transfer receipt write failed', [
+				'app' => $this->appId, 'exception' => $receiptError,
+			]);
+		}
 	}
 
 	/**
@@ -1417,7 +1431,18 @@ final class TransferService
 	 */
 	private function danglingReferenceCount(): int
 	{
-		$total = 0;
+		return array_sum($this->danglingReferenceColumns());
+	}
+
+	/**
+	 * Per-column dangling counts ("table.col" => n) — the referential-integrity
+	 * failure needs the offender named or the error is undebuggable.
+	 *
+	 * @return array<string,int>
+	 */
+	private function danglingReferenceColumns(): array
+	{
+		$counts = [];
 		foreach ($this->manifest->tables() as $table => $spec) {
 			if (!in_array($spec['class'], AbstractTransferManifest::TABLE_CLASSES_TRANSFERABLE, true)) {
 				continue;
@@ -1439,13 +1464,16 @@ final class TransferService
 					$result = $qb->executeQuery();
 					$row = $result->fetch();
 					$result->closeCursor();
-					$total += (int)($row['dangling'] ?? 0);
+					$n = (int)($row['dangling'] ?? 0);
+					if ($n > 0) {
+						$counts[$table . '.' . (string)$col] = $n;
+					}
 				} catch (\Throwable) {
 					// a column the engine cannot inspect must not abort the check
 				}
 			}
 		}
-		return $total;
+		return $counts;
 	}
 
 	/**

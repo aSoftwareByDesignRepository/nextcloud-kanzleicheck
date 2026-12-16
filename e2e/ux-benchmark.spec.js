@@ -129,24 +129,19 @@ DELETE FROM oc_kzc_org WHERE id=${orgId};`);
 		await page.locator('#kzc-latest').waitFor({ state: 'visible', timeout: 15000 });
 	});
 
-	test('board: client filter narrows the columns (pills ≤20 orgs, combobox beyond)', async ({ page }) => {
+	test('board: client filter narrows the columns (combobox in recipe-A panel)', async ({ page }) => {
 		test.skip(!authed, 'no creds');
 		await login(page, creds());
 		await page.goto(`${APP}/?view=board`, { waitUntil: 'domcontentloaded' });
-		// the org control arrives with the roster fetch — wait for the group first
-		await page.locator('.kzc-quick-filters').last().waitFor({ state: 'visible', timeout: 15000 });
-		const pill = page.locator('.kzc-quick-filters .kzc-filter', { hasText: ORG_NAME });
-		const pick = page.locator('#kzc-board-orgpick');
-		if (await pick.count()) {
-			// >20-org roster → §3.6 combobox variant (dev DB ships 52 orgs)
-			await pick.fill(ORG_NAME.slice(0, 14));
-			const opt = page.locator('#kzc-board-orgpick-results .kzc-picker__result', { hasText: ORG_NAME });
-			await opt.waitFor({ state: 'visible', timeout: 15000 });
-			await opt.click();
-		} else {
-			await pill.waitFor({ state: 'visible', timeout: 15000 });
-			await pill.click();
-		}
+		// the §3.6b recipe-A filter panel hosts the client combobox — picking a
+		// result auto-applies (change event → initFilterPanel apply)
+		await page.locator('.kzc-filter-panel').waitFor({ state: 'visible', timeout: 15000 });
+		const pick = page.locator('#kzc-bf-orgId');
+		await pick.waitFor({ state: 'visible', timeout: 15000 });
+		await pick.fill(ORG_NAME.slice(0, 14));
+		const opt = page.locator('#kzc-bf-orgId-results li[role="option"]', { hasText: ORG_NAME });
+		await opt.waitFor({ state: 'visible', timeout: 15000 });
+		await opt.click();
 		// filtered board shows only the seeded task — other orgs' cards are gone
 		await page.locator('.kzc-board').waitFor({ state: 'visible', timeout: 15000 });
 		await expect(page.locator('.kzc-board .kzc-card2')).toHaveCount(1);
