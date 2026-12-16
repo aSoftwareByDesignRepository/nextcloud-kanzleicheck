@@ -62,6 +62,7 @@ const ICONS={
  'list':'<line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>',
  'folder':'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
  'paperclip':'<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+ 'reply':'<polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>',
  'pin':'<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/>',
  'search':'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
  'arrow-down':'<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
@@ -621,7 +622,6 @@ function fmtToolbar(ta){
   const tb=(key,label,inner,fn)=>{const b=document.createElement('button');b.type='button';b.className='kzc-fmt__btn';b.dataset.fmt=key;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=inner;b.addEventListener('click',fn);bar.appendChild(b);return b;};
   tb('bold',t('Bold'),'<b aria-hidden="true">B</b>',wrap('*','*'));
   tb('italic',t('Italic'),'<i aria-hidden="true">I</i>',wrap('_','_'));
-  tb('code',t('Code'),'<code aria-hidden="true">&lt;/&gt;</code>',wrap('`','`'));
   tb('link',t('Insert link'),icon('link'),async()=>{
     const u=await ask(t('Insert link'),t('Address (https://…)'),t('Insert'));
     if(!u)return;
@@ -693,12 +693,16 @@ function msgRow(org,m,opts){
   meta.prepend(document.createTextNode((m.mine?t('You'):(m.kind==='staff'?t('Your provider'):(m.kind==='system'?'':(m.authorName||m.author))))+' · '+new Date(m.createdAt).toLocaleString(undefined,{dateStyle:'short',timeStyle:'short'})+' '));
   if(m.pinned){const pin=h('<span class="kzc-msg__pinflag" aria-hidden="true">'+icon('pin')+'</span>').firstElementChild;meta.prepend(pin);}
   if(m.kind==='system')return row;
-  /* UX-02 kebab: Reply / Copy / Pin — hover-reveal via CSS, Esc closes. */
+  /* Always-visible Reply — hiding the primary message action inside a
+     hover kebab made it effectively invisible (copy/pin stay there). */
+  const doReply=()=>{if(window.__KZC_SET_REPLY)window.__KZC_SET_REPLY({id:m.id,preview:(m.body||'').slice(0,80)});const ta=document.getElementById('kzc-cm');if(ta)ta.focus();};
+  const rp=document.createElement('button');rp.type='button';rp.className='kzc-msg__reply';rp.title=t('Reply');rp.setAttribute('aria-label',t('Reply'));rp.innerHTML=icon('reply');
+  rp.addEventListener('click',doReply);
+  meta.appendChild(rp);
   const kb=window.CheckViewComponents.kebabMenu({
     className:'kzc-kebab',
     label:t('Message actions'),
     items:[
-      {id:'reply',label:t('Reply'),onPick:()=>{if(window.__KZC_SET_REPLY)window.__KZC_SET_REPLY({id:m.id,preview:(m.body||'').slice(0,80)});const ta=document.getElementById('kzc-cm');if(ta)ta.focus();}},
       {id:'copy',label:t('Copy text'),onPick:async()=>{try{await navigator.clipboard.writeText(m.body||'');status(t('Copied'));}catch(e){status(t('Could not copy — select the text and copy it yourself.'));}}},
       {id:'pin',label:m.pinned?t('Unpin'):t('Pin'),onPick:async()=>{
         const r=await put('/portal/api/orgs/'+org+'/messages/'+m.id+'/pin',{pinned:m.pinned?0:1}).catch(()=>({success:false}));

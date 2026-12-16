@@ -346,6 +346,9 @@ fieldset.kzc-field>legend.kzc-label{padding:0;margin-bottom:var(--kzc-space-1,4p
 .kzc-msg{background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));border-radius:var(--kzc-radius-md,12px);border-start-start-radius:4px;padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);max-width:75%;align-self:flex-start;}
 .kzc-msg--mine{background:color-mix(in srgb,var(--color-primary-element,var(--color-primary)) 15%,var(--color-main-background));color:var(--color-main-text);align-self:flex-end;border-start-start-radius:var(--kzc-radius-md,12px);border-start-end-radius:4px;}
 .kzc-msg__meta{font-size:.72rem;opacity:.7;margin-top:var(--kzc-space-1,4px);}
+.kzc-msg__reply{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-inline-start:var(--kzc-space-1,4px);padding:0;border:0;border-radius:var(--kzc-radius-sm,8px);background:transparent;color:var(--color-text-maxcontrast);cursor:pointer;vertical-align:middle;}
+.kzc-msg__reply:hover,.kzc-msg__reply:focus-visible{background:color-mix(in srgb,var(--color-main-text) 10%,transparent);color:var(--color-main-text);}
+.kzc-msg__reply .kzc-icon{width:16px;height:16px;}
 .kzc-msg--mine .kzc-msg__meta{text-align:end;}
 /* guest.css form{margin:auto} shrinks a flex item to content width — pin the
    margins so the bar stretches across the card. */

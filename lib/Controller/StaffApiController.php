@@ -327,6 +327,29 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		return $this->ok(['message' => $this->chat->messageDto($m)], 201);
 	}
 
+	/** Staff-side of the chat attachment upload: same chat-only placement
+	 *  as the portal door (hidden .kzc-chat area, never an inbox delivery),
+	 *  same file validation, actor = the staff uid. No client document
+	 *  mail — the chat message itself carries the notification. */
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function chatUpload(int $id): JSONResponse
+	{
+		$this->org($id);
+		$docs = \OCP\Server::get(\OCA\KanzleiCheck\Service\DocumentService::class);
+		$orgFolder = $docs->boundOrgFolder($id);
+		$chat = $orgFolder !== null ? $docs->chatFolder($orgFolder, true) : null;
+		if ($chat === null) {
+			throw new \OCA\KanzleiCheck\Exception\ApiException(503, 'NO_DOCS_ROOT', 'document area unavailable');
+		}
+		$file = $_FILES['file'] ?? null;
+		if ($file === null || !is_uploaded_file($file['tmp_name'] ?? '')) {
+			throw new \OCA\KanzleiCheck\Exception\ApiException(400, 'VALIDATION_FAILED', 'no file');
+		}
+		$this->uploadService->validateFile($file['tmp_name'], (string)$file['name'], $this->uploadService->maxBytes());
+		$res = $this->uploadService->store($chat, $id, $this->staffUid, $file['tmp_name'], (string)$file['name'], 'chat', null);
+		return $this->ok(['id' => (int)$res['upload']->getId()], 201);
+	}
+
 	/** TW-08 staff face of the msg-ACL chat download (same membership
 	 *  law as the portal door: conversation membership, org-folder
 	 *  confinement — both uploadId and fileId attachments serve). */

@@ -57,6 +57,8 @@ const ICONS={
  'pin':'<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/>',
  'send':'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
  'paperclip':'<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+ 'reply':'<polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>',
+ 'clipboard-list':'<rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/>',
  'link':'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
  'check-square':'<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
  'refresh-cw':'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
@@ -602,7 +604,6 @@ function fmtToolbar(ta){
   const tb=(key,label,inner,fn)=>{const b=document.createElement('button');b.type='button';b.className='kzc-fmt__btn';b.dataset.fmt=key;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=inner;b.addEventListener('click',fn);bar.appendChild(b);return b;};
   tb('bold',t('Bold'),'<b aria-hidden="true">B</b>',wrap('*','*'));
   tb('italic',t('Italic'),'<i aria-hidden="true">I</i>',wrap('_','_'));
-  tb('code',t('Code'),'<code aria-hidden="true">&lt;/&gt;</code>',wrap('`','`'));
   tb('link',t('Insert link'),icon('link'),async()=>{
     const f=await ask(t('Insert link'),null,t('Insert'),[{name:'url',label:t('Address (https://…)'),required:true,type:'url'}]);
     if(!f)return;
@@ -640,6 +641,25 @@ async function pickOrgDoc(orgId){return new Promise(res=>{
   dlg.addEventListener('close',()=>{if(!done)res(null);dlg.remove();});
   document.body.appendChild(dlg);dlg.showModal();load('');
 });}
+/* Task mention: staff picks a task, we insert the `task:{id}` token the
+   server whitelist unfurls into a chip — the user never learns syntax. */
+async function pickOrgTask(orgId,ta){
+  const r=await get('/api/portal/board?orgId='+orgId).catch(()=>null);
+  if(!r||!r.success){err(t('Could not load tasks — try again.'));return;}
+  const cards=[];const cols=(r.data&&r.data.columns)||{};
+  Object.keys(cols).forEach(st=>(cols[st].cards||[]).forEach(cd=>cards.push({cd,label:cols[st].label||st})));
+  if(!cards.length){status(t('This client has no tasks yet.'));return;}
+  const dlg=dlgShell(t('Mention a task'),'<div class="kzc-docpick__list kzc-list"></div>',t('Cancel'));
+  const pk=dlg.querySelector('.kzc-btn--primary');if(pk)pk.hidden=true;
+  const list=dlg.querySelector('.kzc-docpick__list');
+  cards.forEach(({cd,label})=>list.appendChild(rowEl({icon:'clipboard-list',title:cd.title,sub:label,ariaLabel:cd.title,onClick:()=>{
+    const s=ta.selectionStart,v=ta.value;
+    ta.value=v.slice(0,s)+'task:'+cd.id+' '+v.slice(ta.selectionEnd);
+    ta.focus();dlg.close('');dlg.remove();
+  }})));
+  dlg.addEventListener('close',()=>dlg.remove());
+  document.body.appendChild(dlg);dlg.showModal();
+}
 /* ── UX-01..UX-06 staff chat furniture (mirror of the portal row builder) ── */
 const SCONV_STATE={day:'',unreadDone:false,lastRead:0,windowed:false,pinnedCount:0,latestPinned:null};
 const SC_PREVIEW_MIMES=['image/png','image/jpeg','image/webp','image/gif'];
@@ -674,10 +694,13 @@ function sMsgRow(orgId,m){
   meta.appendChild(document.createTextNode((mine&&m.author===me?t('You'):(m.authorName||m.author))+' · '+new Date(m.createdAt).toLocaleString(undefined,{dateStyle:'short',timeStyle:'short'})+' '));
   if(m.pinned){const pf=h('<span class="kzc-msg__pinflag" aria-hidden="true">'+icon('pin')+'</span>').firstElementChild;meta.prepend(pf);}
   if(m.kind==='system')return row;
+  const doReply=()=>{if(window.__KZC_SET_REPLY)window.__KZC_SET_REPLY({id:m.id,preview:(m.body||'').slice(0,80)});const ta=document.getElementById('kzc-cm');if(ta)ta.focus();};
+  const rp=document.createElement('button');rp.type='button';rp.className='kzc-msg__reply';rp.title=t('Reply');rp.setAttribute('aria-label',t('Reply'));rp.innerHTML=icon('reply');
+  rp.addEventListener('click',doReply);
+  meta.appendChild(rp);
   const kb=window.CheckViewComponents.kebabMenu({
     className:'kzc-kebab',label:t('Message actions'),
     items:[
-      {id:'reply',label:t('Reply'),onPick:()=>{if(window.__KZC_SET_REPLY)window.__KZC_SET_REPLY({id:m.id,preview:(m.body||'').slice(0,80)});const ta=document.getElementById('kzc-cm');if(ta)ta.focus();}},
       {id:'copy',label:t('Copy text'),onPick:async()=>{try{await navigator.clipboard.writeText(m.body||'');status(t('Copied'));}catch(e){status(t('Could not copy — select the text and copy it yourself.'));}}},
       {id:'pin',label:m.pinned?t('Unpin'):t('Pin'),onPick:async()=>{
         const r=await put('/api/portal/orgs/'+orgId+'/messages/'+m.id+'/pin',{pinned:m.pinned?0:1}).catch(()=>({success:false}));
@@ -755,8 +778,19 @@ async function openConv(orgId,name){
   const form=h('<form id="kzc-cf" class="kzc-composer"><div class="kzc-composer__tools"></div><div class="kzc-composer__row"><label class="kzc-sr-only" for="kzc-cm">'+esc(t('Write a reply…'))+'</label><textarea id="kzc-cm" class="kzc-textarea" rows="3" maxlength="4000" autocomplete="off" placeholder="'+esc(t('Write a reply…'))+'"></textarea><button class="kzc-btn kzc-btn--primary">'+esc(t('Send'))+'</button></div></form>').firstElementChild;
   const ta=form.querySelector('#kzc-cm'),tools=form.querySelector('.kzc-composer__tools');
   tools.appendChild(fmtToolbar(ta));
-  const atBtn=document.createElement('button');atBtn.type='button';atBtn.className='kzc-fmt__btn kzc-composer__attach';atBtn.innerHTML=icon('paperclip');atBtn.title=t('Share a document');atBtn.setAttribute('aria-label',t('Share a document'));
-  tools.appendChild(atBtn);
+  const fileInp=h('<input type="file" hidden>').firstElementChild;
+  form.appendChild(fileInp);
+  /* One paperclip, three honest choices — upload, share a document already
+     in the client folder, or mention a task (inserts the task: token that
+     ChatRender unfurls into a clickable chip). */
+  const attachMenu=window.CheckViewComponents.kebabMenu({className:'kzc-kebab',label:t('Attach'),items:[
+    {id:'upload',label:t('A file from this computer'),onPick:()=>fileInp.click()},
+    {id:'doc',label:t('A document from the client folder'),onPick:async()=>{const doc=await pickOrgDoc(orgId);if(doc)setAttach({fileRef:doc.nodeId,name:doc.name});}},
+    {id:'task',label:t('A task'),onPick:()=>pickOrgTask(orgId,ta)},
+  ]});
+  attachMenu.el.querySelector('button').innerHTML=icon('paperclip');
+  attachMenu.el.classList.add('kzc-composer__attachmenu'); // keeps the paperclip visible (row-hover opacity is message-scoped)
+  tools.appendChild(attachMenu.el);
   const replyChip=h('<p id="kzc-replyto" class="kzc-replyto" hidden></p>').firstElementChild;
   const atChip=h('<p id="kzc-atchip" class="kzc-atchip" hidden></p>').firstElementChild;
   c.body.appendChild(form);
@@ -805,10 +839,20 @@ async function openConv(orgId,name){
     atChip.querySelector('.kzc-atchip__name').textContent=f.name;
     atChip.appendChild(chipX(atChip,()=>{pendingFile=null;}));atChip.hidden=false;
   };
-  atBtn.addEventListener('click',async()=>{
-    const doc=await pickOrgDoc(orgId);
-    if(doc)setAttach({fileRef:doc.nodeId,name:doc.name});
-  });
+  /* Staff upload → chat-only area; paste/drop take the same path (portal
+     parity — the placement choice only exists on the client face). */
+  const attachFile=async f=>{
+    status(t('Uploading…'));
+    const fd=new FormData();fd.append('file',f,f.name);
+    const r=await fetch(base+'/api/portal/orgs/'+orgId+'/chat-upload',{method:'POST',body:fd,headers:{'requesttoken':OC.requestToken}}).then(x=>x.json()).catch(()=>({success:false}));
+    status('');
+    if(!r||!r.success){err((r&&r.message)||t('Could not upload the file — try again.'));return;}
+    setAttach({uploadId:r.data.id,name:f.name});
+  };
+  fileInp.addEventListener('change',()=>{const f=fileInp.files&&fileInp.files[0];fileInp.value='';if(f)attachFile(f);});
+  ta.addEventListener('paste',e=>{const items=(e.clipboardData&&e.clipboardData.items)||[];for(const it of items){if(it.kind==='file'){e.preventDefault();const f=it.getAsFile();if(f)attachFile(f);return;}}});
+  c.card.addEventListener('dragover',e=>{e.preventDefault();});
+  c.card.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)attachFile(f);});
   /* textarea: Enter sends (input parity), Shift+Enter = newline, IME
      composition Enter must not send (isComposing — CJK input). */
   ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit();}});
@@ -817,7 +861,7 @@ async function openConv(orgId,name){
     if(!v&&!pendingFile)return; // a bare attachment is a legal message (TW-08)
     const payload={body:v,clientUuid:crypto.randomUUID()};
     if(window.__KZC_CONV_REPLY)payload.replyToId=window.__KZC_CONV_REPLY.id;
-    if(pendingFile)payload.fileRef=pendingFile.fileRef;
+    if(pendingFile){if(pendingFile.uploadId)payload.uploadId=pendingFile.uploadId;else payload.fileRef=pendingFile.fileRef;}
     window.__KZC_CONV_REPLY=null;replyChip.hidden=true;
     const r=await post('/api/portal/orgs/'+orgId+'/messages',payload);
     // send triggers the pending poll EARLY on the same chain — clear the
@@ -2296,25 +2340,32 @@ async function vSettings(section){
     saveBtn(form,()=>({preset:sel.value,providerLabel:form.querySelector('#s-label').value}));
     appearance.body.appendChild(form);
     body.appendChild(appearance.card);
-    const docsCard=sectionCard(t('Documents'),t('Upload limits, the portal file root and audit retention.'),'kzc-settings-documents');
+    const docsCard=sectionCard(t('Documents'),t('Where client files live, upload limits and audit retention.'),'kzc-settings-documents');
     const docs=h('<div class="kzc-form kzc-settings-form"><div class="kzc-settings-grid">'+field('s-max',t('Upload limit (MB)'),'number',s.uploadMaxMb)+field('s-audit',t('Audit retention (days)'),'number',s.auditKeepDays)+'</div>'
-      +'<div class="kzc-field"><span class="kzc-label" id="s-root-lbl">'+esc(t('Documents root folder'))+'</span>'
+      +'<h3 class="kzc-docsec__h">'+esc(t('Where client folders live'))+'</h3>'
+      +'<p class="kzc-docsec__hint kzc-muted">'+esc(t('KanzleiCheck keeps one folder per client inside the parent folder below. Each client folder contains a private inbox — only your office can see it — and a shared folder the client can see.'))+'</p>'
+      +'<div class="kzc-field"><span class="kzc-label" id="s-root-lbl">'+esc(t('Parent folder in your files'))+'</span>'
       +'<div class="kzc-rootpick"><span class="kzc-rootpick__cur" id="s-root-cur" aria-live="polite"></span>'
       +'<input id="s-root" class="kzc-input" type="number" hidden aria-label="'+esc(t('Root folder file ID'))+'">'
       +'<button type="button" class="kzc-btn kzc-btn--sm" id="s-root-pick">'+esc(t('Choose folder…'))+'</button></div>'
-      +'<p class="kzc-field__hint kzc-muted">'+esc(t('Every client folder lives inside this Nextcloud folder.'))+'</p></div>'
-      +'<div class="kzc-field"><label class="kzc-label" for="s-inbf">'+esc(t('Inbox folder'))+'</label><input id="s-inbf" class="kzc-input" type="text" value="'+esc(s.docsInboxFolder)+'"><p class="kzc-field__hint kzc-muted">'+esc(t('Uploads and incoming mail land here — clients cannot see inside. One name, no slashes.'))+'</p><p class="kzc-field-error" id="s-inbf-err" role="alert" hidden></p></div>'
-      +'<div class="kzc-field"><label class="kzc-label" for="s-pubf">'+esc(t('Shared folder'))+'</label><input id="s-pubf" class="kzc-input" type="text" value="'+esc(s.docsPublishedFolder)+'"><p class="kzc-field__hint kzc-muted">'+esc(t('Clients see and download everything inside. Empty shares the whole client folder.'))+'</p><p class="kzc-field-error" id="s-pubf-err" role="alert" hidden></p></div>'
-      +'<div class="kzc-field"><span class="kzc-label">'+esc(t('Structure inside the shared folder'))+'</span><p class="kzc-field__hint kzc-muted">'+esc(t('Each client gets this layout. Mark a folder writable if a read-only desktop sync may still upload into it.'))+'</p>'
+      +'<p class="kzc-field__hint kzc-muted">'+esc(t('New client folders are created inside this folder. Existing client folders stay where they are.'))+'</p></div>'
+      +'<div class="kzc-field"><label class="kzc-label" for="s-inbf">'+esc(t('Private inbox — name of the folder'))+'</label><input id="s-inbf" class="kzc-input" type="text" value="'+esc(s.docsInboxFolder)+'"><p class="kzc-field__hint kzc-muted">'+esc(t('Client uploads and incoming mail land here. Clients never see inside. One name, no slashes.'))+'</p><p class="kzc-field-error" id="s-inbf-err" role="alert" hidden></p></div>'
+      +'<div class="kzc-field"><label class="kzc-label" for="s-pubf">'+esc(t('Shared folder — name of the folder'))+'</label><input id="s-pubf" class="kzc-input" type="text" value="'+esc(s.docsPublishedFolder)+'"><p class="kzc-field__hint kzc-muted">'+esc(t('Everything inside is visible to the client in the portal and via sync. Empty = the whole client folder is shared.'))+'</p><p class="kzc-field-error" id="s-pubf-err" role="alert" hidden></p></div>'
+      +'<h3 class="kzc-docsec__h">'+esc(t('Folder layout inside the shared folder'))+'</h3>'
+      +'<p class="kzc-docsec__hint kzc-muted">'+esc(t('This layout is created in every client folder — set it up once. A folder marked “uploads allowed” stays writable for the client even though sync is read-only. Type {year} to get the current year automatically.'))+'</p>'
+      +'<div class="kzc-field">'
       +'<div class="kzc-quick-filters kzc-fkinds" id="s-fkinds" aria-label="'+esc(t('Client type'))+'"></div>'
+      +'<p class="kzc-field__hint kzc-muted" id="s-fkinds-hint">'+esc(t('Different layout per client type? Pick one — a type without its own layout uses the “Every client” layout.'))+'</p>'
       +'<div class="kzc-finherit" id="s-finherit" hidden></div>'
-      +'<div class="kzc-ftree" id="s-ftree" role="group" aria-label="'+esc(t('Folder structure'))+'"></div>'
+      +'<div class="kzc-ftree" id="s-ftree" role="group" aria-label="'+esc(t('Folder layout'))+'"></div>'
       +'<button type="button" class="kzc-btn kzc-btn--sm" id="s-fadd">'+esc(t('Add folder'))+'</button>'
       +'<p class="kzc-field-error" id="s-ftree-err" role="alert" hidden></p></div>'
-      +checkField('s-onbind',t('Create this structure when a client folder is linked'))
-      +checkField('s-roll',t('Refresh this structure for all clients once a day'))
-      +'<div class="kzc-field"><label class="kzc-label" for="s-scope">'+esc(t('Automatic apply covers'))+'</label><select id="s-scope" class="kzc-input"><option value="bound">'+esc(t('linked client folders'))+'</option><option value="active">'+esc(t('active clients only'))+'</option></select></div>'
-      +'<div class="kzc-field"><label class="kzc-label" for="s-land">'+esc(t('Portal home for clients'))+'</label><select id="s-land" class="kzc-input"><option value="start">'+esc(t('Home'))+'</option><option value="chat">'+esc(t('Chat'))+'</option><option value="tasks">'+esc(t('Tasks'))+'</option></select></div>'
+      +'<h3 class="kzc-docsec__h">'+esc(t('Keeping client folders up to date'))+'</h3>'
+      +checkField('s-onbind',t('Create the layout automatically when a client folder is linked'))
+      +checkField('s-roll',t('Repair missing folders for all clients once a day'))
+      +'<div class="kzc-field"><label class="kzc-label" for="s-scope">'+esc(t('Daily repair applies to'))+'</label><select id="s-scope" class="kzc-input"><option value="bound">'+esc(t('linked client folders'))+'</option><option value="active">'+esc(t('active clients only'))+'</option></select></div>'
+      +'<h3 class="kzc-docsec__h">'+esc(t('Client portal'))+'</h3>'
+      +'<div class="kzc-field"><label class="kzc-label" for="s-land">'+esc(t('First page a client sees after sign-in'))+'</label><select id="s-land" class="kzc-input"><option value="start">'+esc(t('Home'))+'</option><option value="chat">'+esc(t('Chat'))+'</option><option value="tasks">'+esc(t('Tasks'))+'</option></select></div>'
       +'<div class="kzc-actions"></div></div>').firstElementChild;
     docs.querySelector('#s-onbind').checked=!!s.docsSkeletonOnBind;
     docs.querySelector('#s-roll').checked=!!s.docsSkeletonRollover;
@@ -2326,7 +2377,7 @@ async function vSettings(section){
        see audiocheck common/folder-picker). */
     const rootCur=docs.querySelector('#s-root-cur'),rootIdInp=docs.querySelector('#s-root'),rootPickBtn=docs.querySelector('#s-root-pick');
     let rootPick={id:s.docsRootId||'',path:s.docsRootPath||''};
-    const showRoot=()=>{rootCur.textContent=rootPick.id?((rootPick.path||'')+' (#'+rootPick.id+')').trim():t('not set');};
+    const showRoot=()=>{rootCur.textContent=rootPick.id?(rootPick.path||('#'+rootPick.id)):t('not set');};
     showRoot();
     const resolvePicked=async p=>{
       const norm=('/'+String(p||'').replace(/^\/+/,'')).replace(/\/+$/,'');
@@ -2379,11 +2430,11 @@ async function vSettings(section){
       ftree.innerHTML='';finh.hidden=true;finh.innerHTML='';
       if(fKind!==''&&!nodes.length){
         finh.hidden=false;
-        finh.appendChild(h('<p class="kzc-muted"></p>').firstElementChild).textContent=t('Same structure as every client.');
-        finh.appendChild(btn(t('Customize for this client type'),()=>{const d=treeLines(FT['']);FT[fKind]=linesToTree(d.t,d.w);renderTree();},{sm:true}));
+        finh.appendChild(h('<p class="kzc-muted"></p>').firstElementChild).textContent=t('This client type uses the “Every client” layout.');
+        finh.appendChild(btn(t('Create a separate layout for this type'),()=>{const d=treeLines(FT['']);FT[fKind]=linesToTree(d.t,d.w);renderTree();},{sm:true}));
       }
       if(fKind===''&&!nodes.length){
-        ftree.appendChild(h('<div class="kzc-ftree__empty kzc-muted">'+esc(t('No folders yet — the shared folder is used as-is.'))+'</div>').firstElementChild);
+        ftree.appendChild(h('<div class="kzc-ftree__empty kzc-muted">'+esc(t('No folders yet — clients see the shared folder as it is. Add a folder to give them a structure.'))+'</div>').firstElementChild);
       }
       const build=(ns,ul,depth)=>{
         ns.forEach(n=>{
@@ -2403,7 +2454,7 @@ async function vSettings(section){
             n.name=inp.value;
             const e=rowCheck(n,ns,depth);rowErr.hidden=!e;rowErr.textContent=e||'';inp.setAttribute('aria-invalid',e?'true':'false');
             tokRE.lastIndex=0;const hasTok=tokRE.test(inp.value);pv.hidden=!hasTok;if(hasTok)pv.textContent='→ '+expandSeg(inp.value);
-            wrBtn.setAttribute('aria-pressed',n.w?'true':'false');wrBtn.className='kzc-ftree__wr'+(n.w?' is-on':'');wrBtn.textContent=n.w?t('writable'):t('read-only');
+            wrBtn.setAttribute('aria-pressed',n.w?'true':'false');wrBtn.className='kzc-ftree__wr'+(n.w?' is-on':'');wrBtn.textContent=n.w?t('uploads allowed'):t('read-only');wrBtn.title=t('Allow the client to upload into this folder');
           };
           inp.addEventListener('input',refresh);
           li.querySelector('.kzc-ftree__tok').addEventListener('click',()=>{inp.value=inp.value.trim()?inp.value.trim()+' {year}':'{year}';inp.dispatchEvent(new Event('input'));inp.focus();});

@@ -49,6 +49,7 @@ return [
 		['name' => 'staffApi#updateMember', 'url' => '/api/portal/orgs/{id}/members/{identityId}', 'verb' => 'PUT', 'requirements' => ['id' => '\d+', 'identityId' => '\d+']],
 		['name' => 'staffApi#offboardOrg', 'url' => '/api/portal/orgs/{id}/offboard', 'verb' => 'POST', 'requirements' => ['id' => '\d+']],
 		['name' => 'staffApi#uploads', 'url' => '/api/portal/uploads', 'verb' => 'GET'],
+		['name' => 'staffApi#chatUpload', 'url' => '/api/portal/orgs/{id}/chat-upload', 'verb' => 'POST', 'requirements' => ['id' => '\d+']],
 		['name' => 'staffApi#reviewUpload', 'url' => '/api/portal/uploads/{id}/review', 'verb' => 'PUT', 'requirements' => ['id' => '\d+']],
 		['name' => 'staffApi#createUlink', 'url' => '/api/portal/orgs/{orgId}/ulinks', 'verb' => 'POST', 'requirements' => ['orgId' => '\d+']],
 		['name' => 'staffApi#revokeUlink', 'url' => '/api/portal/ulinks/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+']],
