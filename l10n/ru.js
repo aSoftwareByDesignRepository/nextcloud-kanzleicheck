@@ -1118,5 +1118,10 @@ OC.L10N.register(
 	"archived" : " ",
 	"you can read the history, but replies are turned off." : "  ,   .",
 	"Archived — read only." : " —  ."
+	"Folder is now writable for read-only links." : "Папка теперь доступна для записи по ссылкам только для чтения.",
+	"Write access revoked." : "Доступ на запись отозван.",
+	"Allow write" : "Разрешить запись",
+	"Revoke write" : "Отозвать запись",
+	"client writable" : "доступно клиенту для записи",
 	}
 );

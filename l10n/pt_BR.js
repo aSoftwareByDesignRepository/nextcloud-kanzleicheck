@@ -1118,5 +1118,10 @@ OC.L10N.register(
 	"archived" : "arquivada",
 	"you can read the history, but replies are turned off." : "você pode ler o histórico, mas as respostas estão desativadas.",
 	"Archived — read only." : "Arquivada — somente leitura."
+	"Folder is now writable for read-only links." : "A pasta agora é gravável para links somente leitura.",
+	"Write access revoked." : "Acesso de escrita revogado.",
+	"Allow write" : "Permitir escrita",
+	"Revoke write" : "Revogar escrita",
+	"client writable" : "gravável pelo cliente",
 	}
 );

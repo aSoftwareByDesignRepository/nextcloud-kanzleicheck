@@ -1118,5 +1118,10 @@ OC.L10N.register(
 	"archived" : "arkiverad",
 	"you can read the history, but replies are turned off." : "du kan läsa historiken men svar är avstängda.",
 	"Archived — read only." : "Arkiverad — skrivskyddad."
+	"Folder is now writable for read-only links." : "Mappen är nu skrivbar för skrivskyddade länkar.",
+	"Write access revoked." : "Skrivåtkomst återkallad.",
+	"Allow write" : "Tillåt skrivning",
+	"Revoke write" : "Återkalla skrivning",
+	"client writable" : "skrivbar för klient",
 	}
 );

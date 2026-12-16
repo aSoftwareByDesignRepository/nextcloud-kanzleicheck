@@ -1118,5 +1118,10 @@ OC.L10N.register(
 	"archived" : "",
 	"you can read the history, but replies are turned off." : "，。",
 	"Archived — read only." : " — 。"
+	"Folder is now writable for read-only links." : "此文件夹现在对只读链接可写。",
+	"Write access revoked." : "已撤销写入权限。",
+	"Allow write" : "允许写入",
+	"Revoke write" : "撤销写入",
+	"client writable" : "客户端可写",
 	}
 );

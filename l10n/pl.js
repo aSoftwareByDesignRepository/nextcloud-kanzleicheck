@@ -1118,5 +1118,10 @@ OC.L10N.register(
 	"archived" : "zarchiwizowane",
 	"you can read the history, but replies are turned off." : "możesz czytać historię, ale odpowiedzi są wyłączone.",
 	"Archived — read only." : "Zarchiwizowana — tylko do odczytu."
+	"Folder is now writable for read-only links." : "Folder jest teraz zapisywalny dla linków tylko do odczytu.",
+	"Write access revoked." : "Dostęp do zapisu cofnięty.",
+	"Allow write" : "Zezwól na zapis",
+	"Revoke write" : "Cofnij zapis",
+	"client writable" : "zapisywalny dla klienta",
 	}
 );
