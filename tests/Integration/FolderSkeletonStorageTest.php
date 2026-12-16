@@ -264,8 +264,10 @@ class FolderSkeletonStorageTest extends TestCase
 		$settings->method('getList')->willReturnCallback(fn ($key) => $key === 'docs_folder_template' ? $paths : []);
 		$service = new DocumentService(Server::get(IRootFolder::class), $settings, $orgs);
 		fwrite(STDOUT, "READY\n");
+		fflush(STDOUT);
 		fgets(STDIN);
 		fwrite(STDOUT, json_encode($service->skeletonEnsure(77, 'apply')) . "\n");
+		fflush(STDOUT);
 	}
 
 	public function testConcurrentFirstTimeCreationCreatesOneCanonicalRoot(): void
@@ -287,8 +289,8 @@ class FolderSkeletonStorageTest extends TestCase
 					$process = proc_open([PHP_BINARY, '-r', $code, (string)$docsRoot->getId(), $orgName],
 						[0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
 					$this->assertIsResource($process);
+					stream_set_timeout($pipes[1], 120);
 					$workers[] = [$process, $pipes];
-					stream_set_timeout($pipes[1], 30);
 				}
 				foreach ($workers as [$process, $pipes]) {
 					do {
@@ -316,9 +318,9 @@ class FolderSkeletonStorageTest extends TestCase
 					@proc_close($process);
 				}
 			}
-			$children = array_values(array_map(static fn ($n) => $n->getName(), $docsRoot->getDirectoryListing()));
-			$orgFolders = array_values(array_filter($children, static fn ($n) => str_starts_with($n, 'new-client-77')));
-			$this->assertCount(1, $orgFolders, 'expected one canonical org folder, got: ' . json_encode($children));
+			$names = array_values(array_map(static fn ($n) => $n->getName(), $docsRoot->getDirectoryListing()));
+			$orgFolders = array_values(array_filter($names, static fn ($n) => str_starts_with($n, 'new-client-77')));
+			$this->assertCount(1, $orgFolders, 'expected one canonical org folder, got: ' . json_encode($names));
 			$orgFolder = $docsRoot->get($orgFolders[0]);
 			$this->assertTrue($orgFolder->nodeExists('Dokumente'));
 			$published = $orgFolder->get('Dokumente');
@@ -326,6 +328,31 @@ class FolderSkeletonStorageTest extends TestCase
 				$this->assertTrue($published->nodeExists($path), 'missing ' . $path);
 			}
 			$this->assertCount(1, $published->get('01_Docs')->getDirectoryListing());
+			// safe retry after partial failure: a file blocks one path, siblings + retry recover
+			$published->newFile('Blocked', 'keep me');
+			$settings = $this->createMock(SettingsService::class);
+			$settings->method('get')->willReturnCallback(fn ($key) => $key === 'docs_root_id' ? (string)$docsRoot->getId() : '');
+			$settings->method('getNullable')->willReturn(null);
+			$settings->method('getList')->willReturnCallback(fn ($key) => $key === 'docs_folder_template'
+				? ['Blocked', 'Blocked/Sub', 'AfterRetry'] : []);
+			$org = new Org();
+			$org->setId(77);
+			$org->setName($orgName);
+			$org->setKind('company');
+			$org->setFolderId($orgFolder->getId());
+			$orgs = $this->createMock(OrgMapper::class);
+			$orgs->method('find')->willReturn($org);
+			$svc = new DocumentService($root, $settings, $orgs);
+			$partial = $svc->skeletonEnsure(77, 'apply');
+			$this->assertSame(1, $partial['failed']);
+			$this->assertSame(1, $partial['created']); // AfterRetry
+			$this->assertSame('keep me', $published->get('Blocked')->getContent());
+			$this->assertTrue($published->nodeExists('AfterRetry'));
+			// retry after fixing the blocking file
+			$published->get('Blocked')->delete();
+			$retry = $svc->skeletonEnsure(77, 'apply');
+			$this->assertSame(0, $retry['failed']);
+			$this->assertTrue($published->nodeExists('Blocked/Sub'));
 		} finally {
 			$user->delete();
 		}

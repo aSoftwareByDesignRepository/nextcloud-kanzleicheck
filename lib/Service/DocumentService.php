@@ -101,7 +101,19 @@ class DocumentService
 			}
 		} catch (NcNotFoundException) {
 		}
-		return $root->newFolder($slug);
+		try {
+			return $root->newFolder($slug);
+		} catch (\Throwable $e) {
+			// concurrent first-time creation: another process won the race
+			try {
+				$f = $root->get($slug);
+				if ($f instanceof Folder) {
+					return $f;
+				}
+			} catch (NcNotFoundException) {
+			}
+			throw $e;
+		}
 	}
 
 	/**
@@ -168,7 +180,18 @@ class DocumentService
 	public function ensureSubFolder(Folder $orgFolder, string $name): Folder
 	{
 		$f = $this->subFolder($orgFolder, $name);
-		return $f ?? $orgFolder->newFolder($name);
+		if ($f !== null) {
+			return $f;
+		}
+		try {
+			return $orgFolder->newFolder($name);
+		} catch (\Throwable $e) {
+			$f = $this->subFolder($orgFolder, $name);
+			if ($f !== null) {
+				return $f;
+			}
+			throw $e;
+		}
 	}
 
 	// ── FM-01: configurable folder contract ─────────────────────────
