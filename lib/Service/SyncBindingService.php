@@ -18,6 +18,7 @@ use OCA\KanzleiCheck\Db\SyncBindingMapper;
 use OCA\KanzleiCheck\Exception\ApiException;
 use OCA\KanzleiCheck\Exception\NotFoundException;
 use OCA\KanzleiCheck\Exception\ValidationException;
+use OCA\KanzleiCheck\Support\SyncShareRef;
 use OCP\Constants;
 use OCP\DB\Exception as DbException;
 use OCP\Files\Folder;
@@ -124,7 +125,7 @@ class SyncBindingService
 		$shareId = $b->getShareId();
 		if ($shareId !== null && $shareId !== '') {
 			try {
-				return $this->shareManager->getShareById($shareId, $uid);
+				return $this->shareManager->getShareById(SyncShareRef::fullId($shareId), $uid);
 			} catch (\Throwable) {
 				// fall through to the folder-scoped lookup
 			}
@@ -435,7 +436,7 @@ class SyncBindingService
 				$ws = $this->wflags()->wshareFor((int)$b->getId(), (int)$flag->getNodeId());
 				if ($ws !== null) {
 					try {
-						$s = $this->shareManager->getShareById($ws->getShareId());
+						$s = $this->shareManager->getShareById(SyncShareRef::fullId($ws->getShareId()));
 						$p = $s->getPermissions();
 						$ok = $s->getSharedWith() === $uid
 							&& $p === (Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE | Constants::PERMISSION_CREATE | Constants::PERMISSION_DELETE);

@@ -9,18 +9,18 @@ use OCA\KanzleiCheck\Service\IconCatalog;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The logged-in client menu is this catalog. TW-11: no 'start' item —
- * the portal lands on chat (or tasks per portal_landing). The template
- * and portal-app.js must follow it.
+ * The logged-in client menu is this catalog: Home (the consolidated
+ * to-do stack) first, then Chat/Documents/Tasks/Settings. The template
+ * and portal-app.js must follow it; portal_landing picks the entry view.
  */
 class PortalSectionCatalogTest extends TestCase
 {
-	public function testSectionsAreChatDocumentsTasksSettings(): void
+	public function testSectionsAreStartChatDocumentsTasksSettings(): void
 	{
 		$ids = PortalSectionCatalog::ids();
-		self::assertSame(['chat', 'docs', 'tasks', 'settings'], $ids);
+		self::assertSame(['start', 'chat', 'docs', 'tasks', 'settings'], $ids);
 		$labels = array_map(static fn (array $s): string => $s['label'], PortalSectionCatalog::sections());
-		self::assertSame(['Chat', 'Documents', 'Tasks', 'Settings'], $labels);
+		self::assertSame(['Home', 'Chat', 'Documents', 'Tasks', 'Settings'], $labels);
 		self::assertNotContains('more', $ids);
 	}
 

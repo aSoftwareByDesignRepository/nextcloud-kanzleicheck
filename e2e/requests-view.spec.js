@@ -119,9 +119,14 @@ test.describe('requests grouped table', () => {
 	test('header lead sits under the title, filter stays bare', async ({ page }) => {
 		await page.goto('/index.php/apps/kanzleicheck/?view=requests', { waitUntil: 'domcontentloaded' });
 		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
-		await expect(page.locator('.kzc-page-header__lead')).toHaveText(/schulden|owe you/);
-		const fltParent = await page.evaluate(() => document.querySelector('.kzc-req-filters').parentElement.id);
-		expect(fltParent).toBe('kzc-body');
+		// UX-11: requests is a tab under the Intake chrome — the page lead is
+		// the intake lead now; the old per-view lead no longer owns the header.
+		await expect(page.locator('.kzc-page-header__lead')).toHaveText(/inbound/i);
+		const fltOk = await page.evaluate(() => {
+			const f = document.querySelector('.kzc-req-filters');
+			return !!f && !!f.closest('#kzc-body') && !f.closest('.kzc-page-header');
+		});
+		expect(fltOk).toBe(true);
 	});
 
 	test('filter labels sit above fields, mine checkbox is not a chip, upload kind badge hidden', async ({ page }) => {

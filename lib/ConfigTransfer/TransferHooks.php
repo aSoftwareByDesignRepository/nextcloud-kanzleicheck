@@ -124,7 +124,7 @@ final class TransferHooks implements ConfigTransferHooks
 				? (string)(int)$value
 				: throw new \InvalidArgumentException('INVALID_FILE_ID'),
 			// parity with saveSettings: enum-reject on bad portal landing.
-			$key === 'portal_landing' => in_array($value, ['chat', 'tasks'], true)
+			$key === 'portal_landing' => in_array($value, ['start', 'chat', 'tasks'], true)
 				? $value
 				: throw new \InvalidArgumentException('INVALID_LANDING'),
 			// list settings ride as a JSON array of lines (setList format).

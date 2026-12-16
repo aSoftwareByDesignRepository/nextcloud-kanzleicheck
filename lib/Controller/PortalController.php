@@ -31,7 +31,7 @@ class PortalController extends Controller
 	public function index(): TemplateResponse
 	{
 		$landing = $this->settings->get('portal_landing');
-		return new TemplateResponse(Application::APP_ID, 'portal/app', ['csrfCookie' => CsrfService::COOKIE_NAME, 'landing' => in_array($landing, ['chat', 'tasks'], true) ? $landing : 'chat'], 'guest');
+		return new TemplateResponse(Application::APP_ID, 'portal/app', ['csrfCookie' => CsrfService::COOKIE_NAME, 'landing' => in_array($landing, ['start', 'chat', 'tasks'], true) ? $landing : 'start'], 'guest');
 	}
 
 	#[PublicPage] #[NoCSRFRequired]

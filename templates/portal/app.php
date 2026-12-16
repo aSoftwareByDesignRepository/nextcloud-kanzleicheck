@@ -9,10 +9,12 @@ use OCA\KanzleiCheck\Service\IconCatalog;
 $appId = 'kanzleicheck';
 style($appId, 'common/tokens');
 style($appId, 'common/notification-surfaces');
+style($appId, 'common/view-components');
 style($appId, 'app');
 style($appId, 'portal');
 script($appId, 'common/app-feedback');
 script($appId, 'common/toasts');
+script($appId, 'common/view-components');
 script($appId, 'common/check-dates');
 script($appId, 'common/dates');
 script($appId, 'portal-nav');
@@ -29,6 +31,7 @@ $chatSvg = '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 
 <div id="kzc-alert-region" class="kzc-sr-only" role="alert" aria-live="assertive" aria-atomic="true"></div>
 <div id="kzc-app" class="kzc-portal kzc-portal--app"
 	data-csrf-cookie="<?php p($_['csrfCookie'] ?? 'kzc_csrf'); ?>"
+	data-kzc-landing="<?php p($_['landing'] ?? 'start'); ?>"
 	data-kzc-sections="<?php p(json_encode($sectionIds, JSON_THROW_ON_ERROR)); ?>">
 	<nav id="kzc-portal-nav" class="kzc-nav" aria-label="<?php p($l->t('Portal sections')); ?>">
 		<div class="kzc-brand">

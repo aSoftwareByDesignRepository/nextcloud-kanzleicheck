@@ -22,7 +22,7 @@ let convId = 0;
 
 function db(sql) {
 	const r = spawnSync('docker', ['compose', 'exec', '-T', 'mariadb', 'mariadb',
-		'-unextcloud', '-pnextcloud_password', 'nextcloud', '-N', '-e', sql],
+		'-unextcloud', '-p' + (process.env.KZC_DB_PASSWORD || 'nextcloud_password'), 'nextcloud', '-N', '-e', sql],
 	{ cwd: COMPOSE_ROOT, encoding: 'utf8', timeout: 60_000 });
 	return (r.stdout || '').trim();
 }
@@ -56,7 +56,7 @@ DELETE FROM oc_kzc_conv WHERE id=${convId};`);
 		await page.goto(`${APP}/?view=inbox&org=${orgId}`, { waitUntil: 'domcontentloaded' });
 		const cf = page.locator('#kzc-cf');
 		const cm = page.locator('#kzc-cm');
-		const btn = cf.locator('button');
+		const btn = cf.locator('button.kzc-btn--primary'); // send: toolbar/attach buttons live in the same form
 		await cm.waitFor({ state: 'visible', timeout: 15000 });
 
 		await expect(cm).toHaveJSProperty('tagName', 'TEXTAREA');

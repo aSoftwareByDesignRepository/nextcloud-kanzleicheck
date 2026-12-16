@@ -21,7 +21,7 @@ test.describe('client portal shell', () => {
 		await expect(nav).toBeVisible();
 		await expect(page.locator('.kzc-tabbar')).toHaveCount(0);
 		await expect(page.locator('[data-view="more"]')).toHaveCount(0);
-		const ids = await page.locator('.kzc-tab').evaluateAll((els) => els.map((el) => el.getAttribute('data-view')));
+		const ids = await page.locator('.kzc-nav__link[data-view]').evaluateAll((els) => els.map((el) => el.getAttribute('data-view')));
 		expect(ids).toEqual(['start', 'chat', 'docs', 'tasks', 'settings']);
 		await expect(page.locator('[data-view="tasks"] .kzc-nav__name')).toHaveText(/^(Tasks|Aufgaben)$/);
 		await expect(page.locator('[data-view="settings"] .kzc-nav__name')).toHaveText(/^(Settings|Einstellungen)$/);
@@ -33,7 +33,7 @@ test.describe('client portal shell', () => {
 		const stage = await page.locator('.kzc-portal__stage').boundingBox();
 		expect(stage.x).toBeGreaterThanOrEqual(box.x + box.width - 2);
 		expect(stage.width).toBeGreaterThan(700);
-		const stripe = await page.locator('body > .kzc-stripe').boundingBox();
+		const stripe = await page.locator('.kzc-stripe').first().boundingBox();
 		expect(stripe.height).toBeGreaterThanOrEqual(19);
 		expect(stripe.height).toBeLessThanOrEqual(21);
 		expect(stripe.y).toBeLessThanOrEqual(1);

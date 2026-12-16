@@ -21,6 +21,12 @@ if (fs.existsSync(envFile)) {
 // readers. Project dependency sequences them after the main run instead.
 const LOCALE_MUTATORS = ['e2e/l10n-sweep-rendered.spec.js', 'e2e/transfer-plural-verdict.spec.js'];
 
+// Specs that flip global appconfig mid-run (door_restricted, app_admins).
+// While door_restricted=1, concurrent portal-login legs get no OTP — the
+// whole shared box is affected, not just the spec's own page. Sequenced
+// after main like LOCALE_MUTATORS; each mutator restores state in finally.
+const APPCONFIG_MUTATORS = ['e2e/desktop-sync.spec.js'];
+
 module.exports = defineConfig({
 	testDir: '.',
 	globalSetup: './tests/e2e/global-setup.js',
@@ -36,8 +42,9 @@ module.exports = defineConfig({
 		{
 			name: 'main',
 			testMatch: ['tests/e2e/**/*.spec.js', 'e2e/**/*.spec.js'],
-			testIgnore: LOCALE_MUTATORS,
+			testIgnore: [...LOCALE_MUTATORS, ...APPCONFIG_MUTATORS],
 		},
 		{ name: 'locale-mutators', testMatch: LOCALE_MUTATORS, dependencies: ['main'] },
+		{ name: 'appconfig-mutators', testMatch: APPCONFIG_MUTATORS, dependencies: ['main'] },
 	],
 });

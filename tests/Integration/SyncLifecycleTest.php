@@ -273,7 +273,33 @@ INSERT INTO oc_kzc_member (identity_id,org_id,role,created_at,created_by) SELECT
 		$this->assertSame('1', self::db("SELECT configvalue FROM oc_appconfig WHERE appid='kanzleicheck' AND configkey='door_restricted'"));
 	}
 
-	/** @depends testDoorOpenRefusedWithLiveBindings */
+	/**
+	 * US-S11 AC-1 / GAC-7: the uninstall repair step revokes every tracked
+	 * share BEFORE kzc_sync drops. Proving the real `occ app:remove` inside
+	 * the suite would nuke the dev instance, so the leg invokes the step's
+	 * removal logic directly against the live oc_share row — the exact code
+	 * path UninstallRepairFlow::isRemovalContext() gates.
+	 * @depends testDoorOpenRefusedWithLiveBindings
+	 */
+	public function testUninstallRepairRevokesBindingShares(): void
+	{
+		$this->need();
+		$sid = self::db("SELECT share_id FROM oc_kzc_sync WHERE org_id=" . self::$orgId . " ORDER BY id DESC LIMIT 1");
+		$this->assertNotSame('', $sid, 'no binding share_id recorded');
+		$this->assertSame('1', self::db("SELECT COUNT(*) FROM oc_share WHERE id=" . (int)$sid), 'binding share missing pre-uninstall');
+		$step = \OCP\Server::get(\OCA\KanzleiCheck\Repair\UninstallRevokeSyncShares::class);
+		$step->revokeBindingShares(new class implements \OCP\Migration\IOutput {
+			public function debug(string $message): void {}
+			public function info($message): void {}
+			public function warning($message): void {}
+			public function startProgress($max = 0): void {}
+			public function advance($step = 1, $description = ''): void {}
+			public function finishProgress(): void {}
+		});
+		$this->assertSame('0', self::db("SELECT COUNT(*) FROM oc_share WHERE id=" . (int)$sid), 'uninstall step left a dangling share');
+	}
+
+	/** @depends testUninstallRepairRevokesBindingShares */
 	public function testRevokeDeletesShareAndUnbindClears(): void
 	{
 		$this->need();

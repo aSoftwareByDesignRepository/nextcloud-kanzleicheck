@@ -54,12 +54,17 @@ const ICONS={
  'edit':'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
  'copy':'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
  'trash':'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+ 'pin':'<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/>',
  'send':'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+ 'paperclip':'<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+ 'link':'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+ 'check-square':'<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+ 'refresh-cw':'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
 };
 const icon=(n,cls)=>'<svg class="'+(cls||'kzc-icon')+'" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[n]||ICONS['layout-grid'])+'</svg>';
 /* view→header-icon map — mirrors PageController::VIEWS / SETTINGS_SECTIONS
    so the page-header icon follows SPA view switches without a reload. */
-const PAGE_ICONS={overview:'home',inbox:'inbox',board:'clipboard-list',requests:'file-check',orgs:'users',uploads:'upload',holds:'file-warning',forms:'clipboard-check',people:'users',settings:'settings'};
+const PAGE_ICONS={overview:'home',inbox:'inbox',board:'clipboard-list',intake:'file-check',requests:'file-check',orgs:'users',uploads:'upload',holds:'file-warning',forms:'clipboard-check',people:'users',settings:'settings'};
 const SETTINGS_ICONS={general:'settings',access:'lock',mail:'inbox',license:'file-check'};
 const well=(v,n)=>'<span class="kzc-notif-icon-well kzc-notif-icon-well--'+(v||'neutral')+'" aria-hidden="true">'+icon(n)+'</span>';
 const badge=(v,text)=>'<span class="kzc-badge kzc-badge--'+v+'"><span class="kzc-badge__dot" aria-hidden="true"></span><span class="kzc-badge__label">'+esc(text)+'</span></span>';
@@ -73,7 +78,7 @@ const STATE_LABEL={
  draft:()=>t('draft'),finalizing:()=>t('finalizing'),finalized:()=>t('finalized'),partially_paid:()=>t('partially_paid'),paid:()=>t('paid'),paid_pending_sync:()=>t('paid_pending_sync'),voiding:()=>t('voiding'),written_off:()=>t('written_off'),
 };
 const stateLabel=s=>{const f=STATE_LABEL[s];return f?f():String(s==null?'':s);};
-const SOURCE_LABEL={portal:()=>t('Client portal'),app:()=>t('companion app'),intake:()=>t('e-mail intake'),ulink:()=>t('Upload link'),form:()=>t('Form')};
+const SOURCE_LABEL={portal:()=>t('Client portal'),app:()=>t('companion app'),intake:()=>t('e-mail intake'),ulink:()=>t('Upload link'),form:()=>t('Form'),chat:()=>t('Chat attachment')};
 const sourceLabel=s=>{const f=SOURCE_LABEL[s];return f?f():String(s==null?'':s);};
 const PRESET_LABEL={generic:()=>t('Generic'),tax_office:()=>t('Tax advisory'),agency:()=>t('Agency'),property:()=>t('Property management'),it_service:()=>t('IT service')};
 const presetLabel=s=>{const f=PRESET_LABEL[s];return f?f():String(s==null?'':s);};
@@ -414,8 +419,10 @@ function tplBuilder(title,okLabel,opts){return new Promise(res=>{
  * page header and live regions; the SPA only owns the view body inside
  * #kzc-staff-view. chrome() retitles the shell header + marks the active
  * nav item, then hands back a fresh body container. */
-const TITLES={overview:()=>t('Overview'),inbox:()=>t('Messages'),board:()=>t('Tasks'),requests:()=>t('Requests'),orgs:()=>t('Clients'),uploads:()=>t('Uploads'),holds:()=>t('Mail review'),forms:()=>t('Questionnaires'),people:()=>t('People'),settings:()=>t('Settings')};
+const TITLES={overview:()=>t('Overview'),inbox:()=>t('Messages'),board:()=>t('Tasks'),intake:()=>t('Intake'),requests:()=>t('Requests'),orgs:()=>t('Clients'),uploads:()=>t('Uploads'),holds:()=>t('Mail review'),forms:()=>t('Questionnaires'),people:()=>t('People'),settings:()=>t('Settings')};
+const LEGACY_VIEW_IDS={requests:1,holds:1,forms:1}; // retired → intake tab (UX-11)
 function markNav(active){
+  if(LEGACY_VIEW_IDS[active])active='intake';
   document.querySelectorAll('#app-navigation .kzc-nav__link').forEach(a=>{
     let on=false;
     try{
@@ -559,31 +566,239 @@ async function vInbox(mine){
    - the painted-org check (o!==CONV_ORG) drops cross-org responses before
      they can paint or corrupt CONV_LAST (stale_response_render_clobber). */
 let CONV_ORG=null,CONV_LAST=0,CONV_TIMER=null,CONV_BUSY=0,CONV_WANT=false,CONV_GEN=0,CONV_MARKED=0;
+/* TW-07 composer: the toolbar writes the whitelisted markers (*b*, _i_,
+   `code`, bare URLs) into the textarea — source text stays plain, the
+   server renders bodyHtml on read. Buttons + typed markers produce the
+   same source, so both paths round-trip identically. */
+function fmtToolbar(ta){
+  const bar=h('<div class="kzc-fmt" role="toolbar"></div>').firstElementChild;
+  bar.setAttribute('aria-label',t('Text formatting'));
+  const wrap=(pre,post)=>()=>{
+    const s=ta.selectionStart,e=ta.selectionEnd,v=ta.value,sel=v.slice(s,e);
+    ta.value=v.slice(0,s)+pre+sel+post+v.slice(e);
+    ta.focus();
+    ta.setSelectionRange(sel?s+pre.length:s+pre.length,sel?s+pre.length+sel.length:s+pre.length);
+  };
+  const tb=(key,label,inner,fn)=>{const b=document.createElement('button');b.type='button';b.className='kzc-fmt__btn';b.dataset.fmt=key;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=inner;b.addEventListener('click',fn);bar.appendChild(b);return b;};
+  tb('bold',t('Bold'),'<b aria-hidden="true">B</b>',wrap('*','*'));
+  tb('italic',t('Italic'),'<i aria-hidden="true">I</i>',wrap('_','_'));
+  tb('code',t('Code'),'<code aria-hidden="true">&lt;/&gt;</code>',wrap('`','`'));
+  tb('link',t('Insert link'),icon('link'),async()=>{
+    const f=await ask(t('Insert link'),null,t('Insert'),[{name:'url',label:t('Address (https://…)'),required:true,type:'url'}]);
+    if(!f)return;
+    const u=(f.url||'').trim();
+    if(!/^https?:\/\//i.test(u)){err(t('Links must start with http:// or https://'));return;}
+    const s=ta.selectionStart,v=ta.value;
+    ta.value=v.slice(0,s)+u+v.slice(ta.selectionEnd);
+    ta.focus();ta.setSelectionRange(s+u.length,s+u.length);
+  });
+  return bar;
+}
+/* TW-08 staff share: pick an org document by drilling through the live
+   tree — same per-level API the org documents card uses (FM-02/FM-03
+   confinement is server-side; the picker just browses). */
+async function pickOrgDoc(orgId){return new Promise(res=>{
+  let done=false;
+  const dlg=dlgShell(t('Share a document'),'<div class="kzc-docpick"><div class="kzc-crumbs kzc-docpick__crumbs" aria-label="'+esc(t('Folders'))+'"></div><div class="kzc-docpick__list kzc-list"></div><p class="kzc-docpick__err kzc-field-error" role="alert" hidden></p></div>',t('Close'));
+  const list=dlg.querySelector('.kzc-docpick__list'),crumbs=dlg.querySelector('.kzc-docpick__crumbs'),errEl=dlg.querySelector('.kzc-docpick__err');
+  dlg.querySelector('.kzc-btn--primary').hidden=true; // click-to-pick — no confirm step
+  dlg.querySelector('.kzc-dialog__cancel').textContent=t('Close');
+  async function load(p){
+    errEl.hidden=true;list.innerHTML='<p class="kzc-muted kzc-docpick__loading">'+esc(t('Loading…'))+'</p>';
+    const r=await get('/api/portal/orgs/'+orgId+'/documents'+(p?'?path='+encodeURIComponent(p):''));
+    if(!r.success){list.innerHTML='';errEl.hidden=false;errEl.textContent=r.message||t('Could not load the folder.');return;}
+    crumbs.innerHTML='';
+    const mk=(label,pp)=>{crumbs.appendChild(btn(label,()=>load(pp),{sm:true,variant:'ghost'}));};
+    mk(t('All documents'),'');
+    const segs=(p||'').split('/').filter(Boolean);
+    segs.forEach((seg,i)=>{crumbs.appendChild(document.createTextNode(' / '));mk(seg,segs.slice(0,i+1).join('/'));});
+    list.innerHTML='';
+    (r.data.folders||[]).forEach(fo=>list.appendChild(rowEl({icon:'folder',title:fo.name,sub:t('Folder'),ariaLabel:fo.name,onClick:()=>load(fo.path)})));
+    (r.data.files||[]).forEach(fl=>list.appendChild(rowEl({icon:'file-text',title:fl.name,ariaLabel:fl.name,onClick:()=>{done=true;res({nodeId:fl.id,name:fl.name});dlg.close('');}})));
+    if(!list.children.length)list.appendChild(h('<p class="kzc-muted kzc-docpick__loading">'+esc(t('This folder is empty.'))+'</p>').firstElementChild);
+  }
+  dlg.addEventListener('close',()=>{if(!done)res(null);dlg.remove();});
+  document.body.appendChild(dlg);dlg.showModal();load('');
+});}
+/* ── UX-01..UX-06 staff chat furniture (mirror of the portal row builder) ── */
+const SCONV_STATE={day:'',unreadDone:false,lastRead:0,windowed:false,pinnedCount:0,latestPinned:null};
+const SC_PREVIEW_MIMES=['image/png','image/jpeg','image/webp','image/gif'];
+const sDayKey=iso=>{const d=new Date(iso);return isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const sDayLabel=iso=>{const d=new Date(iso);return sDayKey(iso)===sDayKey(new Date().toISOString())?t('Today'):d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});};
+function sAttachCard(orgId,m){
+  const meta=m.attach||{name:t('Attachment'),size:0,mime:''};
+  const url='/api/portal/orgs/'+orgId+'/chat/files/'+m.id;
+  const card=h('<div class="kzc-msg__attachcard"></div>').firstElementChild;
+  if(SC_PREVIEW_MIMES.indexOf(meta.mime)!==-1){const img=h('<img class="kzc-msg__attachimg" alt="" loading="lazy">').firstElementChild;img.alt=meta.name;img.src=url;card.appendChild(img);}
+  const a=document.createElement('a');a.className='kzc-msg__attach';a.innerHTML=icon('paperclip');a.target='_blank';a.rel='noopener';a.href=url;
+  const nm=document.createElement('span');nm.className='kzc-msg__attachname';nm.textContent=meta.name;
+  const sz=document.createElement('span');sz.className='kzc-msg__attachsize kzc-muted';sz.textContent=meta.size?(Docs?Docs.fmtSize(meta.size):Math.ceil(meta.size/1024)+' KB'):'';
+  a.appendChild(nm);a.appendChild(sz);card.appendChild(a);
+  return card;
+}
+function sMsgRow(orgId,m){
+  const mine=m.kind==='staff';
+  const row=h('<div class="kzc-msg'+(mine?' kzc-msg--mine':'')+(m.kind==='system'?' kzc-msg--system':'')+(m.pinned?' kzc-msg--pinned':'')+'"><div class="kzc-msg__quote" hidden></div><div class="kzc-msg__body"></div><div class="kzc-msg__meta"></div></div>').firstElementChild;
+  row.dataset.msgId=m.id;
+  if(m.reply_to){const q=row.querySelector('.kzc-msg__quote');q.hidden=false;q.textContent=(m.reply_to.authorKind==='staff'?t('Office'):t('Client'))+': '+(m.reply_to.preview||'');}
+  const bb=row.querySelector('.kzc-msg__body');
+  if(m.bodyHtml){bb.innerHTML=m.bodyHtml;/* server whitelist render (TW-07) */}else{bb.textContent=m.body||'';}
+  if(m.uploadId||m.fileId)bb.appendChild(sAttachCard(orgId,m));
+  bb.querySelectorAll('.kzc-task-chip').forEach(chip=>{
+    chip.style.cursor='pointer';chip.title=t('Open task');
+    chip.onclick=()=>{const tid=+chip.dataset.taskId;if(tid&&typeof openTaskDetail==='function')openTaskDetail(tid);};
+  });
+  const meta=row.querySelector('.kzc-msg__meta');
+  meta.appendChild(document.createTextNode((m.authorName||m.author)+' · '+new Date(m.createdAt).toLocaleString()+' '));
+  if(m.pinned){const pf=h('<span class="kzc-msg__pinflag" aria-hidden="true">'+icon('pin')+'</span>').firstElementChild;meta.prepend(pf);}
+  if(m.kind==='system')return row;
+  const kb=window.CheckViewComponents.kebabMenu({
+    className:'kzc-kebab',label:t('Message actions'),
+    items:[
+      {id:'reply',label:t('Reply'),onPick:()=>{if(window.__KZC_SET_REPLY)window.__KZC_SET_REPLY({id:m.id,preview:(m.body||'').slice(0,80)});const ta=document.getElementById('kzc-cm');if(ta)ta.focus();}},
+      {id:'copy',label:t('Copy text'),onPick:async()=>{try{await navigator.clipboard.writeText(m.body||'');status(t('Copied'));}catch(e){status(t('Could not copy — select the text and copy it yourself.'));}}},
+      {id:'pin',label:m.pinned?t('Unpin'):t('Pin'),onPick:async()=>{
+        const r=await put('/api/portal/orgs/'+orgId+'/messages/'+m.id+'/pin',{pinned:m.pinned?0:1}).catch(()=>({success:false}));
+        if(!r.success){err(t('Could not save — try again.'));return;}
+        m.pinned=!m.pinned;
+        // incremental pulls never rewrite painted rows — repaint this row so
+        // the pin flag and the menu's Pin/Unpin label stay truthful.
+        row.replaceWith(sMsgRow(orgId,m));
+        pullConv(CONV_GEN);
+      }},
+    ]});
+  meta.appendChild(kb.el);
+  return row;
+}
+function sPaintMsg(box,orgId,m){
+  const k=sDayKey(m.createdAt);
+  if(k&&SCONV_STATE.day!==k){SCONV_STATE.day=k;box.appendChild(h('<div class="kzc-daysep" role="separator"><span class="kzc-daysep__label">'+esc(sDayLabel(m.createdAt))+'</span></div>').firstElementChild);}
+  if(!SCONV_STATE.unreadDone&&SCONV_STATE.lastRead&&m.id>SCONV_STATE.lastRead&&m.kind!=='staff'){
+    SCONV_STATE.unreadDone=true;
+    box.appendChild(h('<div class="kzc-unread" role="separator"><span class="kzc-unread__label">'+esc(t('New messages'))+'</span></div>').firstElementChild);
+  }
+  box.appendChild(sMsgRow(orgId,m));
+}
+async function sJumpToMsg(box,orgId,msgId){
+  const r=await get('/api/portal/orgs/'+orgId+'/messages?around='+msgId).catch(()=>null);
+  if(!r||!r.success||!r.data||!r.data.messages){status(t('Could not open that message — it may have been removed.'));return;}
+  box.innerHTML='';SCONV_STATE.day='';SCONV_STATE.unreadDone=true;SCONV_STATE.windowed=true;
+  r.data.messages.forEach(m=>sPaintMsg(box,orgId,m));
+  const anchor=box.querySelector('[data-msg-id="'+msgId+'"]');
+  if(anchor){anchor.classList.add('kzc-msg--hl');anchor.scrollIntoView({block:'center'});setTimeout(()=>anchor.classList.remove('kzc-msg--hl'),2400);}
+  const pill=document.getElementById('kzc-latest');if(pill)pill.hidden=false;
+}
+function sPaintBanner(host,orgId){
+  host.innerHTML='';
+  if(!SCONV_STATE.pinnedCount)return;
+  const b=h('<button type="button" class="kzc-pinbanner"><span class="kzc-pinbanner__ic" aria-hidden="true">'+icon('pin')+'</span><span class="kzc-pinbanner__txt"></span><span class="kzc-pinbanner__count"></span></button>').firstElementChild;
+  b.querySelector('.kzc-pinbanner__txt').textContent=SCONV_STATE.latestPinned?((SCONV_STATE.latestPinned.body||'').slice(0,60)):'';
+  b.querySelector('.kzc-pinbanner__count').textContent=SCONV_STATE.pinnedCount>1?t('{n} pinned',{n:SCONV_STATE.pinnedCount}):t('Pinned');
+  b.addEventListener('click',async()=>{
+    const r=await get('/api/portal/orgs/'+orgId+'/messages?pinned=1').catch(()=>null);
+    const dlg=document.createElement('dialog');dlg.className='kzc-dialog';
+    dlg.innerHTML='<form method="dialog" class="kzc-dialog__form"><div class="kzc-dialog__head"><h2 class="kzc-dialog__title"></h2><button type="button" class="kzc-dialog__close" aria-label="'+esc(t('Close'))+'">'+icon('x')+'</button></div><div class="kzc-dialog__body"><div class="kzc-pinlist"></div></div></form>';
+    dlg.querySelector('.kzc-dialog__title').textContent=t('Pinned messages');
+    dlg.querySelector('.kzc-dialog__close').addEventListener('click',()=>dlg.close(''));
+    const list=dlg.querySelector('.kzc-pinlist');
+    const msgs=(r&&r.success&&r.data&&r.data.messages)||[];
+    if(!msgs.length)list.appendChild(h('<p class="kzc-muted">'+esc(t('Nothing pinned'))+'</p>').firstElementChild);
+    msgs.forEach(m=>{
+      const b2=h('<button type="button" class="kzc-pinlist__row"><span class="kzc-pinlist__who"></span><span class="kzc-pinlist__body"></span></button>').firstElementChild;
+      b2.querySelector('.kzc-pinlist__who').textContent=m.authorName||m.author;
+      b2.querySelector('.kzc-pinlist__body').textContent=(m.body||'').slice(0,120);
+      b2.addEventListener('click',()=>{dlg.close('');sJumpToMsg(document.getElementById('kzc-msgs'),orgId,m.id);});
+      list.appendChild(b2);
+    });
+    dlg.addEventListener('close',()=>dlg.remove());
+    document.body.appendChild(dlg);dlg.showModal();
+  });
+  host.appendChild(b);
+}
 async function openConv(orgId,name){
   VIEW_SEQ++;
   if(CONV_TIMER){clearTimeout(CONV_TIMER);CONV_TIMER=null;}
   CONV_ORG=orgId;CONV_LAST=0;CONV_MARKED=0;
+  SCONV_STATE.day='';SCONV_STATE.unreadDone=false;SCONV_STATE.lastRead=0;SCONV_STATE.windowed=false;SCONV_STATE.pinnedCount=0;SCONV_STATE.latestPinned=null;
   const gen=++CONV_GEN;
   const body=chrome('inbox',t('Chat')+' — '+name);
   const c=card(name,t('Client conversation — new replies poll every 15 seconds.'));
   c.actions.appendChild(backBtn(t('All messages'),'inbox'));
-  c.body.appendChild(h('<div id="kzc-msgs" class="kzc-msgs"></div>'));
-  c.body.appendChild(h('<form id="kzc-cf" class="kzc-composer"><label class="kzc-sr-only" for="kzc-cm">'+esc(t('Write a reply…'))+'</label><textarea id="kzc-cm" class="kzc-textarea" rows="3" maxlength="4000" required autocomplete="off" placeholder="'+esc(t('Write a reply…'))+'"></textarea><button class="kzc-btn kzc-btn--primary">'+esc(t('Send'))+'</button></form>'));
+  c.body.appendChild(h('<div id="kzc-pinbanner" class="kzc-pinbanner__host"></div>'));
+  /* UX-06 in-chat search (staff face) — same ?q= → hits → ?around flow. */
+  c.body.appendChild(h('<form id="kzc-msgsearch" class="kzc-msgsearch" role="search"><label class="kzc-sr-only" for="kzc-msgq">'+esc(t('Search messages'))+'</label><input id="kzc-msgq" class="kzc-input" type="search" minlength="2" placeholder="'+esc(t('Search messages'))+'"><button class="kzc-btn kzc-btn--flat">'+esc(t('Search'))+'</button></form>').firstElementChild);
+  c.body.appendChild(h('<div class="kzc-msgs__wrap"><div id="kzc-msgs" class="kzc-msgs"></div><button id="kzc-latest" type="button" class="kzc-latest" hidden>'+esc(t('↓ Latest'))+'</button></div>').firstElementChild);
+  const form=h('<form id="kzc-cf" class="kzc-composer"><div class="kzc-composer__tools"></div><div class="kzc-composer__row"><label class="kzc-sr-only" for="kzc-cm">'+esc(t('Write a reply…'))+'</label><textarea id="kzc-cm" class="kzc-textarea" rows="3" maxlength="4000" autocomplete="off" placeholder="'+esc(t('Write a reply…'))+'"></textarea><button class="kzc-btn kzc-btn--primary">'+esc(t('Send'))+'</button></div></form>').firstElementChild;
+  const ta=form.querySelector('#kzc-cm'),tools=form.querySelector('.kzc-composer__tools');
+  tools.appendChild(fmtToolbar(ta));
+  const atBtn=document.createElement('button');atBtn.type='button';atBtn.className='kzc-fmt__btn kzc-composer__attach';atBtn.innerHTML=icon('paperclip');atBtn.title=t('Share a document');atBtn.setAttribute('aria-label',t('Share a document'));
+  tools.appendChild(atBtn);
+  const replyChip=h('<p id="kzc-replyto" class="kzc-replyto" hidden></p>').firstElementChild;
+  const atChip=h('<p id="kzc-atchip" class="kzc-atchip" hidden></p>').firstElementChild;
+  c.body.appendChild(form);
+  c.body.appendChild(atChip);
+  c.body.appendChild(replyChip);
   body.appendChild(c.card);
+  const chipX=(box,cleanup)=>{const x=btn(t('Remove'),null,{iconOnly:true,variant:'ghost',sm:true});x.innerHTML=icon('x');x.classList.add('kzc-chip__x');x.addEventListener('click',()=>{if(cleanup)cleanup();box.hidden=true;box.innerHTML='';});return x;};
+  const setReplyTo=m=>{
+    if(!m){window.__KZC_CONV_REPLY=null;replyChip.hidden=true;return;}
+    window.__KZC_CONV_REPLY={id:m.id};
+    replyChip.innerHTML='<span class="kzc-replyto__text"></span>';
+    replyChip.querySelector('.kzc-replyto__text').textContent=t('Reply to')+': '+(m.preview||'');
+    replyChip.appendChild(chipX(replyChip,()=>{window.__KZC_CONV_REPLY=null;}));replyChip.hidden=false;
+  };
+  window.__KZC_SET_REPLY=setReplyTo; // reply buttons paint in pullConv — mount-scoped hook
+  const msgsBox=c.body.querySelector('#kzc-msgs');
+  c.body.querySelector('#kzc-latest').addEventListener('click',()=>{
+    c.body.querySelector('#kzc-latest').hidden=true;
+    SCONV_STATE.windowed=false;CONV_LAST=0;msgsBox.innerHTML='';SCONV_STATE.day='';SCONV_STATE.unreadDone=false;
+    pullConv(gen);
+  });
+  const sform=c.body.querySelector('#kzc-msgsearch'),sq=sform.querySelector('#kzc-msgq');
+  sform.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const q=sq.value.trim();
+    if(q.length<2){status(t('Type at least 2 characters.'));return;}
+    const r=await get('/api/portal/orgs/'+orgId+'/messages?q='+encodeURIComponent(q)).catch(()=>null);
+    if(!r||!r.success){status(t('Search failed — try again.'));return;}
+    const hits=(r.data&&r.data.hits)||[];
+    msgsBox.innerHTML='';SCONV_STATE.day='';SCONV_STATE.unreadDone=true;SCONV_STATE.windowed=true;
+    if(!hits.length)msgsBox.appendChild(h('<p class="kzc-muted" style="padding:var(--kzc-space-3,12px)">'+esc(t('No matches — try different words.'))+'</p>').firstElementChild);
+    hits.forEach(hit=>{
+      const b=h('<button type="button" class="kzc-hit"><span class="kzc-hit__who"></span><span class="kzc-hit__body"></span></button>').firstElementChild;
+      b.querySelector('.kzc-hit__who').textContent=(hit.authorKind==='staff'?t('Office'):t('Client'))+' · '+new Date(hit.createdAt).toLocaleString();
+      b.querySelector('.kzc-hit__body').textContent=hit.preview||'';
+      b.addEventListener('click',()=>sJumpToMsg(msgsBox,orgId,hit.id));
+      msgsBox.appendChild(b);
+    });
+    const pill=document.getElementById('kzc-latest');if(pill)pill.hidden=false;
+  });
+  let pendingFile=null; // {fileRef,name} — consumed on send (TW-08 fileRef slot)
+  const setAttach=f=>{
+    pendingFile=f;
+    if(!f){atChip.hidden=true;atChip.innerHTML='';return;}
+    atChip.innerHTML='<span class="kzc-atchip__ic" aria-hidden="true">'+icon('paperclip')+'</span><span class="kzc-atchip__name"></span>';
+    atChip.querySelector('.kzc-atchip__name').textContent=f.name;
+    atChip.appendChild(chipX(atChip,()=>{pendingFile=null;}));atChip.hidden=false;
+  };
+  atBtn.addEventListener('click',async()=>{
+    const doc=await pickOrgDoc(orgId);
+    if(doc)setAttach({fileRef:doc.nodeId,name:doc.name});
+  });
   /* textarea: Enter sends (input parity), Shift+Enter = newline, IME
      composition Enter must not send (isComposing — CJK input). */
-  c.body.querySelector('#kzc-cm').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit();}});
-  const replyChip=h('<p id="kzc-replyto" class="kzc-replyto" hidden></p>').firstElementChild;
-  c.body.appendChild(replyChip);
-  c.body.querySelector('#kzc-cf').addEventListener('submit',async e=>{
-    e.preventDefault();const inp=document.getElementById('kzc-cm'),v=inp.value.trim();if(!v)return;
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit();}});
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();const inp=ta,v=inp.value.trim();
+    if(!v&&!pendingFile)return; // a bare attachment is a legal message (TW-08)
     const payload={body:v,clientUuid:crypto.randomUUID()};
     if(window.__KZC_CONV_REPLY)payload.replyToId=window.__KZC_CONV_REPLY.id;
+    if(pendingFile)payload.fileRef=pendingFile.fileRef;
     window.__KZC_CONV_REPLY=null;replyChip.hidden=true;
     const r=await post('/api/portal/orgs/'+orgId+'/messages',payload);
     // send triggers the pending poll EARLY on the same chain — clear the
     // armed timer first, never invoke a second self-rescheduling chain.
-    if(r.success){inp.value='';if(CONV_TIMER){clearTimeout(CONV_TIMER);CONV_TIMER=null;}pullConv(gen);}else err(r.message||t('Error'));
+    if(r.success){inp.value='';setAttach(null);if(CONV_TIMER){clearTimeout(CONV_TIMER);CONV_TIMER=null;}pullConv(gen);}else err(r.message||t('Error'));
   });
   pullConv(gen);
 }
@@ -598,31 +813,18 @@ async function pullConv(gen){
   const box=document.getElementById('kzc-msgs');
   if(!box||o!==CONV_ORG||gen!==CONV_GEN)return; // view/org switched mid-flight — drop, stop chain
   if(r&&r.success&&r.data){
+    if(r.data.lastRead!==undefined)SCONV_STATE.lastRead=r.data.lastRead;
+    if(r.data.pinnedCount!==undefined){SCONV_STATE.pinnedCount=r.data.pinnedCount;SCONV_STATE.latestPinned=r.data.latestPinned||null;sPaintBanner(document.getElementById('kzc-pinbanner'),o);}
     (r.data.messages||[]).forEach(m=>{
       if(m.id<=CONV_LAST)return; // already painted — belt dedupe vs overlapping fetches
       CONV_LAST=m.id;
-      const mine=m.kind==='staff';
-      const row=h('<div class="kzc-msg'+(mine?' kzc-msg--mine':'')+(m.kind==='system'?' kzc-msg--system':'')+'"><div class="kzc-msg__quote" hidden></div><div class="kzc-msg__body"></div><div class="kzc-msg__meta"></div></div>');
-      if(m.reply_to){const q=row.querySelector('.kzc-msg__quote');q.hidden=false;q.textContent=(m.reply_to.authorKind==='staff'?t('Office'):t('Client'))+': '+(m.reply_to.preview||'');}
-      const bb=row.querySelector('.kzc-msg__body');
-      if(m.bodyHtml){bb.innerHTML=m.bodyHtml;/* server whitelist render (TW-07) */}else{bb.textContent=m.body||'';}
-      if(m.uploadId||m.fileId){
-        const a=document.createElement('a');a.className='kzc-msg__attach';a.textContent=t('Attachment');a.target='_blank';a.rel='noopener';
-        a.href='/api/portal/orgs/'+o+'/chat/files/'+m.id; // unified msg-ACL door (uploadId + fileId)
-        bb.appendChild(document.createTextNode(' '));bb.appendChild(a);
-      }
-      bb.querySelectorAll('.kzc-task-chip').forEach(chip=>{
-        chip.style.cursor='pointer';
-        chip.title=t('Open task');
-        chip.onclick=()=>{const tid=+chip.dataset.taskId;if(tid&&typeof openTaskDetail==='function')openTaskDetail(tid);};
-      });
-      row.querySelector('.kzc-msg__meta').appendChild(document.createTextNode((m.authorName||m.author)+' · '+new Date(m.createdAt).toLocaleString()+' '));
-      const rb=btn(t('Reply'),()=>{window.__KZC_CONV_REPLY={id:m.id};const chipEl=document.getElementById('kzc-replyto');if(chipEl){chipEl.hidden=false;chipEl.textContent=t('Reply to')+': '+((m.body||'').slice(0,80));}const ta=document.getElementById('kzc-cm');if(ta)ta.focus();},true);
-      rb.classList.add('kzc-msg__reply');
-      row.querySelector('.kzc-msg__meta').appendChild(rb);
-      box.appendChild(row);
+      sPaintMsg(box,o,m);
     });
-    if(r.data.messages.length)box.scrollTop=box.scrollHeight;
+    if(r.data.messages.length){
+      const nearEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+      if(nearEnd||!SCONV_STATE.windowed)box.scrollTop=box.scrollHeight;
+      else{const pill=document.getElementById('kzc-latest');if(pill)pill.hidden=false;}
+    }
     if(r.data.state==='archived'){document.getElementById('kzc-cf')?.remove();status(t('Conversation archived (read only).'));}
   }
   /* Unread badge: advance the server read marker to the highest PAINTED id
@@ -648,29 +850,68 @@ async function vBoard(quiet){
   const body=chrome('board',t('Tasks'),null,null,quiet);
   pa([{label:t('New task'),icon:'plus',primary:true,onClick:async()=>{
     const orgs=(await get('/api/portal/orgs')).data.orgs;
-    const f=await ask(t('New task'),null,t('Create'),[
+    // UX-09: org picked first — its enabled templates (org ∪ global,
+    // uniform-404 handled server-side) then drive the create endpoint.
+    const orgPick=await ask(t('New task'),null,t('Continue'),[
       {name:'orgId',label:t('Client'),type:'select',options:orgs.map(o=>[o.id,o.name])},
+    ]);
+    if(!orgPick)return;
+    const oid=+orgPick.orgId;
+    const tpl=(await get('/api/portal/orgs/'+oid+'/series').catch(()=>null));
+    const tplOpts=[['',t('Blank task')]].concat(((tpl&&tpl.success&&tpl.data&&tpl.data.templates)||[]).filter(tp=>tp.enabled!==false&&tp.kind==='task').map(tp=>[String(tp.id),tp.title||('#'+tp.id)]));
+    const f=await ask(t('New task'),null,t('Create'),[
+      {name:'templateId',label:t('Template'),type:'select',options:tplOpts},
       {name:'title',label:t('Title'),required:true},
       {name:'note',label:t('Note'),type:'textarea'},
       {name:'priority',label:t('Priority'),type:'select',options:[['low',t('Low')],['normal',t('Normal')],['high',t('High')],['urgent',t('Urgent')]]},
       {name:'dueDate',label:t('Due'),type:'date'},
     ]);
     if(!f)return;
-    const rr=await post('/api/portal/tasks',{orgId:+f.orgId,title:f.title,note:f.note||null,priority:f.priority,dueDate:f.dueDate||null});
+    const rr=f.templateId
+      ?await post('/api/portal/orgs/'+oid+'/tasks',{templateId:+f.templateId,title:f.title,note:f.note||null,priority:f.priority,dueDate:f.dueDate||null})
+      :await post('/api/portal/tasks',{orgId:oid,title:f.title,note:f.note||null,priority:f.priority,dueDate:f.dueDate||null});
     rr.success?ok(t('Created.')):err(rr.message||t('Error'));if(rr.success)vBoard(true);
   }},{label:t('Recurring tasks'),icon:'refresh-cw',onClick:()=>vSeries()},
    {label:t('Rules'),icon:'lightbulb',onClick:()=>vRules()},
    {label:t('Task templates'),icon:'check-square',onClick:()=>vTemplates()}]);
   if(!r.success){body.appendChild(emptyErr(t('Could not load the board.'),r.message||t('Please try again.')));commitBody(body,seq);return;}
   const cols=r.data.columns||{};
-  // TW-01 quick-pills (recipe B): due bucket + priority + mine + series
-  const pills=h('<div class="kzc-pills" role="group" aria-label="'+esc(t('Filters'))+'"></div>').firstElementChild;
-  const pill=(key,val,label)=>{const on=BOARD_FILTER[key]===val;const b=btn(label,()=>{if(on)delete BOARD_FILTER[key];else BOARD_FILTER[key]=val;vBoard(true);},true);b.classList.add('kzc-pill');if(on)b.classList.add('is-active');b.setAttribute('aria-pressed',on?'true':'false');pills.appendChild(b);};
-  [['due','overdue',t('Overdue')],['due','7d',t('Due in 7 days')],['due','30d',t('Due in 30 days')],['due','none',t('No due date')]].forEach(([k,v,l])=>pill(k,v,l));
-  ['low','normal','high','urgent'].forEach(pr=>pill('priority',pr,t(pr==='low'?'Low':pr==='normal'?'Normal':pr==='high'?'High':'Urgent')));
-  pill('assignee','mine',t('Assigned to me'));
-  pill('series','1',t('Recurring'));
-  if(Object.keys(BOARD_FILTER).length)pills.appendChild(btn(t('Clear filters'),()=>{BOARD_FILTER={};vBoard(true);},true));
+  // TW-01 quick-pills — design-system recipe B (.kzc-quick-filters /
+  // .kzc-filter-bar / .kzc-filter), independent toggles via aria-pressed.
+  const pills=h('<div class="kzc-quick-filters" role="group"></div>').firstElementChild;
+  pills.setAttribute('aria-label',t('Filters'));
+  const grp=label=>{const g=h('<div class="kzc-filter-bar" role="group"></div>').firstElementChild;g.setAttribute('aria-label',label);pills.appendChild(g);return g;};
+  const pill=(bar,key,val,label)=>{const on=BOARD_FILTER[key]===val;const b=document.createElement('button');b.type='button';b.className='kzc-filter';b.textContent=label;b.setAttribute('aria-pressed',on?'true':'false');b.addEventListener('click',()=>{if(on)delete BOARD_FILTER[key];else BOARD_FILTER[key]=val;vBoard(true);});bar.appendChild(b);};
+  const gDue=grp(t('Due date'));
+  [['overdue',t('Overdue')],['7d',t('Due in 7 days')],['30d',t('Due in 30 days')],['none',t('No due date')]].forEach(([v,l])=>pill(gDue,'due',v,l));
+  const gPrio=grp(t('Priority'));
+  ['low','normal','high','urgent'].forEach(pr=>pill(gPrio,'priority',pr,t(pr==='low'?'Low':pr==='normal'?'Normal':pr==='high'?'High':'Urgent')));
+  const gWho=grp(t('Task scope'));
+  pill(gWho,'assignee','mine',t('Assigned to me'));
+  pill(gWho,'series','1',t('Recurring'));
+  // UX-10 Mandant filter — one pill per client (orgId is already in the
+  // mapper allowlist; the pill is the missing UI affordance). Cached so
+  // re-pills on filter changes don't refetch the roster.
+  if(!window.__KZC_BOARD_ORGS){const or=await get('/api/portal/orgs').catch(()=>null);window.__KZC_BOARD_ORGS=(or&&or.success&&or.data&&or.data.orgs)||[];}
+  const orgRows=window.__KZC_BOARD_ORGS;
+  if(orgRows.length){
+    const gOrg=grp(t('Client'));
+    if(orgRows.length>20){
+      // §3.6 combobox variant — >20 orgs would overflow the pill row; the
+      // roster is already local so the picker searches it synchronously.
+      const pick=h(pickerField('kzc-board-orgpick',t('Client'),t('Search clients…'))).firstElementChild;
+      gOrg.appendChild(pick);
+      KZC.initPicker({input:pick.querySelector('input'),results:pick.querySelector('.kzc-picker__results'),chips:pick.querySelector('.kzc-picker__chips'),
+        selected:BOARD_FILTER.orgId?orgRows.filter(o=>String(o.id)===String(BOARD_FILTER.orgId)).map(o=>({id:String(o.id),label:o.name})):[],
+        // the cached roster is page-capped server-side — a typed term must
+        // go to the API or orgs past the cap are unreachable in the filter
+        search:(term,signal)=>api('/api/portal/orgs?q='+encodeURIComponent(term),{signal}).then(r=>r.success&&r.data?(r.data.orgs||[]).map(o=>({id:String(o.id),label:o.name})):[]),
+        onChange:ids=>{BOARD_FILTER.orgId=ids[ids.length-1]||'';vBoard(true);}});
+    }else{
+      orgRows.forEach(o=>pill(gOrg,'orgId',String(o.id),o.name));
+    }
+  }
+  if(Object.keys(BOARD_FILTER).length)pills.appendChild(btn(t('Clear filters'),()=>{BOARD_FILTER={};vBoard(true);},{sm:true,variant:'ghost'}));
   body.appendChild(pills);
   const wrap=h('<div class="kzc-board"></div>').firstElementChild;
   Object.entries(cols).forEach(([key,col])=>{
@@ -721,7 +962,7 @@ function taskCard(it,status,cols){
   if(it.checklist)meta.appendChild(h(badge(it.checklist[0]>=it.checklist[1]?'success':'neutral',icon('check-square')+' '+it.checklist[0]+'/'+it.checklist[1])));
   if(it.linkedDocs)meta.appendChild(h(badge('info',icon('paperclip')+' '+it.linkedDocs)));
   if(it.series)meta.appendChild(h(badge('info',icon('refresh-cw')+' '+t('Recurring'))));
-  const sel=h('<select class="kzc-input kzc-card2__status" data-kzc-status-select>'+Object.entries(cols).map(([k,cl])=>'<option value="'+esc(k)+'"'+(k===status?' selected':'')+'>'+esc(cl.label)+'</option>').join('')+'</select>').firstElementChild;
+  const sel=h('<select class="kzc-card2__status" data-kzc-status-select>'+Object.entries(cols).map(([k,cl])=>'<option value="'+esc(k)+'"'+(k===status?' selected':'')+'>'+esc(cl.label)+'</option>').join('')+'</select>').firstElementChild;
   sel.setAttribute('aria-label',t('Status')+': '+it.title);
   sel.addEventListener('change',()=>boardMove(c,sel.value,sel));
   handle.addEventListener('click',()=>sel.focus()); // activating the grip without dragging hands keyboard users the select
@@ -785,13 +1026,117 @@ async function boardMove(card,newStatus,focusEl){
  * height, clamp the scroll, and strand the user at a wrong offset after the
  * repaint. Fresh navigations (list -> detail) keep the natural top-of-page. */
 async function refreshView(fn,keepTop){const sc=document.getElementById('app-content');const top=keepTop!==undefined?keepTop:(sc?sc.scrollTop:0);await fn();if(sc)sc.scrollTop=top;}
+/* Shared client scope for series/rules/templates: one inline select in the
+   page (never a blocking pick-a-client modal). SCOPE_ORG persists across
+   the three tools so switching keeps the same client in context. */
+let SCOPE_ORG=null;
+async function orgScope(body,reload){
+  const or=(await get('/api/portal/orgs')).data;
+  const orgs=(or&&or.orgs)||[];
+  if(!orgs.length){body.appendChild(empty('users',t('No clients yet'),t('Add a client first — this feature works per client.')));return null;}
+  if(!SCOPE_ORG||!orgs.some(o=>o.id===SCOPE_ORG))SCOPE_ORG=null;
+  const bar=h('<div class="kzc-field kzc-scope"><label class="kzc-label" for="kzc-scope">'+esc(t('Client'))+'</label><select id="kzc-scope" class="kzc-input kzc-scope__sel"></select></div>').firstElementChild;
+  const sel=bar.querySelector('select');
+  sel.innerHTML='<option value="">'+esc(t('Choose a client…'))+'</option>'+orgs.map(o=>'<option value="'+o.id+'"'+(o.id===SCOPE_ORG?' selected':'')+'>'+esc(o.name)+'</option>').join('');
+  sel.addEventListener('change',()=>{SCOPE_ORG=+sel.value||null;reload();});
+  body.appendChild(bar);
+  if(!SCOPE_ORG)body.appendChild(empty('users',t('Pick a client above'),t('Series, rules and templates live with a client.')));
+  return SCOPE_ORG;
+}
+/* TW-02 create: two primary fields (title + repeat) up front, schedule
+   details condition on the frequency, rare options behind disclosure —
+   §12: a create dialog earns ≤2 primary fields, not a 9-field schema dump. */
+/* UX-07/08: the dialog doubles as create AND schedule-edit (seed=existing
+   series prefills every field); the preview line recomputes the next three
+   occurrences on every control change — a JS port of TaskSeriesService
+   ::advance so what staff sees is what the scheduler will do. */
+const SERIES_WEEKDAY={1:'Monday',2:'Tuesday',3:'Wednesday',4:'Thursday',5:'Friday',6:'Saturday',7:'Sunday'};
+function seriesNextDates(rule,startIso,endKind,endValue,n){
+  const out=[];let from=new Date(startIso+'T00:00:00');
+  if(isNaN(from))return out;
+  const end=endKind==='until'&&endValue?new Date(endValue+'T23:59:59'):null;
+  const iv=Math.max(1,rule.interval||1);
+  for(let i=0;i<n;i++){
+    let d;
+    if(rule.freq==='weekly'){
+      const want=rule.byDay||((from.getDay()+6)%7+1);
+      d=new Date(from);d.setDate(d.getDate()+1);
+      while(((d.getDay()+6)%7+1)!==want)d.setDate(d.getDate()+1);
+      d.setDate(d.getDate()+(iv-1)*7);
+    }else{
+      const months=rule.freq==='monthly'?iv:(rule.freq==='quarterly'?3*iv:12*iv);
+      const base=new Date(from.getFullYear(),from.getMonth()+months,1);
+      const last=new Date(base.getFullYear(),base.getMonth()+1,0).getDate();
+      const day=Math.min(rule.byMonthDay||from.getDate(),last);
+      d=new Date(base.getFullYear(),base.getMonth(),day);
+    }
+    if(end&&d>end)break;
+    if(endKind==='count'&&+endValue>0&&i>=+endValue)break;
+    out.push(d);from=d;
+  }
+  return out;
+}
+function seriesDialog(seed){return new Promise(res=>{
+  seed=seed||{};
+  const days=[t('Monday'),t('Tuesday'),t('Wednesday'),t('Thursday'),t('Friday'),t('Saturday'),t('Sunday')];
+  const rule=seed.rule||{};
+  const bodyHtml='<div class="kzc-field"><label class="kzc-label" for="sf-title">'+esc(t('Title'))+'</label><input id="sf-title" name="title" class="kzc-input" required maxlength="190" value="'+esc(seed.title||'')+'"></div>'
+    +'<div class="kzc-field"><label class="kzc-label" for="sf-freq">'+esc(t('Repeat'))+'</label><select id="sf-freq" name="freq" class="kzc-input"><option value="weekly">'+esc(t('Weekly'))+'</option><option value="monthly">'+esc(t('Monthly'))+'</option><option value="quarterly">'+esc(t('Quarterly'))+'</option><option value="yearly">'+esc(t('Yearly'))+'</option></select></div>'
+    +'<div class="kzc-field"><label class="kzc-label" for="sf-interval">'+esc(t('Every'))+'</label><div class="kzc-inline"><input id="sf-interval" name="interval" class="kzc-input kzc-inline__num" type="number" min="1" max="52" value="'+(rule.interval||1)+'"><span id="sf-unit" class="kzc-muted"></span></div></div>'
+    +'<div class="kzc-field" data-freq="weekly"><label class="kzc-label" for="sf-byday">'+esc(t('On weekday'))+'</label><select id="sf-byday" name="byDay" class="kzc-input">'+days.map((d,i)=>'<option value="'+(i+1)+'"'+((rule.byDay||1)===i+1?' selected':'')+'>'+esc(d)+'</option>').join('')+'</select></div>'
+    +'<div class="kzc-field" data-freq="longer" hidden><label class="kzc-label" for="sf-bymonthday">'+esc(t('On day of month'))+'</label><input id="sf-bymonthday" name="byMonthDay" class="kzc-input" type="number" min="1" max="28" value="'+(rule.byMonthDay||1)+'"><p class="kzc-field__hint kzc-muted">'+esc(t('1–28 so every month has this day.'))+'</p></div>'
+    +'<div class="kzc-field"><label class="kzc-label" for="sf-start">'+esc(t('First occurrence'))+'</label><input id="sf-start" name="startDate" class="kzc-input" type="date" required value="'+esc(seed.startDate||seed.nextRun||'')+'"></div>'
+    +'<p class="kzc-field__hint kzc-muted" id="sf-preview" aria-live="polite"></p>'
+    +'<details class="kzc-details"><summary>'+esc(t('More options'))+'</summary>'
+    +'<div class="kzc-field"><label class="kzc-label" for="sf-dueoff">'+esc(t('Task duration in days'))+'</label><input id="sf-dueoff" name="dueOffsetDays" class="kzc-input" type="number" min="0" max="365" value="'+(seed.dueOffsetDays??'')+'"><p class="kzc-field__hint kzc-muted">'+esc(t('Empty = no due date on spawned tasks.'))+'</p></div>'
+    +'<div class="kzc-field"><label class="kzc-label" for="sf-checklist">'+esc(t('Checklist items (one per line)'))+'</label><textarea id="sf-checklist" name="checklist" class="kzc-input" rows="3" maxlength="4000">'+esc((seed.checklist||[]).join('\n'))+'</textarea><p class="kzc-field__hint kzc-muted">'+esc(t('Applied to newly spawned tasks; existing tasks keep their list.'))+'</p></div>'
+    +'<div class="kzc-field"><label class="kzc-label" for="sf-endkind">'+esc(t('Ends'))+'</label><select id="sf-endkind" name="endKind" class="kzc-input"><option value="never">'+esc(t('Never'))+'</option><option value="until">'+esc(t('On date'))+'</option><option value="count">'+esc(t('After N occurrences'))+'</option></select></div>'
+    +'<div class="kzc-field" data-end="until" hidden><label class="kzc-label" for="sf-enddate">'+esc(t('End date'))+'</label><input id="sf-enddate" name="endDate" class="kzc-input" type="date" value="'+esc(seed.endKind==='until'?(seed.endValue||''):'')+'"></div>'
+    +'<div class="kzc-field" data-end="count" hidden><label class="kzc-label" for="sf-endcount">'+esc(t('Occurrences'))+'</label><input id="sf-endcount" name="endCount" class="kzc-input" type="number" min="1" max="365" value="'+(seed.endKind==='count'?(+seed.endValue||12):12)+'"></div>'
+    +'</details>';
+  const dlg=dlgShell(seed.id?t('Edit series schedule'):t('New series'),bodyHtml,seed.id?t('Save'):t('Create'));
+  window.KanzleiCheckDates&&window.KanzleiCheckDates.applyLocaleToTemporalInputs(dlg);
+  const g=s=>dlg.querySelector(s);
+  const UNITS={weekly:()=>t('week(s)'),monthly:()=>t('month(s)'),quarterly:()=>t('quarter(s)'),yearly:()=>t('year(s)')};
+  g('#sf-freq').value=rule.freq||'weekly';
+  g('#sf-endkind').value=seed.endKind||'never';
+  const readRule=()=>{const f=g('#sf-freq').value,r={freq:f,interval:Math.max(1,+g('#sf-interval').value||1),anchor:'created'};if(f==='weekly')r.byDay=+g('#sf-byday').value;else r.byMonthDay=Math.min(28,Math.max(1,+g('#sf-bymonthday').value||1));return r;};
+  const readEnd=()=>{const ek=g('#sf-endkind').value;return[ek,ek==='until'?g('#sf-enddate').value:(ek==='count'?String(+g('#sf-endcount').value||1):null)];};
+  const preview=()=>{
+    const [ek,ev]=readEnd();
+    const next=seriesNextDates(readRule(),g('#sf-start').value,ek,ev,3);
+    g('#sf-preview').textContent=next.length?t('Next')+': '+next.map(d=>d.toLocaleDateString()).join(' · '):t('No future occurrences.');
+  };
+  const sync=()=>{
+    const f=g('#sf-freq').value;
+    g('[data-freq="weekly"]').hidden=f!=='weekly';
+    g('[data-freq="longer"]').hidden=f==='weekly';
+    g('#sf-unit').textContent=(UNITS[f]||UNITS.weekly)();
+    const ek=g('#sf-endkind').value;
+    g('[data-end="until"]').hidden=ek!=='until';
+    g('[data-end="count"]').hidden=ek!=='count';
+    g('[data-end="until"] input').required=ek==='until';
+    preview();
+  };
+  dlg.addEventListener('input',preview);
+  dlg.addEventListener('change',sync);
+  sync();
+  dlg.addEventListener('close',()=>{
+    if(dlg.returnValue!=='ok'){res(null);dlg.remove();return;}
+    const [ek,ev]=readEnd();
+    res({title:g('#sf-title').value.trim(),rule:readRule(),startDate:g('#sf-start').value,
+      dueOffsetDays:g('#sf-dueoff').value===''?null:+g('#sf-dueoff').value,
+      checklist:g('#sf-checklist').value.split('\n').map(s=>s.trim()).filter(Boolean),
+      endKind:ek,endValue:ev});
+    dlg.remove();
+  });
+  document.body.appendChild(dlg);dlg.showModal();g('#sf-title').focus();
+});}
 async function vSeries(){
-  // TW-02: series live with an org — pick the client, then list/create.
-  const orgs=(await get('/api/portal/orgs')).data.orgs;
-  const pick=await ask(t('Recurring tasks'),null,t('Continue'),[{name:'orgId',label:t('Client'),type:'select',options:orgs.map(o=>[o.id,o.name])}]);
-  if(!pick)return;
-  const orgId=+pick.orgId;
   const body=chrome('board',t('Recurring tasks'),t('A series spawns a dated task per schedule — history is never rewritten.'));
+  pa([{label:t('Tasks'),icon:'arrow-left',onClick:()=>{history.pushState({},'',INDEX_PATH+'?view=board');VIEWS.board();}}]);
+  const orgId=await orgScope(body,vSeries);
+  if(!orgId){commitBody(body,++VIEW_SEQ);return;}
   const r=await get('/api/portal/orgs/'+orgId+'/series');
   const list=h('<div class="kzc-list"></div>').firstElementChild;
   if(r.success)(r.data.series||[]).forEach(sr=>{
@@ -804,29 +1149,38 @@ async function vSeries(){
       const rr=await post('/api/portal/series/'+sr.id,{title:f.title,enabled:f.enabled?'1':'0',revision:sr.revision});
       rr.success?vSeries():err(rr.message||t('Error'));
     }});
+    /* UX-08: schedule edit + delete live behind the row kebab — the click
+       keeps the cheap title/pause edit, the destructive path is one
+       explicit menu pick + native-dialog confirm. */
+    const kb=window.CheckViewComponents.kebabMenu({className:'kzc-kebab',label:t('Series actions'),items:[
+      {id:'schedule',label:t('Edit schedule'),onPick:async()=>{
+        const f=await seriesDialog({id:sr.id,title:sr.title,rule:sr.rule||{},nextRun:sr.nextRun,dueOffsetDays:sr.dueOffsetDays,endKind:sr.endKind,endValue:sr.endValue,checklist:sr.checklist||[]});
+        if(!f)return;
+        const rr=await post('/api/portal/series/'+sr.id,{title:f.title,rule:f.rule,startDate:f.startDate,dueOffsetDays:f.dueOffsetDays,endKind:f.endKind,endValue:f.endValue,checklist:f.checklist,revision:sr.revision});
+        rr.success?vSeries():(rr.error==='CONFLICT'?(err(t('Changed in the meantime — reloading.')),vSeries()):err(rr.message||t('Error')));
+      }},
+      {id:'delete',label:t('Delete series'),danger:true,onPick:async()=>{
+        const cf=document.createElement('dialog');cf.className='kzc-dialog';
+        cf.innerHTML='<form method="dialog" class="kzc-dialog__form"><div class="kzc-dialog__head"><h2 class="kzc-dialog__title"></h2></div><div class="kzc-dialog__body"><p></p></div><div class="kzc-dialog__foot"><button class="kzc-btn" value="no"></button><button class="kzc-btn kzc-btn--danger" value="yes"></button></div></form>';
+        cf.querySelector('.kzc-dialog__title').textContent=t('Delete this series?');
+        cf.querySelector('.kzc-dialog__body p').textContent=t('Already-spawned tasks stay untouched — only the schedule is removed.');
+        cf.querySelector('[value="no"]').textContent=t('Cancel');
+        cf.querySelector('[value="yes"]').textContent=t('Delete');
+        cf.addEventListener('close',async()=>{if(cf.returnValue==='yes'){const rr=await del('/api/portal/series/'+sr.id);if(rr.status===204||rr.success!==false)vSeries();else err(rr.message||t('Error'));}cf.remove();});
+        document.body.appendChild(cf);cf.showModal();
+      }},
+    ]});
+    row.appendChild(kb.el);
     list.appendChild(row);
   });
   body.appendChild(list);
   body.appendChild(h('<div class="kzc-actions"></div>'));
   body.querySelector('.kzc-actions').appendChild(btn(t('New series'),async()=>{
-    const f=await ask(t('New series'),t('Spawns one task per occurrence; at most 3 missed runs catch up.'),t('Create'),[
-      {name:'title',label:t('Title'),required:true},
-      {name:'freq',label:t('Repeat'),type:'select',options:[['weekly',t('Weekly')],['monthly',t('Monthly')],['quarterly',t('Quarterly')],['yearly',t('Yearly')]]},
-      {name:'interval',label:t('Every N'),type:'number',value:1,min:1,max:52},
-      {name:'byDay',label:t('On weekday (1=Mon) — weekly only'),type:'number',min:1,max:7},
-      {name:'byMonthDay',label:t('On day of month (1–28) — monthly+' ) ,type:'number',min:1,max:28},
-      {name:'startDate',label:t('First occurrence'),type:'date',required:true},
-      {name:'dueOffsetDays',label:t('Task duration in days (optional)'),type:'number',min:0,max:365},
-      {name:'endKind',label:t('Ends'),type:'select',options:[['never',t('Never')],['until',t('On date')],['count',t('After N occurrences')]]},
-      {name:'endValue',label:t('End value (date or count)')},
-    ]);
+    const f=await seriesDialog();
     if(!f)return;
-    const rule={freq:f.freq,interval:+f.interval||1,anchor:'created'};
-    if(+f.byDay)rule.byDay=+f.byDay;
-    if(+f.byMonthDay)rule.byMonthDay=+f.byMonthDay;
-    const rr=await post('/api/portal/orgs/'+orgId+'/series',{title:f.title,rule,startDate:f.startDate,dueOffsetDays:+f.dueOffsetDays||null,endKind:f.endKind,endValue:f.endValue||null});
+    const rr=await post('/api/portal/orgs/'+orgId+'/series',{title:f.title,rule:f.rule,startDate:f.startDate,dueOffsetDays:f.dueOffsetDays,endKind:f.endKind,endValue:f.endValue,checklist:f.checklist});
     rr.success?vSeries():err(rr.message||t('Error'));
-  },true));
+  },{icon:'plus'}));
   commitBody(body,++VIEW_SEQ);
 }
 async function openTaskDetail(taskId,afterSave){
@@ -848,7 +1202,7 @@ async function openTaskDetail(taskId,afterSave){
     +'<div class="kzc-field"><label class="kzc-label" for="td-priority">'+esc(t('Priority'))+'</label><select id="td-priority" name="priority" class="kzc-input">'+[['low',t('Low')],['normal',t('Normal')],['high',t('High')],['urgent',t('Urgent')]].map(o=>'<option value="'+o[0]+'">'+esc(o[1])+'</option>').join('')+'</select></div>'
     +'<div class="kzc-field"><label class="kzc-label" for="td-due">'+esc(t('Due'))+'</label><input id="td-due" name="dueDate" class="kzc-input" type="date"></div>'
     +'<div class="kzc-field"><label class="kzc-label" for="td-assignee">'+esc(t('Assignee'))+'</label><input id="td-assignee" name="assignee" class="kzc-input" type="text" maxlength="64"></div>'
-    +'<fieldset class="kzc-field"><legend class="kzc-label">'+esc(t('Checklist'))+'</legend><ul class="kzc-checklist" data-kzc-td-checks></ul><p class="kzc-field__hint kzc-muted">'+esc(t('Checklist items come from templates or series.'))+'</p></fieldset>'
+    +'<fieldset class="kzc-field"><legend class="kzc-label">'+esc(t('Checklist'))+'</legend><ul class="kzc-checklist" data-kzc-td-checks></ul><div class="kzc-itemadd"><input id="td-checktext" class="kzc-input" type="text" maxlength="500" placeholder="'+esc(t('Add checklist item…'))+'"><button type="button" class="kzc-btn" id="td-checkadd">'+esc(t('Add'))+'</button></div></fieldset>'
     +'<fieldset class="kzc-field"><legend class="kzc-label">'+esc(t('Linked documents'))+'</legend><ul class="kzc-tlinks" data-kzc-td-links></ul><div class="kzc-itemadd"><input id="td-linknode" class="kzc-input" type="number" min="1" placeholder="'+esc(t('Document node id…'))+'"><button type="button" class="kzc-btn" id="td-linkadd">'+esc(t('Link'))+'</button></div></fieldset>'
     +'<p class="kzc-muted" data-kzc-td-audit></p>';
   const dlg=dlgShell(t('Task'),body,t('Save'));
@@ -872,7 +1226,7 @@ async function openTaskDetail(taskId,afterSave){
     const ul=dlg.querySelector('[data-kzc-td-checks]');
     ul.innerHTML='';
     (d.checklist||[]).forEach(c=>{
-      const li=h('<li class="kzc-checklist__row"><label class="kzc-checkbox-row"><input type="checkbox"> <span class="kzc-checklist__text"></span></label></li>').firstElementChild;
+      const li=h('<li class="kzc-checklist__row"><label class="kzc-checkbox-row"><input type="checkbox"> <span class="kzc-checklist__text"></span></label><button type="button" class="kzc-btn kzc-btn--small" aria-label="'+esc(t('Remove item'))+'">'+icon('x')+'</button></li>').firstElementChild;
       const cb=li.querySelector('input');
       cb.checked=!!c.done;
       cb.setAttribute('aria-label',c.text);
@@ -882,6 +1236,10 @@ async function openTaskDetail(taskId,afterSave){
         const rr=await post('/api/portal/tasks/'+taskId+'/check/'+c.id,{done:cb.checked?'1':'0'});
         if(!rr.success){cb.checked=!cb.checked;err(t('Could not save the item.'));}
         cb.disabled=false;
+      });
+      li.querySelector('button').addEventListener('click',async()=>{
+        const rr=await del('/api/portal/tasks/'+taskId+'/check/'+c.id);
+        if(rr.success){li.remove();}else err(t('Could not remove the item.'));
       });
       ul.appendChild(li);
     });
@@ -899,6 +1257,12 @@ async function openTaskDetail(taskId,afterSave){
     if(!(d.linkedDocs||[]).length)lu.appendChild(h('<li class="kzc-muted"></li>').firstElementChild).textContent=t('No linked documents.');
   }
   const refetchDetail=async()=>{const f=await get('/api/portal/tasks/'+taskId);if(f.success&&f.data&&f.data.task){fill(f.data.task);fillChecks(f.data.task);}};
+  dlg.querySelector('#td-checkadd').addEventListener('click',async()=>{
+    const inp=dlg.querySelector('#td-checktext'),txt=inp.value.trim();
+    if(!txt)return;
+    const rr=await post('/api/portal/tasks/'+taskId+'/check',{text:txt});
+    if(rr.success){inp.value='';refetchDetail();}else err(rr.message||t('Could not add the item.'));
+  });
   dlg.querySelector('#td-linkadd').addEventListener('click',async()=>{
     const inp=dlg.querySelector('#td-linknode'),nid=+inp.value||0;
     if(!nid)return;
@@ -970,6 +1334,41 @@ function wireBoardDnd(wrap){
 }
 
 /* ── Requests ── */
+/* UX-11: the three intake surfaces share one view. When EMBED is set the
+   sub-view paints into EMBED.slot (under the tab chips) instead of owning
+   the page chrome; the slot is cleared per render so filter refires never
+   duplicate content. */
+let EMBED=null; // {tab,slot} while intake is the active view
+function embedBody(tab){
+  // a stale slot survives SPA navigation — never paint into a detached node
+  if(EMBED&&!EMBED.slot.isConnected)EMBED=null;
+  if(EMBED&&EMBED.tab===tab){EMBED.slot.innerHTML='';return EMBED.slot;}
+  return null;
+}
+async function vIntake(tab){
+  const seq=++VIEW_SEQ;
+  tab=['requests','holds','forms'].includes(tab)?tab:'requests';
+  // keep the URL honest: ?view=intake&tab=X is the canonical deep link;
+  // extra params (?client=, ?request=) ride along for the tab body.
+  const p=new URLSearchParams(location.search);
+  const next=new URLSearchParams();next.set('view','intake');next.set('tab',tab);
+  ['client','request','mine','f_page','f_per_page'].forEach(k=>{if(p.get(k))next.set(k,p.get(k));});
+  if(location.search!=='?'+next.toString())history.replaceState({},'',INDEX_PATH+'?'+next);
+  const body=chrome('intake',t('Intake'),t('Everything inbound — document requests, held mail and questionnaires.'));
+  const chipBar=h('<div class="kzc-quick-filters" role="group"></div>').firstElementChild;
+  chipBar.setAttribute('aria-label',t('Intake sections'));
+  [['requests',t('Requests'),'file-check'],['holds',t('Mail review'),'file-warning'],['forms',t('Questionnaires'),'clipboard-check']].forEach(([v,l])=>{
+    const b=document.createElement('button');b.type='button';b.className='kzc-filter';
+    b.textContent=l;b.setAttribute('aria-pressed',v===tab?'true':'false');
+    b.addEventListener('click',()=>{if(v!==tab)vIntake(v);});
+    chipBar.appendChild(b);
+  });
+  body.appendChild(chipBar);
+  const slot=document.createElement('div');
+  body.appendChild(slot);
+  EMBED={tab,slot};
+  if(tab==='requests')await vRequests({});else if(tab==='holds')await vHolds();else await vForms();
+}
 async function vRequests(F){
   const seq=++VIEW_SEQ;
   F=F||{};
@@ -984,7 +1383,7 @@ async function vRequests(F){
     if(tq)F.target=+tq||0;
   }
   if(F.state===undefined)F.state='open'; // default: open requests only — finished ones stay findable via the filter
-  const body=chrome('requests',t('Document requests'),t('Documents the clients owe you — tracked per item.'));
+  const body=embedBody('requests')||chrome('requests',t('Document requests'),t('Documents the clients owe you — tracked per item.'));
   pa([{label:t('New request'),icon:'plus',primary:true,onClick:async()=>{
     const orgs=(await get('/api/portal/orgs')).data.orgs;
     const f=await ask(t('New request'),null,t('Create'),[
@@ -1131,13 +1530,14 @@ async function vOrgs(){
     const rr=await get('/api/portal/orgs'+(term?'?q='+encodeURIComponent(term):''));
     if(seq!==ORG_SEQ)return; // superseded by a newer load — never paint stale
     if(!rr.success){const l=document.getElementById('kzc-orglist');if(l){l.innerHTML='';l.appendChild(emptyErr(t('Could not load the clients.'),rr.message||t('Please try again.')));}return;}
-    renderOrgs(rr.data&&rr.data.orgs||[]);
+    renderOrgs(rr.data&&rr.data.orgs||[],rr.data?rr.data.total:0);
   }
-  function renderOrgs(orgs){
+  function renderOrgs(orgs,total){
     const list=document.getElementById('kzc-orglist'),head=document.getElementById('kzc-orghead');if(!list||!head)return;
     list.innerHTML='';head.innerHTML='';
     head.appendChild(listHead(t('Client list'),orgs.length));
     if(!orgs.length){list.appendChild(empty('users',t('No clients.'),t('Create your first client to give them a portal, or import a CSV.')));return;}
+    if(total>orgs.length)list.appendChild(h('<p class="kzc-muted" role="note">'+esc(t('Showing the first {shown} of {total} clients — refine your search to narrow the list.',{shown:orgs.length,total:total}))+'</p>'));
     orgs.forEach(o=>{
       const row=rowEl({icon:'users',title:o.name,sub:[o.ref,o.kind,o.state].filter(Boolean).join(' · '),ariaLabel:o.name,
         meta:[h(badge(o.appOn?'success':'neutral',o.appOn?t('App on'):t('App off')))],onClick:()=>openOrg(o.id)});
@@ -1241,7 +1641,7 @@ async function openOrg(id,quiet){
     row.querySelector('.kzc-dev__label').innerHTML=esc(q.title)+' '+badge(q.state==='open'?'info':'neutral',stateLabel(q.state))
       +' <span class="kzc-muted">'+esc(q.items.accepted+'/'+q.items.total+(q.deadline?' · '+q.deadline:''))+'</span>'
       +(q.overdue?' '+badge('warn',t('Overdue')):'');
-    devAct(row,btn(t('View'),()=>{history.pushState({},'',INDEX_PATH+'?view=requests&client='+id+'&request='+q.id);vRequests();},{sm:true,icon:'chevron-right',iconOnly:true,action:'view-request'}));
+    devAct(row,btn(t('View'),()=>{history.pushState({},'',INDEX_PATH+'?view=intake&tab=requests&client='+id+'&request='+q.id);vIntake('requests');},{sm:true,icon:'chevron-right',iconOnly:true,action:'view-request'}));
     rl.appendChild(row);
   });
   if(reqs.length>10)moreRow(rl,reqs.length-10,'requests','&client='+id);
@@ -1350,6 +1750,9 @@ async function openOrg(id,quiet){
     if(!aList.length)ap.appendChild(h('<p class="kzc-muted">'+esc(t('No approvals yet.'))+'</p>'));
     else if(aList.length>10)moreRow(ap,aList.length-10,null);
   }
+  // newest approval per file — the Documents rows below reuse this to mark
+  // live workflow state (pending/approved/rejected) on the file itself
+  const latestAppr={};aList.forEach(a=>{if(!latestAppr[a.fileId]||a.id>latestAppr[a.fileId].id)latestAppr[a.fileId]=a;});
   // client files — the Dokumente folder contents (orgDocuments endpoint);
   // sits right under Approvals: same files, workflow layer above inventory
   const dc=card(t('Documents'),t('Files and folders shared with the client.'));
@@ -1563,6 +1966,37 @@ async function openOrg(id,quiet){
     await post('/api/portal/orgs/'+id+'/intake/rotate');refreshOrg();
   },{sm:true,action:'intake-rotate'}));
   body.appendChild(ic.card);
+  /* UX-11 Onboarding card (AS-1: Einrichtungen = setup actions): the four
+     gates a new client must pass — app access, intake address, upload
+     link, first contact. Each row shows done/todo and jumps to its
+     control; built here where every helper exists, mounted under the
+     info strip. */
+  const obc=card(t('Onboarding'),t('What this client still needs before they are fully set up.'));
+  const obList=h('<div class="kzc-list"></div>').firstElementChild;
+  const obRow=(done,label,action)=>{
+    const row=devRow('');
+    row.querySelector('.kzc-dev__label').innerHTML=badge(done?'success':'warn',done?t('Done'):t('To do'))+' '+esc(label);
+    if(!done&&action)devAct(row,action);
+    obList.appendChild(row);
+  };
+  obRow(o.appOn,t('Portal access activated'),btn(t('Activate'),async()=>{
+    const rr=await put('/api/portal/orgs/'+id,{appOn:true});
+    if(rr.success)refreshOrg();else if(rr.error==='NO_PORTAL_SLOT')err(t('No free app slot (license).'));else err(rr.message||t('Error'));
+  },{sm:true,variant:'primary'}));
+  obRow(!!ik.address,t('Intake e-mail address live'),btn(t('Enable'),async()=>{
+    const rr=await put('/api/portal/orgs/'+id+'/intake',{enabled:true});
+    if(rr.success)refreshOrg();else err(rr.message||t('Error'));
+  },{sm:true}));
+  const liveLinks=(r.data.ulinks||[]).filter(l=>!l.revoked);
+  obRow(liveLinks.length>0,t('Upload link created'),btn(t('Create link'),()=>createUlink(null),{sm:true}));
+  obRow((r.data.members||[]).length>0,t('At least one contact invited'),btn(t('Add contact'),async()=>{
+    const f=await ask(t('Add contact'),null,t('Add'),[{name:'email',label:t('E-mail'),type:'email',required:true},{name:'displayName',label:t('Name')}]);
+    if(!f)return;
+    const rr=await post('/api/portal/orgs/'+id+'/members',{email:f.email,displayName:f.displayName});
+    rr.success?ok(t('Added.')):err(rr.message||t('Error'));if(rr.success)refreshOrg();
+  },{sm:true}));
+  obc.body.appendChild(obList);
+  info.after(obc.card);
   // invoices (the invoicing app facade)
   if(r.data.invoiceAvailable){
     const vc=card(t('Invoices'),null);
@@ -1841,14 +2275,14 @@ async function vSettings(section){
       +checkField('s-onbind',t('Apply the template when a client folder is linked'))
       +checkField('s-roll',t('Apply the template automatically once a day'))
       +'<div class="kzc-field"><label class="kzc-label" for="s-scope">'+esc(t('Automatic apply covers'))+'</label><select id="s-scope" class="kzc-input"><option value="bound">'+esc(t('linked client folders'))+'</option><option value="active">'+esc(t('active clients only'))+'</option></select></div>'
-      +'<div class="kzc-field"><label class="kzc-label" for="s-land">'+esc(t('Portal home for clients'))+'</label><select id="s-land" class="kzc-input"><option value="chat">'+esc(t('Chat'))+'</option><option value="tasks">'+esc(t('Tasks'))+'</option></select></div>'
+      +'<div class="kzc-field"><label class="kzc-label" for="s-land">'+esc(t('Portal home for clients'))+'</label><select id="s-land" class="kzc-input"><option value="start">'+esc(t('Home'))+'</option><option value="chat">'+esc(t('Chat'))+'</option><option value="tasks">'+esc(t('Tasks'))+'</option></select></div>'
       +'<div class="kzc-actions"></div></div>').firstElementChild;
     docs.querySelector('#s-tpl').value=(s.docsFolderTemplate||[]).join('\n');
     docs.querySelector('#s-wpaths').value=(s.docsWritablePaths||[]).join('\n');
     docs.querySelector('#s-onbind').checked=!!s.docsSkeletonOnBind;
     docs.querySelector('#s-roll').checked=!!s.docsSkeletonRollover;
     docs.querySelector('#s-scope').value=s.docsSkeletonScope||'bound';
-    docs.querySelector('#s-land').value=s.portalLanding||'chat';
+    docs.querySelector('#s-land').value=s.portalLanding||'start';
     const tplLines=sel=>docs.querySelector(sel).value.split('\n').map(l=>l.trim()).filter(l=>l!=='');
     saveBtn(docs,()=>({uploadMaxMb:+docs.querySelector('#s-max').value,docsRootId:+docs.querySelector('#s-root').value||'',auditKeepDays:+docs.querySelector('#s-audit').value,
       docsPublishedFolder:docs.querySelector('#s-pubf').value,docsInboxFolder:docs.querySelector('#s-inbf').value,
@@ -1977,7 +2411,7 @@ async function vSettings(section){
 /* ── Mail intake holds (US-P24) ── */
 async function vHolds(){
   const seq=++VIEW_SEQ;
-  const body=chrome('holds',t('Mail review'),t('Inbound mail waiting for a decision — attachments go to Uploads or are discarded.'));
+  const body=embedBody('holds')||chrome('holds',t('Mail review'),t('Inbound mail waiting for a decision — attachments go to Uploads or are discarded.'));
   const r=await get('/api/portal/intake-holds');
   if(seq!==VIEW_SEQ)return; // superseded — a newer view owns the canvas
   const holds=(r.data&&r.data.holds)||[];
@@ -2050,7 +2484,7 @@ function tplPreview(fd){
 }
 async function vForms(){
   const seq=++VIEW_SEQ;
-  const body=chrome('forms',t('Questionnaires'),t('Reusable question sets.'));
+  const body=embedBody('forms')||chrome('forms',t('Questionnaires'),t('Reusable question sets.'));
   // §3.11 table pager, remote mode: the view owns limit/offset fetches and
   // the pack paints total, per-page select and numbered pages. f_page /
   // f_per_page are unique query names so another table on this URL could
@@ -2359,7 +2793,56 @@ async function vPeople(){
   }
 }
 
-const VIEWS={overview:vOverview,inbox:vInbox,board:vBoard,requests:vRequests,orgs:vOrgs,uploads:vUploads,holds:vHolds,forms:vForms,people:vPeople};
+/* UX-06: grouped search hits — click routes into the owning view. */
+function openGlobalSearch(){
+  const dlg=document.createElement('dialog');dlg.className='kzc-dialog';
+  dlg.innerHTML='<form method="dialog" class="kzc-dialog__form"><div class="kzc-dialog__head"><h2 class="kzc-dialog__title"></h2><button type="button" class="kzc-dialog__close" aria-label="'+esc(t('Close'))+'">'+icon('x')+'</button></div><div class="kzc-dialog__body">'
+    +'<div class="kzc-field"><label class="kzc-sr-only" for="kzc-gs-q">'+esc(t('Search'))+'</label><input id="kzc-gs-q" class="kzc-input" type="search" minlength="2" placeholder="'+esc(t('Search clients, tasks, messages, documents…'))+'"></div>'
+    +'<div class="kzc-gsresults" aria-live="polite"></div></div></form>';
+  dlg.querySelector('.kzc-dialog__title').textContent=t('Search');
+  dlg.querySelector('.kzc-dialog__close').addEventListener('click',()=>dlg.close(''));
+  const q=dlg.querySelector('#kzc-gs-q'),out=dlg.querySelector('.kzc-gsresults');
+  let seq=0;
+  const section=(title,rows)=>{
+    const sec=h('<div class="kzc-gsgroup"><h3 class="kzc-gsgroup__title"></h3></div>').firstElementChild;
+    sec.querySelector('.kzc-gsgroup__title').textContent=title;
+    rows.forEach(r=>sec.appendChild(r));
+    return sec;
+  };
+  const hitBtn=(who,body,go)=>{const b=h('<button type="button" class="kzc-hit"><span class="kzc-hit__who"></span><span class="kzc-hit__body"></span></button>').firstElementChild;b.querySelector('.kzc-hit__who').textContent=who;b.querySelector('.kzc-hit__body').textContent=body;b.addEventListener('click',()=>{dlg.close('');go();});return b;};
+  q.addEventListener('input',async()=>{
+    const v=q.value.trim(),my=++seq;
+    if(v.length<2){out.innerHTML='';return;}
+    const r=await get('/api/staff/search?q='+encodeURIComponent(v)).catch(()=>null);
+    if(my!==seq)return;
+    if(!r||!r.success){out.innerHTML='<p class="kzc-muted" role="alert">'+esc(t('Search failed — try again.'))+'</p>';return;}
+    const hits=r.data.hits||{};
+    out.innerHTML='';
+    let any=false;
+    if((hits.orgs||[]).length){any=true;out.appendChild(section(t('Clients'),hits.orgs.map(o=>hitBtn(o.ref||'',o.name,()=>{history.pushState({},'',INDEX_PATH+'?view=orgs');VIEWS.orgs();}))));}
+    if((hits.tasks||[]).length){any=true;out.appendChild(section(t('Tasks'),hits.tasks.map(x=>hitBtn(t('Task')+' #'+x.id,x.title,()=>openTaskDetail(x.id)))));}
+    if((hits.messages||[]).length){any=true;out.appendChild(section(t('Messages'),hits.messages.map(x=>hitBtn(x.author||'',x.preview||'',async()=>{
+      const or=await get('/api/portal/orgs').catch(()=>null);
+      const nm=((or&&or.data&&or.data.orgs)||[]).find(o2=>o2.id===x.orgId)?.name||'';
+      openConv(x.orgId,nm).then(()=>sJumpToMsg(document.getElementById('kzc-msgs'),x.orgId,x.id));
+    }))));}
+    if((hits.documents||[]).length){any=true;out.appendChild(section(t('Documents'),hits.documents.map(x=>hitBtn(x.createdAt||'',x.fileName||'',()=>{history.pushState({},'',INDEX_PATH+'?view=uploads');VIEWS.uploads();}))));}
+    if(!any)out.innerHTML='<p class="kzc-muted">'+esc(t('No matches.'))+'</p>';
+  });
+  dlg.addEventListener('close',()=>dlg.remove());
+  document.body.appendChild(dlg);dlg.showModal();q.focus();
+}
+
+/* UX-11: requests/holds/forms are intake tabs; the old ?view= ids resolve
+   through redirect shims so mailed deep links keep landing correctly. */
+// Legacy ?view=requests|holds|forms URLs render the intake shell server-side;
+// with no ?tab= given the retired view id itself names the target tab.
+function intakeTabFromUrl(){
+  const sp=new URLSearchParams(location.search);
+  const tab=sp.get('tab'),v=sp.get('view');
+  return tab||(LEGACY_VIEW_IDS[v]?v:'requests');
+}
+const VIEWS={overview:vOverview,inbox:vInbox,board:vBoard,intake:()=>vIntake(intakeTabFromUrl()),requests:()=>vIntake('requests'),orgs:vOrgs,uploads:vUploads,holds:()=>vIntake('holds'),forms:()=>vIntake('forms'),people:vPeople};
 (async()=>{
   const d=await get('/api/portal/settings');ME_ADMIN=d.success===true;
   /* Sidebar ?view= links (check-shell nav): instant client-side switch while
@@ -2375,6 +2858,15 @@ const VIEWS={overview:vOverview,inbox:vInbox,board:vBoard,requests:vRequests,org
   window.addEventListener('popstate',()=>{
     const v=new URLSearchParams(location.search).get('view');(VIEWS[v]||vOverview)();
   });
+  /* UX-06 staff global search — a permanent header affordance; grouped
+     results dialog mirrors the server's {orgs,tasks,messages,documents}. */
+  const paHost=document.querySelector('.kzc-page-header__actions');
+  if(paHost&&!document.getElementById('kzc-gsearch')){
+    const gs=document.createElement('button');gs.id='kzc-gsearch';gs.type='button';gs.className='kzc-btn kzc-btn--flat';
+    gs.innerHTML=icon('search');gs.setAttribute('aria-label',t('Search'));gs.title=t('Search');
+    gs.addEventListener('click',()=>openGlobalSearch());
+    paHost.appendChild(gs);
+  }
   const mount=document.getElementById('kzc-staff');
   const bootView=mount?(mount.dataset.kzcView||''):'';
   // Deep links (notification mails land ?view=inbox&org=N — see NotifyService).
@@ -2395,42 +2887,109 @@ const VIEWS={overview:vOverview,inbox:vInbox,board:vBoard,requests:vRequests,org
   if(bootView==='settings'){vSettings((mount&&mount.dataset.kzcSection)||'');return;}
   (VIEWS[bootView]||VIEWS[v]||vOverview)();
 })();
-})();
 
 /* TW-04 rules editor — the contract vocabulary comes from the server
    (orgRules returns 'vocabulary'), the dialog only assembles tparams +
-   actions. Actions stay a JSON textarea: the rule engine validates the
-   exact schema server-side and returns field errors we surface. */
+   actions via structured rows: the rule engine validates the exact
+   schema server-side and returns field errors we surface. */
+const RULE_TRIGGERS={status_enter:()=>t('When a task enters a status'),task_created:()=>t('When a task is created'),due_within:()=>t('When due date approaches'),checklist_done:()=>t('When a checklist completes')};
+const RULE_ACTIONS={post_chat:()=>t('Post a chat message'),create_task:()=>t('Create a task'),set_field:()=>t('Change a field'),remind_client:()=>t('Remind the client')};
+const RULE_STATUS_L={new:()=>t('new'),in_progress:()=>t('in progress'),waiting:()=>t('waiting'),done:()=>t('done')};
+/* Human summary of an actions array — the list row shows what the rule
+   DOES, never raw JSON. */
+function ruleActionSummary(actions){
+  return (actions||[]).map(a=>{
+    const p=a.params||{};
+    switch(a.action){
+      case 'post_chat':return t('Posts a chat message');
+      case 'remind_client':return t('Reminds the client in chat');
+      case 'create_task':return t('Creates a task')+(p.title?' — '+p.title:'');
+      case 'set_field':{const bits=[];if(p.assignee)bits.push(t('assignee'));if(p.priority)bits.push(t('priority'));if(p.dueOffsetDays!=null)bits.push(t('due offset'));return t('Sets')+' '+bits.join(', ');}
+      default:return a.action||'?';
+    }
+  }).join(' · ');
+}
+/* TW-04 structured rule editor — trigger select + conditional params +
+   a dynamic action builder. Staff never touch JSON. Mirrors the server
+   vocabulary (TaskRuleEngine::TRIGGERS/ACTIONS + validateRule). */
+function ruleDialog(rule,templates){return new Promise(res=>{
+  const ACTION_PARAMS={
+    post_chat:[{name:'body',label:t('Message'),type:'textarea',required:true}],
+    remind_client:[{name:'body',label:t('Reminder text'),type:'textarea',required:true}],
+    create_task:[{name:'title',label:t('Task title'),type:'text'},{name:'templateId',label:t('…or use a template'),type:'select',options:[['',t('—')]].concat((templates||[]).map(tp=>[tp.id,tp.title]))}],
+    set_field:[{name:'assignee',label:t('Assignee'),type:'text'},{name:'priority',label:t('Priority'),type:'select',options:[['',t('—')],['low',t('Low')],['normal',t('Normal')],['high',t('High')],['urgent',t('Urgent')]]},{name:'dueOffsetDays',label:t('Due offset (days)'),type:'number'}],
+  };
+  const trigOpts=(Object.keys(RULE_TRIGGERS)).map(k=>'<option value="'+k+'"'+(rule&&rule.trigger===k?' selected':'')+'>'+esc(RULE_TRIGGERS[k]())+'</option>').join('');
+  const bodyHtml='<div class="kzc-field"><label class="kzc-label" for="rf-trigger">'+esc(t('Trigger'))+'</label><select id="rf-trigger" name="trigger" class="kzc-input">'+trigOpts+'</select></div>'
+    +'<div class="kzc-field" data-trig="status_enter"><label class="kzc-label" for="rf-status">'+esc(t('Enters status'))+'</label><select id="rf-status" name="status" class="kzc-input">'+['new','in_progress','waiting','done'].map(s=>'<option value="'+s+'"'+(rule&&rule.tparams&&rule.tparams.status===s?' selected':'')+'>'+esc(RULE_STATUS_L[s]())+'</option>').join('')+'</select></div>'
+    +'<div class="kzc-field" data-trig="due_within" hidden><label class="kzc-label" for="rf-days">'+esc(t('Days before due'))+'</label><input id="rf-days" name="days" class="kzc-input" type="number" min="0" max="365" value="'+esc(rule&&rule.tparams&&rule.tparams.days!=null?rule.tparams.days:3)+'"></div>'
+    +'<fieldset class="kzc-field"><legend class="kzc-label">'+esc(t('Actions'))+'</legend><div class="kzc-actlist" data-rf-acts></div><button type="button" class="kzc-btn kzc-btn--sm kzc-actlist__add" data-rf-add>'+esc(t('Add action'))+'</button><p class="kzc-field__hint kzc-muted">'+esc(t('At most 10 actions per firing; each needs its details filled in.'))+'</p><p class="kzc-field-error" data-rf-err role="alert" hidden></p></fieldset>'
+    +'<div class="kzc-field"><label class="kzc-checkbox-row"><input type="checkbox" id="rf-enabled" name="enabled"'+((!rule||rule.enabled)?' checked':'')+'> '+esc(t('Active'))+'</label></div>';
+  const dlg=dlgShell(rule?t('Edit rule'):t('New rule'),bodyHtml,rule?t('Save'):t('Create'));
+  const g=s=>dlg.querySelector(s),acts=g('[data-rf-acts]'),errEl=g('[data-rf-err]');
+  const syncTrig=()=>{const tv=g('#rf-trigger').value;g('[data-trig="status_enter"]').hidden=tv!=='status_enter';g('[data-trig="due_within"]').hidden=tv!=='due_within';};
+  g('#rf-trigger').addEventListener('change',syncTrig);
+  const paramFields=(kind,params)=>{const box=document.createElement('div');box.className='kzc-actrow__params';
+    (ACTION_PARAMS[kind]||[]).forEach(f=>{
+      const val=params&&params[f.name]!=null?params[f.name]:'';
+      if(f.type==='textarea'){box.appendChild(h('<div class="kzc-field"><label class="kzc-label">'+esc(f.label)+'</label><textarea class="kzc-input" data-p="'+esc(f.name)+'" rows="2"'+(f.required?' required':'')+'>'+esc(val)+'</textarea></div>').firstElementChild);}
+      else if(f.type==='select'){box.appendChild(h('<div class="kzc-field"><label class="kzc-label">'+esc(f.label)+'</label><select class="kzc-input" data-p="'+esc(f.name)+'">'+(f.options||[]).map(o=>'<option value="'+esc(o[0])+'"'+(String(val)===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select></div>').firstElementChild);}
+      else{const itype=f.type||'text';box.appendChild(h('<div class="kzc-field"><label class="kzc-label">'+esc(f.label)+'</label><input class="kzc-input" data-p="'+esc(f.name)+'" type="'+esc(itype)+'" value="'+esc(val)+'"'+(f.required?' required':'')+'></div>').firstElementChild);}
+    });
+    return box;
+  };
+  const addAction=(kind,params)=>{
+    if(acts.children.length>=10)return;
+    const row=h('<div class="kzc-actrow"><div class="kzc-actrow__head"><select class="kzc-input kzc-actrow__kind"></select><button type="button" class="kzc-fmt__btn kzc-actrow__rm" aria-label="'+esc(t('Remove action'))+'">'+icon('x')+'</button></div></div>').firstElementChild;
+    const ksel=row.querySelector('.kzc-actrow__kind');
+    ksel.innerHTML=Object.keys(RULE_ACTIONS).map(k=>'<option value="'+k+'"'+(k===kind?' selected':'')+'>'+esc(RULE_ACTIONS[k]())+'</option>').join('');
+    const mount=()=>{const old=row.querySelector('.kzc-actrow__params');if(old)old.remove();row.appendChild(paramFields(ksel.value,ksel.value===kind?params:null));};
+    ksel.addEventListener('change',()=>{const old=row.querySelector('.kzc-actrow__params');if(old)old.remove();row.appendChild(paramFields(ksel.value,null));});
+    row.querySelector('.kzc-actrow__rm').addEventListener('click',()=>{if(acts.children.length>1)row.remove();});
+    mount();
+    acts.appendChild(row);
+  };
+  (rule?rule.actions:[{action:'post_chat',params:{body:''}}]).forEach(a=>addAction(a.action,a.params));
+  g('[data-rf-add]').addEventListener('click',()=>addAction('post_chat',null));
+  const fail=msg=>{errEl.hidden=false;errEl.textContent=msg;};
+  dlg.querySelector('form').addEventListener('submit',e=>{
+    errEl.hidden=true;
+    const out=[];
+    for(const row of acts.children){
+      const kind=row.querySelector('.kzc-actrow__kind').value,params={};
+      row.querySelectorAll('[data-p]').forEach(i=>{const v=i.value.trim();if(v!=='')params[i.dataset.p]=(i.dataset.p==='templateId'||i.dataset.p==='dueOffsetDays')?+v:v;});
+      if((kind==='post_chat'||kind==='remind_client')&&!params.body){e.preventDefault();return fail(t('Every message action needs its text.'));}
+      if(kind==='create_task'&&!params.title&&!params.templateId){e.preventDefault();return fail(t('A "create task" action needs a title or a template.'));}
+      if(kind==='set_field'&&!Object.keys(params).length){e.preventDefault();return fail(t('A "change a field" action needs at least one field.'));}
+      out.push({action:kind,params});
+    }
+    dlg.dataset.actions=JSON.stringify(out);
+  });
+  dlg.addEventListener('close',()=>{
+    if(dlg.returnValue!=='ok'||!dlg.dataset.actions){res(null);dlg.remove();return;}
+    const tv=g('#rf-trigger').value,tp={};
+    if(tv==='status_enter')tp.status=g('#rf-status').value;
+    if(tv==='due_within')tp.days=Math.min(365,Math.max(0,+g('#rf-days').value||0));
+    res({trigger:tv,tparams:tp,actions:JSON.parse(dlg.dataset.actions),enabled:g('#rf-enabled').checked});
+    dlg.remove();
+  });
+  document.body.appendChild(dlg);dlg.showModal();syncTrig();
+});}
 async function vRules(){
-  const orgs=(await get('/api/portal/orgs')).data.orgs;
-  const pick=await ask(t('Rules'),null,t('Continue'),[{name:'orgId',label:t('Client'),type:'select',options:orgs.map(o=>[o.id,o.name])}]);
-  if(!pick)return;
-  const orgId=+pick.orgId;
   const body=chrome('board',t('Rules'),t('A rule fires once a day when its trigger matches — at most 10 actions per firing.'));
+  pa([{label:t('Tasks'),icon:'arrow-left',onClick:()=>{history.pushState({},'',INDEX_PATH+'?view=board');VIEWS.board();}}]);
+  const orgId=await orgScope(body,vRules);
+  if(!orgId){commitBody(body,++VIEW_SEQ);return;}
   const r=await get('/api/portal/orgs/'+orgId+'/rules');
-  const vocab=(r.data&&r.data.vocabulary)||{triggers:[],actions:[]};
+  const tplR=await get('/api/portal/orgs/'+orgId+'/series'); // templates ride the same payload
+  const templates=(tplR.success&&tplR.data&&tplR.data.templates)||[];
   const list=h('<div class="kzc-list"></div>').firstElementChild;
-  const TRIGGER_LABEL={status_enter:t('When a task enters a status'),task_created:t('When a task is created'),due_within:t('When due date approaches'),checklist_done:t('When a checklist completes')};
-  const STATUS_OPT=[['new','new'],['in_progress','in_progress'],['waiting','waiting'],['done','done']];
-  async function ruleFields(v){
-    const base=[
-      {name:'trigger',label:t('Trigger'),type:'select',options:vocab.triggers.map(x=>[x,TRIGGER_LABEL[x]||x]),value:v?v.trigger:'status_enter'},
-      {name:'status',label:t('Status (status_enter only)'),type:'select',options:STATUS_OPT,value:v&&v.tparams?v.tparams.status:'done'},
-      {name:'days',label:t('Days before due (due_within only)'),type:'number',min:0,max:365,value:v&&v.tparams?v.tparams.days:3},
-      {name:'actions',label:t('Actions (JSON array)'),type:'textarea',value:v?JSON.stringify(v.actions):'[{"action":"post_chat","params":{"body":"Un livrable est pret."}}]',
-        hint:t('e.g. [{"action":"post_chat","params":{"body":"..."}}] — kinds: ')+(vocab.actions||[]).join(', ')},
-      {name:'enabled',label:t('Active'),type:'checkbox',value:v?v.enabled:true},
-    ];
-    return base;
-  }
   (r.data?r.data.rules:[]).forEach(ru=>{
-    const row=rowEl({icon:'lightbulb',title:(TRIGGER_LABEL[ru.trigger]||ru.trigger)+(ru.global?' · '+t('global'):'')+(ru.enabled?'':' ('+t('paused')+')'),
-      sub:JSON.stringify(ru.actions).slice(0,90),ariaLabel:ru.trigger,meta:[],onClick:async()=>{
-      const f=await ask(t('Edit rule'),null,t('Save'),await ruleFields(ru));
+    const row=rowEl({icon:'lightbulb',title:(RULE_TRIGGERS[ru.trigger]?RULE_TRIGGERS[ru.trigger]():ru.trigger)+(ru.global?' · '+t('global'):'')+(ru.enabled?'':' ('+t('paused')+')'),
+      sub:ruleActionSummary(ru.actions),ariaLabel:ru.trigger,meta:[],onClick:async()=>{
+      const f=await ruleDialog(ru,templates);
       if(!f)return;
-      let ac;try{ac=JSON.parse(f.actions);}catch(e){err(t('Actions must be valid JSON'));return;}
-      const tp={};if(f.trigger==='status_enter')tp.status=f.status;if(f.trigger==='due_within')tp.days=+f.days||0;
-      const rr=await post('/api/portal/rules/'+ru.id,{trigger:f.trigger,tparams:tp,actions:ac,enabled:f.enabled?'1':'0',revision:ru.revision});
+      const rr=await post('/api/portal/rules/'+ru.id,{trigger:f.trigger,tparams:f.tparams,actions:f.actions,enabled:f.enabled?'1':'0',revision:ru.revision});
       if(!rr.success){err(rr.message||t('Error'));return;}
       // dry-run: pick a task, report what would fire
       const tst=await ask(t('Test rule?'),t('Leave empty to skip — or enter a task id to check the match without firing.'),t('Test'),[{name:'taskId',label:t('Task id (optional)')}]);
@@ -2440,16 +2999,15 @@ async function vRules(){
     }});
     list.appendChild(row);
   });
+  if(!list.children.length)list.appendChild(empty('lightbulb',t('No rules yet'),t('A rule automates a follow-up — e.g. message the client when a task is done.')));
   body.appendChild(list);
   body.appendChild(h('<div class="kzc-actions"></div>'));
   body.querySelector('.kzc-actions').appendChild(btn(t('New rule'),async()=>{
-    const f=await ask(t('New rule'),t('Fires when the trigger matches; once per task per day.'),t('Create'),await ruleFields(null));
+    const f=await ruleDialog(null,templates);
     if(!f)return;
-    let ac;try{ac=JSON.parse(f.actions);}catch(e){err(t('Actions must be valid JSON'));return;}
-    const tp={};if(f.trigger==='status_enter')tp.status=f.status;if(f.trigger==='due_within')tp.days=+f.days||0;
-    const rr=await post('/api/portal/orgs/'+orgId+'/rules',{trigger:f.trigger,tparams:tp,actions:ac});
+    const rr=await post('/api/portal/orgs/'+orgId+'/rules',{trigger:f.trigger,tparams:f.tparams,actions:f.actions});
     rr.success?vRules():err(rr.message||t('Error'));
-  },true));
+  },{icon:'plus'}));
   commitBody(body,++VIEW_SEQ);
 }
 
@@ -2457,11 +3015,10 @@ async function vRules(){
    create/edit org rows and DISABLE a builtin for their org (shadow row
    via forOrg, per AC-TW03-3); builtins are read-only otherwise. */
 async function vTemplates(){
-  const orgs=(await get('/api/portal/orgs')).data.orgs;
-  const pick=await ask(t('Task templates'),null,t('Continue'),[{name:'orgId',label:t('Client'),type:'select',options:orgs.map(o=>[o.id,o.name])}]);
-  if(!pick)return;
-  const orgId=+pick.orgId;
   const body=chrome('board',t('Task templates'),t('Presets fill a new task — builtin ones can be disabled per client.'));
+  pa([{label:t('Tasks'),icon:'arrow-left',onClick:()=>{history.pushState({},'',INDEX_PATH+'?view=board');VIEWS.board();}}]);
+  const orgId=await orgScope(body,vTemplates);
+  if(!orgId){commitBody(body,++VIEW_SEQ);return;}
   const r=await get('/api/portal/orgs/'+orgId+'/series'); // payload also carries 'templates'
   const list=h('<div class="kzc-list"></div>').firstElementChild;
   const PRI=[[('low'),t('Low')],[('normal'),t('Normal')],[('high'),t('High')],[('urgent'),t('Urgent')]];
@@ -2512,3 +3069,4 @@ async function vTemplates(){
   },true));
   commitBody(body,++VIEW_SEQ);
 }
+})();

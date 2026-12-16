@@ -34,6 +34,10 @@ use OCP\AppFramework\Db\Entity;
  * @method void setReplyToId(?int $replyToId)
  * @method bool getReminder()
  * @method void setReminder(bool $reminder)
+ * @method ?\DateTimeImmutable getPinnedAt()
+ * @method void setPinnedAt(?\DateTimeImmutable $pinnedAt)
+ * @method ?string getPinnedBy()
+ * @method void setPinnedBy(?string $pinnedBy)
  * @method \DateTimeImmutable getCreatedAt()
  * @method void setCreatedAt(\DateTimeImmutable $createdAt)
  */
@@ -48,6 +52,8 @@ class Message extends Entity
 	protected $uploadId;
 	protected $replyToId;
 	protected $reminder;
+	protected $pinnedAt;
+	protected $pinnedBy;
 	protected $createdAt;
 
 	public function __construct()
@@ -62,6 +68,8 @@ class Message extends Entity
 		$this->addType('uploadId', 'integer');
 		$this->addType('replyToId', 'integer');
 		$this->addType('reminder', 'boolean');
+		$this->addType('pinnedAt', 'datetime_immutable');
+		$this->addType('pinnedBy', 'string');
 		$this->addType('createdAt', 'datetime_immutable');
 	}
 }

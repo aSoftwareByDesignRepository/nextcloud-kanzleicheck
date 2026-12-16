@@ -27,14 +27,17 @@ class RateLimitMiddleware extends Middleware
 		['needles' => ['/approvals/', '/start'], 'verbs' => ['POST'], 'action' => 'kzc_otp_send', 'sleep' => 250],
 		['needles' => ['/approvals/', '/decide'], 'verbs' => ['POST'], 'action' => 'kzc_otp_verify', 'sleep' => 400],
 		// authenticated write surfaces — bound abusive sessions/companions (L-02)
-		['needles' => ['/portal/api/orgs/', '/messages'], 'verbs' => ['POST'], 'action' => 'kzc_portal_write', 'sleep' => 150],
+		['needles' => ['/portal/api/orgs/', '/messages'], 'verbs' => ['POST', 'PUT'], 'action' => 'kzc_portal_write', 'sleep' => 150],
+		['needles' => ['/portal/api/orgs/', '/messages'], 'verbs' => ['GET'], 'action' => 'kzc_chat_search', 'sleep' => 200, 'param' => 'q'],
+		['needles' => ['/api/companion/v1/orgs/', '/messages'], 'verbs' => ['GET'], 'action' => 'kzc_chat_search', 'sleep' => 200, 'param' => 'q'],
+		['needles' => ['/api/staff/search'], 'verbs' => ['GET'], 'action' => 'kzc_staff_search', 'sleep' => 200],
 		['needles' => ['/portal/api/orgs/', '/uploads'], 'verbs' => ['POST'], 'action' => 'kzc_portal_write', 'sleep' => 150],
 		['needles' => ['/portal/api/orgs/', '/chunks'], 'verbs' => ['POST'], 'action' => 'kzc_portal_write', 'sleep' => 150],
 		['needles' => ['/portal/api/chunks/'], 'verbs' => ['POST'], 'action' => 'kzc_portal_write', 'sleep' => 100],
 		['needles' => ['/portal/api/orgs/', '/notify'], 'verbs' => ['PUT'], 'action' => 'kzc_portal_write', 'sleep' => 150],
 		['needles' => ['/portal/api/forms/'], 'verbs' => ['PUT', 'POST'], 'action' => 'kzc_portal_write', 'sleep' => 150],
 		['needles' => ['/portal/api/requests/'], 'verbs' => ['POST'], 'action' => 'kzc_portal_write', 'sleep' => 150],
-		['needles' => ['/api/companion/v1/orgs/', '/messages'], 'verbs' => ['POST'], 'action' => 'kzc_portal_write', 'sleep' => 150],
+		['needles' => ['/api/companion/v1/orgs/', '/messages'], 'verbs' => ['POST', 'PUT'], 'action' => 'kzc_portal_write', 'sleep' => 150],
 		['needles' => ['/api/companion/v1/orgs/', '/uploads'], 'verbs' => ['POST'], 'action' => 'kzc_portal_write', 'sleep' => 150],
 		['needles' => ['/api/companion/v1/uploads/'], 'verbs' => ['PUT', 'POST'], 'action' => 'kzc_portal_write', 'sleep' => 100],
 		['needles' => ['/api/companion/v1/forms/'], 'verbs' => ['PUT', 'POST'], 'action' => 'kzc_portal_write', 'sleep' => 150],
@@ -67,6 +70,11 @@ class RateLimitMiddleware extends Middleware
 				}
 			}
 			if (!$hit) {
+				continue;
+			}
+			// 'param' rules fire only when the named query/body param is present
+			// (e.g. chat search throttles ?q= reads, never the 15s tail poll).
+			if (isset($rule['param']) && $this->request->getParam($rule['param']) === null) {
 				continue;
 			}
 			$ip = $this->request->getRemoteAddress() ?: 'unknown';

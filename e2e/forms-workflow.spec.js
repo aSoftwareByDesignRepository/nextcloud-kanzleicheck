@@ -38,7 +38,7 @@ let formId = 0;
 
 function db(sql) {
 	const r = spawnSync('docker', ['compose', 'exec', '-T', 'mariadb', 'mariadb',
-		'-unextcloud', '-pnextcloud_password', 'nextcloud', '-N', '-e', sql],
+		'-unextcloud', '-p' + (process.env.KZC_DB_PASSWORD || 'nextcloud_password'), 'nextcloud', '-N', '-e', sql],
 	{ cwd: COMPOSE_ROOT, encoding: 'utf8', timeout: 60_000 });
 	if (r.status !== 0) {
 		throw new Error(`db() failed rc=${r.status}: ${(r.stderr || '').trim()}`);
@@ -190,7 +190,12 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		const rows = page.locator('#kzc-forms-table tbody tr');
 		const pager = page.locator('.kzc-table-pager');
 		await expect(rows).toHaveCount(25, { timeout: 20000 });
-		await expect(pager.locator('[data-pager-total]')).toHaveText(`Total ${total}`);
+		// other suites insert forms concurrently — point-in-time equality races;
+		// retry the whole compare until pager and DB momentarily coincide
+		await expect(async () => {
+			const fresh = parseInt(db('SELECT COUNT(*) FROM oc_kzc_form'), 10);
+			await expect(pager.locator('[data-pager-total]')).toHaveText(`Total ${fresh}`);
+		}).toPass({ timeout: 15000 });
 		// numbered pages: current is text, neighbours are links; prev disabled
 		await expect(pager.locator('.kzc-table-pager__page.is-current')).toHaveText('1');
 		await expect(pager.locator('.kzc-table-pager__step').first()).toHaveAttribute('aria-disabled', 'true');
@@ -336,14 +341,17 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await page.waitForURL('**/apps/kanzleicheck/portal**', { timeout: 20000 });
 
 		const pick = page.locator('.kzc-orgpick__btn', { hasText: ORG_NAME });
-		await page.locator('.kzc-orgpick, .kzc-stack').first().waitFor({ state: 'visible', timeout: 15000 });
+		// portal lands on Chat; the consolidated to-do stack lives on Home
+		await page.locator('.kzc-nav__link[data-view="start"]').waitFor({ state: 'visible', timeout: 15000 });
 		if (await pick.count()) {
 			await pick.first().click();
 		}
+		await page.locator('.kzc-nav__link[data-view="start"]').click();
+		await page.locator('#kzc-start .kzc-table-wrap').first().waitFor({ state: 'visible', timeout: 15000 });
 
 		// B — the todo card must show the real template name, not the
 		// hardcoded 'Formular' literal.
-		const card = page.locator('.kzc-stack .kzc-card', { hasText: TPL_NAME });
+		const card = page.locator('#kzc-start tr', { hasText: TPL_NAME });
 		await expect(card.first()).toBeVisible({ timeout: 15000 });
 		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
 	});
@@ -383,15 +391,18 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await page.locator('#kzc-code').fill(await readOtp(CLIENT_EMAIL));
 		await page.waitForURL('**/apps/kanzleicheck/portal**', { timeout: 20000 });
 		const pick = page.locator('.kzc-orgpick__btn', { hasText: ORG_NAME });
-		await page.locator('.kzc-orgpick, .kzc-stack').first().waitFor({ state: 'visible', timeout: 15000 });
+		// portal lands on Chat; the consolidated to-do stack lives on Home
+		await page.locator('.kzc-nav__link[data-view="start"]').waitFor({ state: 'visible', timeout: 15000 });
 		if (await pick.count()) {
 			await pick.first().click();
 		}
+		await page.locator('.kzc-nav__link[data-view="start"]').click();
+		await page.locator('#kzc-start .kzc-table-wrap').first().waitFor({ state: 'visible', timeout: 15000 });
 
 		// A — number field: submit without the required value marks the field;
 		// then save the SAME field twice — the second write must succeed with
 		// the fresh revision, not 409 CONFLICT (stale-revision regression).
-		const numCard = page.locator('.kzc-stack .kzc-card', { hasText: TPL_NAME }).filter({ has: page.locator('button[data-kzc-action="open"]') }).filter({ hasNotText: 'Multi' }).first();
+		const numCard = page.locator('#kzc-start tr', { hasText: TPL_NAME }).filter({ has: page.locator('button[data-kzc-action="open"]') }).filter({ hasNotText: 'Multi' }).first();
 		await numCard.locator('button[data-kzc-action="open"]').click();
 		await page.locator('.kzc-field input').first().waitFor({ state: 'visible', timeout: 15000 });
 		await page.locator('button[data-kzc-action="submit"]').click();
@@ -404,11 +415,11 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await umsatz.fill('200'); await umsatz.blur();
 		expect((await (await put2).json())?.success, 'second save must not conflict').toBe(true);
 		await page.locator('button[data-kzc-action="back"]').click();
-		await page.locator('.kzc-stack').waitFor({ state: 'visible', timeout: 15000 });
+		await page.locator('#kzc-start .kzc-table-wrap').first().waitFor({ state: 'visible', timeout: 15000 });
 
 		// B — multi-choice renders as a checkbox group and round-trips the
 		// comma-joined wire format the server validates.
-		const multiCard = page.locator('.kzc-stack .kzc-card', { hasText: tpl2Name }).first();
+		const multiCard = page.locator('#kzc-start tr', { hasText: tpl2Name }).first();
 		await multiCard.locator('button[data-kzc-action="open"]').click();
 		const cbs = page.locator('.kzc-checkgroup input[type="checkbox"]');
 		await expect(cbs).toHaveCount(3);
@@ -418,11 +429,11 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		const stored = db(`SELECT value FROM oc_kzc_form_ans WHERE form_id=${multiFormId} AND field_key='themen'`);
 		expect(stored).toBe('Alpha,Gamma');
 		await page.locator('button[data-kzc-action="submit"]').click();
-		await page.locator('.kzc-stack').waitFor({ state: 'visible', timeout: 15000 });
+		await page.locator('#kzc-start .kzc-table-wrap').first().waitFor({ state: 'visible', timeout: 15000 });
 
 		// C — the submitted form lands in the Done group as a read-only View —
 		// the client-side counterpart of the staff eye action.
-		const doneCard = page.locator('.kzc-stack .kzc-card', { hasText: tpl2Name }).first();
+		const doneCard = page.locator('#kzc-start tr', { hasText: tpl2Name }).first();
 		await expect(doneCard.locator('.kzc-badge', { hasText: /Submitted|Eingereicht/ })).toBeVisible();
 		await doneCard.locator('button[data-kzc-action="open"]').click();
 		await expect(page.locator('.kzc-checkgroup input[type="checkbox"]').first()).toBeDisabled();
@@ -485,7 +496,7 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		const reqRow = page.locator('#kzc-orgreqs .kzc-dev', { hasText: `Req ${TAG}` });
 		await expect(reqRow).toBeVisible();
 		await expect(reqRow.locator('.kzc-badge')).toContainText(/open|offen/i);
-		await expect(body).toContainText(/No documents yet\.|Noch keine Dokumente\./);
+		await expect(body).toContainText(/This folder is empty\.|Dieser Ordner ist leer\./);
 
 		// Approvals render states as localized badges — never raw server
 		// strings — and a pending row past its deadline carries Overdue.
@@ -509,8 +520,13 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await taskRow.locator('button[data-kzc-action="task-details"]').click();
 		const dlg = page.locator('dialog[open]');
 		await expect(dlg).toBeVisible();
+		// quiet refresh keeps the OLD #kzc-body painted until commitBody swaps —
+		// row-visibility alone can't prove the save's repaint landed, so pin the
+		// pre-save node and wait for the swap before measuring anything else.
+		const preSaveBody = await page.locator('#kzc-body').elementHandle();
 		await dlg.locator('button[value="ok"]').click();
 		await expect(dlg).toBeHidden({ timeout: 10000 });
+		await page.waitForFunction((old) => document.getElementById('kzc-body') !== old, preSaveBody, { timeout: 15000 });
 		await expect(page.locator('#kzc-orgtasks .kzc-dev', { hasText: `Task ${TAG}` })).toBeVisible({ timeout: 15000 });
 		await expect(page.locator('.kzc-orginfo')).toBeVisible(); // still the org detail, not the board
 		expect(Math.abs(await sc() - scrollBefore), 'scroll offset drifted on task save').toBeLessThanOrEqual(2);
@@ -664,7 +680,8 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		// requests view — scrolled to and highlighting *that* request's band
 		// (?request=N), not just the shared client list.
 		await reqRow.locator('button[data-kzc-action="view-request"]').click();
-		await expect(page).toHaveURL(/view=requests&client=[0-9]+&request=[0-9]+/);
+		// UX-11: requests lives under the intake chrome — canonical deep link
+		await expect(page).toHaveURL(/view=intake&tab=requests&client=[0-9]+&request=[0-9]+/);
 		const targetGroup = page.locator('.kzc-req-group--target', { hasText: `Req ${TAG}` });
 		await expect(targetGroup).toBeVisible({ timeout: 15000 });
 		await expect(page.locator('#kzc-body', { hasText: `Req ${TAG}` })).toBeVisible({ timeout: 15000 });

@@ -21,7 +21,7 @@ const DAY = new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10);
 
 function db(sql) {
 	const r = spawnSync('docker', ['compose', 'exec', '-T', 'mariadb', 'mariadb',
-		'-unextcloud', '-pnextcloud_password', 'nextcloud', '-N', '-e', sql],
+		'-unextcloud', '-p' + (process.env.KZC_DB_PASSWORD || 'nextcloud_password'), 'nextcloud', '-N', '-e', sql],
 	{ cwd: COMPOSE_ROOT, encoding: 'utf8', timeout: 60_000 });
 	return (r.stdout || '').trim();
 }
@@ -92,13 +92,14 @@ for (const zone of ['Pacific/Kiritimati', 'America/New_York']) {
 				// Deadline card: the stored YMD renders verbatim — a Date-parse
 				// surface would shift it ±1 under either of these zones.
 				// (todo payload: request card title = item label, form title = template name)
-				const reqCard = page.locator('#kzc-view .kzc-card', { hasText: `TzItem ${tag}` });
+				const reqCard = page.locator('#kzc-view tr', { hasText: `TzItem ${tag}` });
 				await reqCard.waitFor({ state: 'visible', timeout: 15000 });
-				await expect(reqCard.locator('.kzc-muted')).toContainText(DAY);
+				// todo rows are a table now — the Due cell renders the stored YMD verbatim
+				await expect(reqCard).toContainText(DAY);
 
 				// Date answer: write through the real input, re-read from the API.
 				// (form cards carry the template name as title — locale-free)
-				const formCard = page.locator('#kzc-view .kzc-card', { hasText: `TzTpl ${tag}` });
+				const formCard = page.locator('#kzc-view tr', { hasText: `TzTpl ${tag}` });
 				await formCard.locator('.kzc-btn').click();
 				const dayInput = page.locator('input[type="date"]');
 				await dayInput.waitFor({ state: 'visible', timeout: 15000 });

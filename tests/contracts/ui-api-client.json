@@ -432,6 +432,365 @@
 			],
 			"mobile": null,
 			"mobileReason": "Template management is staff-web only."
+		},
+		{
+			"id": "staff-chat-file-ref",
+			"param": "fileRef",
+			"description": "TW-08 staff doc-share: the staff composer document picker sends fileRef (org-node id); foreign/unresolvable ids are uniform 'invalid'.",
+			"errorCodes": [
+				"VALIDATION_FAILED"
+			],
+			"server": [
+				{
+					"file": "lib/Controller/StaffApiController.php",
+					"needles": [
+						"getParam('fileRef')",
+						"'fileRef' => 'invalid'"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/pages/staff-app.js",
+					"needles": [
+						"payload.fileRef",
+						"pickOrgDoc"
+					]
+				}
+			],
+			"mobile": null,
+			"mobileReason": "Companion staff chat is text+reply only for now; the org-doc share surface is web-staff exclusive this release."
+		},
+		{
+			"id": "portal-chat-upload-id",
+			"param": "uploadId",
+			"description": "TW-08 portal attach: the composer placement flow uploads first (chat-only or office inbox), then references it via uploadId; foreign uploadIds are uniformly rejected.",
+			"errorCodes": [
+				"VALIDATION_FAILED"
+			],
+			"server": [
+				{
+					"file": "lib/Controller/PortalApiController.php",
+					"needles": [
+						"getParam('uploadId')"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/portal-app.js",
+					"needles": [
+						"payload.uploadId",
+						"pendingUpload"
+					]
+				}
+			],
+			"mobile": null,
+			"mobileReason": "Companion chat is text+reply only; the attach/uploadId surface is web-portal exclusive this release."
+		},
+		{
+			"id": "portal-upload-chat-only",
+			"param": "chatOnly",
+			"description": "TW-08 placement choice: chatOnly=1 stores the upload in the org's .kzc-chat folder with source='chat' (excluded from review queues/counters); absent = normal inbox delivery.",
+			"errorCodes": [
+				"VALIDATION_FAILED"
+			],
+			"server": [
+				{
+					"file": "lib/Controller/PortalApiController.php",
+					"needles": [
+						"getParam('chatOnly')",
+						"chatFolder"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/portal-app.js",
+					"needles": [
+						"chatOnly",
+						"pickPlacement"
+					]
+				}
+			],
+			"mobile": null,
+			"mobileReason": "Companion upload path has no chat-attach surface yet; parity follows the composer work."
+		},
+		{
+			"id": "chat-pin-flag",
+			"param": "pinned",
+			"description": "UX-01 idempotent pin toggle (0/1) on all three chat faces; pinned_by is stored for audit only and never serialized to clients.",
+			"errorCodes": [
+				"VALIDATION_FAILED"
+			],
+			"server": [
+				{
+					"file": "lib/Controller/StaffApiController.php",
+					"needles": [
+						"getParam('pinned')",
+						"setPinned"
+					]
+				},
+				{
+					"file": "lib/Controller/PortalApiController.php",
+					"needles": [
+						"getParam('pinned')",
+						"setPinned"
+					]
+				},
+				{
+					"file": "lib/Controller/CompanionController.php",
+					"needles": [
+						"getParam('pinned')",
+						"setPinned"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/portal-app.js",
+					"needles": [
+						"'/pin'",
+						"{pinned:"
+					]
+				},
+				{
+					"file": "js/pages/staff-app.js",
+					"needles": [
+						"'/pin'",
+						"{pinned:"
+					]
+				}
+			],
+			"mobile": [
+				{
+					"file": "src/api/client.ts",
+					"needles": [
+						"pinMessage",
+						"{ pinned:"
+					]
+				}
+			]
+		},
+		{
+			"id": "chat-around-window",
+			"param": "around",
+			"description": "UX-05 ?around={msgId} returns a +/-window for pin/search jumps on every chat face; confinement to the org conversation is server-side.",
+			"errorCodes": [
+				"VALIDATION_FAILED"
+			],
+			"server": [
+				{
+					"file": "lib/Controller/StaffApiController.php",
+					"needles": [
+						"getParam('around')",
+						"listAround"
+					]
+				},
+				{
+					"file": "lib/Controller/PortalApiController.php",
+					"needles": [
+						"getParam('around')",
+						"listAround"
+					]
+				},
+				{
+					"file": "lib/Controller/CompanionController.php",
+					"needles": [
+						"getParam('around')",
+						"listAround"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/portal-app.js",
+					"needles": [
+						"messages?around="
+					]
+				},
+				{
+					"file": "js/pages/staff-app.js",
+					"needles": [
+						"messages?around="
+					]
+				}
+			],
+			"mobile": [
+				{
+					"file": "src/api/client.ts",
+					"needles": [
+						"messagesAround",
+						"?around="
+					]
+				}
+			]
+		},
+		{
+			"id": "chat-conv-search",
+			"param": "q",
+			"description": "UX-06 in-chat search: min 2 chars, LIKE-escaped, capped hits; portal clients get the same 404 door as everything non-staff on staff routes.",
+			"errorCodes": [
+				"VALIDATION_FAILED"
+			],
+			"server": [
+				{
+					"file": "lib/Controller/StaffApiController.php",
+					"needles": [
+						"strParam('q'",
+						"searchInConv"
+					]
+				},
+				{
+					"file": "lib/Controller/PortalApiController.php",
+					"needles": [
+						"strParam('q'",
+						"searchInConv"
+					]
+				},
+				{
+					"file": "lib/Controller/CompanionController.php",
+					"needles": [
+						"strParam('q'",
+						"searchInConv"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/portal-app.js",
+					"needles": [
+						"messages?q="
+					]
+				},
+				{
+					"file": "js/pages/staff-app.js",
+					"needles": [
+						"messages?q="
+					]
+				}
+			],
+			"mobile": [
+				{
+					"file": "src/api/client.ts",
+					"needles": [
+						"messagesSearch",
+						"?q="
+					]
+				}
+			]
+		},
+		{
+			"id": "staff-global-search",
+			"param": "q",
+			"description": "UX-06 staff global search groups orgs/tasks/messages/documents (cap 10 each, LIKE-escaped); route sits behind the /api/staff/* uniform-404 door.",
+			"errorCodes": [
+				"VALIDATION_FAILED"
+			],
+			"server": [
+				{
+					"file": "lib/Controller/StaffApiController.php",
+					"needles": [
+						"globalSearch",
+						"escapeLikeParameter",
+						"searchAcrossOrgs"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/pages/staff-app.js",
+					"needles": [
+						"'/api/staff/search?q='"
+					]
+				}
+			],
+			"mobile": null,
+			"mobileReason": "Companion staff surface is inbox-only this release; global search is a web-staff control."
+		},
+		{
+			"id": "task-create-template",
+			"param": "templateId",
+			"description": "UX-09 new-task templateId spawns from a task template (checklist seeded); ad-hoc checklist[] lines land in the same create call.",
+			"errorCodes": [
+				"VALIDATION_FAILED"
+			],
+			"server": [
+				{
+					"file": "lib/Controller/StaffApiController.php",
+					"needles": [
+						"getParam('templateId')",
+						"checklist"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/pages/staff-app.js",
+					"needles": [
+						"templateId:+f.templateId",
+						"sf-checklist"
+					]
+				}
+			],
+			"mobile": null,
+			"mobileReason": "Companion has no task-create surface; staff task management is web-only this release."
+		},
+		{
+			"id": "series-checklist",
+			"param": "checklist",
+			"description": "UX-07 series rules carry a checklist[] applied to newly spawned tasks; UX-08 schedule edit replans next_run atomically in one UPDATE.",
+			"errorCodes": [
+				"VALIDATION_FAILED"
+			],
+			"server": [
+				{
+					"file": "lib/Controller/StaffApiController.php",
+					"needles": [
+						"getParam('checklist'",
+						"updateSeries"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/pages/staff-app.js",
+					"needles": [
+						"#sf-checklist",
+						"checklist:"
+					]
+				}
+			],
+			"mobile": null,
+			"mobileReason": "Companion has no series surface; recurrence management is web-staff only."
+		},
+		{
+			"id": "staff-intake-view",
+			"param": "view",
+			"description": "UX-11 intake merge: ?view=intake&tab=requests|mail|forms is canonical; legacy ?view=requests|holds|forms deep-links redirect server-side (PageController) and in-app.",
+			"errorCodes": [],
+			"server": [
+				{
+					"file": "lib/Controller/PageController.php",
+					"needles": [
+						"'intake'",
+						"'holds'",
+						"'forms'"
+					]
+				}
+			],
+			"web": [
+				{
+					"file": "js/pages/staff-app.js",
+					"needles": [
+						"'intake'",
+						"tab:",
+						"EMBED"
+					]
+				}
+			],
+			"mobile": null,
+			"mobileReason": "Companion has no intake views; the merge is a staff-web IA change only."
 		}
 	]
 }

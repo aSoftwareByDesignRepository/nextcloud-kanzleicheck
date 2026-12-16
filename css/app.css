@@ -792,7 +792,11 @@ dialog .kzc-btn--primary:active,
 /* the wrapper is the flex item so the pack's width:100% on the select
  * shrink-wraps to content instead of stretching across the card */
 .kzc-card2__statuswrap{display:inline-flex;flex:0 1 auto;min-width:0;max-width:100%;}
-.kzc-card2__statuswrap .kzc-card2__status{font-size:var(--kzc-fs-sm,.875rem);padding:var(--kzc-space-1,4px) var(--kzc-space-2,8px);}
+/* Card status: compact pill select, not a form field — the drag handle
+   stays the 44px primary control, this is the keyboard fallback. */
+.kzc-card2__status{min-height:32px;max-width:100%;padding:0 var(--kzc-space-2,8px);border:1px solid var(--kzc-form-border,color-mix(in srgb,var(--color-main-text) 24%,transparent));border-radius:var(--kzc-radius-pill,999px);background:var(--kzc-bg-soft,color-mix(in srgb,var(--color-main-text) 4%,var(--color-main-background)));color:var(--color-main-text);font-size:var(--kzc-fs-xs,.75rem);font-weight:600;cursor:pointer;}
+.kzc-card2__status:hover{background:var(--color-background-hover);}
+.kzc-card2__status:focus-visible{outline:2px solid var(--color-primary-element,#0082c9);outline-offset:2px;}
 .kzc-card2--dragging{opacity:.5;}
 .kzc-card2--dragging .kzc-card2__drag{cursor:grabbing;}
 .kzc-card2--saving{opacity:.6;pointer-events:none;}
@@ -1226,8 +1230,59 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 /* Composer sits right-aligned like own bubbles; the field keeps the same
    75% cap a message bubble has. flex-basis drives the width — the pack's
    width:100% on .kzc-textarea would otherwise out-spec a width here. */
-.kzc-composer{display:flex;gap:var(--kzc-space-2,8px);margin-top:var(--kzc-space-2,8px);align-items:flex-end;padding:var(--kzc-space-2,8px);background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));border-radius:var(--kzc-radius-md,12px);}
-.kzc-composer .kzc-textarea{flex:1;margin-bottom:0;}
+.kzc-composer{display:flex;flex-direction:column;gap:var(--kzc-space-2,8px);margin-top:var(--kzc-space-2,8px);align-items:stretch;padding:var(--kzc-space-2,8px);background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));border-radius:var(--kzc-radius-md,12px);}
+.kzc-composer__row{display:flex;gap:var(--kzc-space-2,8px);align-items:flex-end;width:100%;}
+.kzc-composer__row .kzc-textarea{flex:1;margin-bottom:0;}
+/* TW-07 format toolbar + TW-08 attach: quiet icon row above the field —
+   icon buttons, never a second form. ≥36px targets inside a 44px context. */
+.kzc-composer__tools{display:flex;align-items:center;justify-content:space-between;gap:var(--kzc-space-2,8px);}
+.kzc-fmt{display:flex;gap:2px;}
+.kzc-fmt__btn{min-width:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;padding:0 var(--kzc-space-2,8px);border:1px solid transparent;border-radius:var(--kzc-radius-sm,8px);background:transparent;color:var(--color-text-maxcontrast);cursor:pointer;font:inherit;font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-fmt__btn:hover{background:color-mix(in srgb,var(--color-main-text) 10%,transparent);color:var(--color-main-text);}
+.kzc-fmt__btn:focus-visible{outline:2px solid var(--color-primary);outline-offset:1px;}
+.kzc-fmt__btn .kzc-icon{width:16px;height:16px;}
+/* Pending-context chips (reply-to / attachment): one labeled pill + ×. */
+.kzc-replyto,.kzc-atchip{display:flex;align-items:center;gap:var(--kzc-space-2,8px);margin:0;padding:var(--kzc-space-1,4px) var(--kzc-space-3,12px);border-radius:var(--kzc-radius-sm,8px);background:color-mix(in srgb,var(--color-primary) 10%,var(--color-main-background));border-inline-start:3px solid var(--color-primary);font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-atchip__ic{display:inline-flex;flex-shrink:0;}
+.kzc-atchip__ic .kzc-icon{width:14px;height:14px;}
+.kzc-replyto__text,.kzc-atchip__name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.kzc-chip__x{flex-shrink:0;min-width:32px;min-height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;}
+.kzc-chip__x .kzc-icon{width:14px;height:14px;}
+/* Reply quote inside a bubble: left rail + muted, same on both faces. */
+.kzc-msg__quote{margin:0 0 var(--kzc-space-1,4px);padding:var(--kzc-space-1,4px) var(--kzc-space-2,8px);border-inline-start:3px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:var(--kzc-radius-sm,8px);font-size:var(--kzc-fs-sm,.875rem);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* Attachment link inside a bubble: bordered pill, inherits bubble ink so
+   it reads on the primary own-bubble fill too. */
+.kzc-msg__attach{display:inline-flex;align-items:center;gap:var(--kzc-space-1,4px);margin-top:var(--kzc-space-1,4px);padding:2px var(--kzc-space-2,8px);border:1px solid color-mix(in srgb,currentColor 35%,transparent);border-radius:999px;color:inherit;font-size:var(--kzc-fs-sm,.875rem);text-decoration:none;}
+.kzc-msg__attach:hover{background:color-mix(in srgb,currentColor 12%,transparent);}
+.kzc-msg__attach .kzc-icon{width:14px;height:14px;flex-shrink:0;}
+/* Task unfurl token rendered by the server bodyHtml whitelist. */
+.kzc-task-chip{display:inline-block;padding:0 var(--kzc-space-1,4px);border-radius:var(--kzc-radius-sm,8px);background:color-mix(in srgb,var(--color-primary) 15%,var(--color-main-background));color:var(--color-primary);font-size:.9em;}
+.kzc-msg--mine .kzc-task-chip{background:color-mix(in srgb,var(--color-primary-text) 25%,transparent);color:inherit;}
+.kzc-msg__reply{min-height:32px;padding:0 var(--kzc-space-2,8px);font-size:var(--kzc-fs-xs,.75rem);}
+/* Share-a-document picker: breadcrumbs + per-level list (same drill-down
+   the org documents card uses). */
+.kzc-docpick__crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-bottom:var(--kzc-space-2,8px);font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-docpick__list{max-height:50vh;overflow-y:auto;}
+.kzc-docpick__loading{padding:var(--kzc-space-3,12px);margin:0;}
+
+/* Scoped staff tools (series/rules/templates): the client picker lives
+   inline at the top of the page — never a blocking modal before content. */
+.kzc-scope{max-width:26rem;margin:0 0 var(--kzc-space-4,16px);}
+/* Progressive disclosure inside create dialogs (series More options). */
+.kzc-details{margin-top:var(--kzc-space-3,12px);border-top:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 12%,transparent));padding-top:var(--kzc-space-2,8px);}
+.kzc-details>summary{cursor:pointer;font-weight:600;font-size:var(--kzc-fs-sm,.875rem);color:var(--color-text-maxcontrast);padding:var(--kzc-space-1,4px) 0;}
+.kzc-details>summary:hover{color:var(--color-main-text);}
+.kzc-details[open]>summary{margin-bottom:var(--kzc-space-2,8px);}
+.kzc-inline{display:flex;align-items:center;gap:var(--kzc-space-2,8px);}
+.kzc-inline__num{max-width:6rem;}
+/* Structured rule builder: one bordered row per action, kind select on
+   top, its params below — no JSON anywhere. */
+.kzc-actlist{display:flex;flex-direction:column;gap:var(--kzc-space-2,8px);margin-bottom:var(--kzc-space-2,8px);}
+.kzc-actrow{border:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 14%,transparent));border-radius:var(--kzc-radius-sm,8px);padding:var(--kzc-space-2,8px);}
+.kzc-actrow__head{display:flex;align-items:center;gap:var(--kzc-space-2,8px);margin-bottom:var(--kzc-space-2,8px);}
+.kzc-actrow__kind{flex:1;min-width:0;}
+.kzc-actrow__rm{flex-shrink:0;}
+.kzc-actrow__params{display:flex;flex-direction:column;gap:var(--kzc-space-2,8px);}
 
 /* Desktop-Sync binding rows (nc-user-binding). */
 .kzc-sync-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--kzc-space-2,8px);padding:var(--kzc-space-2,8px) 0;border-bottom:1px solid var(--kzc-border,var(--color-border));}

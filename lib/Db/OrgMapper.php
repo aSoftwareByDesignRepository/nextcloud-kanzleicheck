@@ -90,6 +90,24 @@ class OrgMapper extends QBMapper
 		return $this->findEntities($qb);
 	}
 
+	/** Total rows matching the same filter search() applies — for truncation hints. */
+	public function countSearch(string $term = '', string $state = ''): int
+	{
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count('*'))->from($this->getTableName());
+		if ($term !== '') {
+			$like = '%' . $this->db->escapeLikeParameter($term) . '%';
+			$qb->where($qb->expr()->orX(
+				$qb->expr()->iLike('name', $qb->createNamedParameter($like)),
+				$qb->expr()->iLike('ref', $qb->createNamedParameter($like)),
+			));
+		}
+		if ($state !== '') {
+			$qb->andWhere($qb->expr()->eq('state', $qb->createNamedParameter($state)));
+		}
+		return (int)$qb->executeQuery()->fetchOne();
+	}
+
 	public function countAppEnabled(): int
 	{
 		$qb = $this->db->getQueryBuilder();

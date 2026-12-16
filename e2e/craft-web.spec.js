@@ -19,7 +19,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 function db(sql) {
 	const r = spawnSync('docker', ['compose', 'exec', '-T', 'mariadb', 'mariadb',
-		'-unextcloud', '-pnextcloud_password', 'nextcloud', '-N', '-e', sql],
+		'-unextcloud', '-p' + (process.env.KZC_DB_PASSWORD || 'nextcloud_password'), 'nextcloud', '-N', '-e', sql],
 	{ cwd: COMPOSE_ROOT, encoding: 'utf8', timeout: 60_000 });
 	return (r.stdout || '').trim();
 }
@@ -70,7 +70,7 @@ test.describe('craft web', () => {
 	const STAFF_VIEWS = [
 		['overview', null],
 		['board', 'board'],
-		['requests', 'requests'],
+		['requests', 'intake'],
 		['orgs', 'orgs'],
 		['uploads', 'uploads'],
 		['settings', 'settings'],
@@ -125,7 +125,7 @@ test.describe('craft web', () => {
 		await login(page, creds());
 		await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded' });
 		await page.locator('#kzc-staff-view #kzc-body').waitFor({ state: 'visible', timeout: 20000 });
-		await page.locator('#app-navigation .kzc-nav__link[href*="view=requests"]').click();
+		await page.locator('#app-navigation .kzc-nav__link[href*="view=intake"]').click();
 		await page.locator('#kzc-mine').waitFor({ state: 'visible', timeout: 20000 });
 		// fragment-crash regression: the grouped table only exists if vRequests ran to completion
 		await page.locator('#kzc-body .kzc-table-wrap').waitFor({ state: 'attached', timeout: 15000 });
@@ -139,7 +139,7 @@ test.describe('craft web', () => {
 		await login(page, creds());
 		await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded' });
 		await page.locator('#kzc-staff-view #kzc-body').waitFor({ state: 'visible', timeout: 20000 });
-		await page.locator('#app-navigation .kzc-nav__link[href*="view=requests"]').click();
+		await page.locator('#app-navigation .kzc-nav__link[href*="view=intake"]').click();
 		const mine = page.locator('#kzc-mine');
 		await mine.waitFor({ state: 'visible', timeout: 20000 });
 		await page.locator('#kzc-body .kzc-table-wrap').waitFor({ state: 'attached', timeout: 15000 });

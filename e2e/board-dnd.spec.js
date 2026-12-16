@@ -26,7 +26,7 @@ let taskId = 0;
 
 function db(sql) {
 	const r = spawnSync('docker', ['compose', 'exec', '-T', 'mariadb', 'mariadb',
-		'-unextcloud', '-pnextcloud_password', 'nextcloud', '-N', '-e', sql],
+		'-unextcloud', '-p' + (process.env.KZC_DB_PASSWORD || 'nextcloud_password'), 'nextcloud', '-N', '-e', sql],
 	{ cwd: COMPOSE_ROOT, encoding: 'utf8', timeout: 60_000 });
 	// Never swallow exec failures — a silently failed UPDATE reads as a no-op
 	// and makes a later assertion debug the wrong thing entirely.
@@ -98,6 +98,11 @@ DELETE FROM oc_kzc_task WHERE id=${taskId};`);
 		await expect(sel.locator('option')).toHaveCount(4);
 
 		await dragCardTo(page, 'done');
+		// TW-05: dropping into "done" opens the done-dialog (client notify /
+		// follow-up options) — the write only fires on confirm.
+		const doneDlg = page.locator('dialog[open]');
+		await doneDlg.waitFor({ state: 'visible', timeout: 15000 });
+		await doneDlg.locator('.kzc-dialog__actions button[value="ok"]').click();
 		await expect(page.locator(colSel('done')).locator(cardSel())).toBeVisible({ timeout: 15000 });
 		await expect(page.locator(colSel('new')).locator(cardSel())).toHaveCount(0);
 		expect(db(`SELECT status FROM oc_kzc_task WHERE id=${taskId}`)).toBe('done');

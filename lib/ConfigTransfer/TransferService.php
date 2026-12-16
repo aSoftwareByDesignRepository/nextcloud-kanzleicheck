@@ -925,6 +925,15 @@ final class TransferService
 		foreach ($spec['fk'] as $col => $target) {
 			$val = $row[$col] ?? null;
 			if ($val === null || $val === '' || $val === 0 || $val === '0') {
+				// A falsy FK only means "no reference" on a nullable column. On
+				// NOT NULL columns (e.g. conv_id) writing NULL crashes the INSERT
+				// — a dangling 0/empty ref must skip like any other unresolved
+				// FK instead of producing an uninsertable row.
+				if ($this->columnIsNullable($table, $col) === false) {
+					$out['unresolved']++;
+					$report['unresolved'][] = ['scope' => 'table', 'table' => $table, 'row' => $sourceId, 'type' => 'fk', 'value' => $target . '#' . var_export($val, true), 'action' => 'skip_row'];
+					return $out;
+				}
 				$row[$col] = null;
 				$lookupRow[$col] = null;
 				continue;
@@ -946,6 +955,11 @@ final class TransferService
 		foreach ($spec['fk_late'] as $col => $target) {
 			$val = $row[$col] ?? null;
 			if ($val === null || $val === '' || $val === 0 || $val === '0') {
+				if ($this->columnIsNullable($table, $col) === false) {
+					$out['unresolved']++;
+					$report['unresolved'][] = ['scope' => 'table', 'table' => $table, 'row' => $sourceId, 'type' => 'fk', 'value' => $target . '#' . var_export($val, true), 'action' => 'skip_row'];
+					return $out;
+				}
 				$row[$col] = null;
 				continue;
 			}
@@ -1535,6 +1549,33 @@ final class TransferService
 		} catch (\Throwable) {
 			return [];
 		}
+	}
+
+	/** Per-table column nullability, cached like the type-family map. null on
+	 * introspection failure (caller keeps legacy null-write behaviour). */
+	private array $nullableColumnCache = [];
+
+	private function columnIsNullable(string $table, string $column): ?bool
+	{
+		if (!array_key_exists($table, $this->nullableColumnCache)) {
+			try {
+				$schema = $this->schemaCache ??= $this->db->createSchema();
+				$prefix = (string)$this->config->getSystemValue('dbtableprefix', 'oc_');
+				$map = [];
+				foreach ([$prefix . $table, $table] as $name) {
+					if ($schema->hasTable($name)) {
+						foreach ($schema->getTable($name)->getColumns() as $c) {
+							$map[$c->getName()] = !$c->getNotnull();
+						}
+						break;
+					}
+				}
+				$this->nullableColumnCache[$table] = $map;
+			} catch (\Throwable) {
+				$this->nullableColumnCache[$table] = [];
+			}
+		}
+		return $this->nullableColumnCache[$table][$column] ?? null;
 	}
 
 	private static function typeFamily(string $typeName): string

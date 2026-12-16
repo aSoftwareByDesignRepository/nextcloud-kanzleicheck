@@ -22,7 +22,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 function db(sql) {
 	const r = spawnSync('docker', ['compose', 'exec', '-T', 'mariadb', 'mariadb',
-		'-unextcloud', '-pnextcloud_password', 'nextcloud', '-N', '-e', sql],
+		'-unextcloud', '-p' + (process.env.KZC_DB_PASSWORD || 'nextcloud_password'), 'nextcloud', '-N', '-e', sql],
 	{ cwd: COMPOSE_ROOT, encoding: 'utf8', timeout: 60_000 });
 	return (r.stdout || '').trim();
 }
@@ -45,7 +45,12 @@ test.describe('staff Desktop-Sync (nc-user-binding)', () => {
 
 		const origAdmins = db("SELECT configvalue FROM oc_appconfig WHERE appid='kanzleicheck' AND configkey='app_admins'");
 		const admins = [...new Set([...(JSON.parse(origAdmins || '[]')), username])];
-		db(`UPDATE oc_appconfig SET configvalue='${JSON.stringify(admins)}' WHERE appid='kanzleicheck' AND configkey='app_admins'`);
+		// sync rows render only behind a restricted access door (open door →
+		// the surface shows a muted notice instead); fixture it explicitly
+		// like app_admins and restore both in finally.
+		const origDoor = db("SELECT configvalue FROM oc_appconfig WHERE appid='kanzleicheck' AND configkey='door_restricted'");
+		db(`UPDATE oc_appconfig SET configvalue='${JSON.stringify(admins)}' WHERE appid='kanzleicheck' AND configkey='app_admins';
+UPDATE oc_appconfig SET configvalue='1' WHERE appid='kanzleicheck' AND configkey='door_restricted';`);
 
 		// docs-root precondition: the sync health check resolves the configured
 		// docs_root_id inside the ACTOR's mounts, so the dev fixture must expose
@@ -66,7 +71,7 @@ test.describe('staff Desktop-Sync (nc-user-binding)', () => {
 			expect(orgId).toBeGreaterThan(0);
 			const m = await api('POST', `/api/portal/orgs/${orgId}/members`, { email, displayName: 'Sync UI Client' });
 			expect(m.success).toBeTruthy();
-			identityId = m.data?.identityId ?? Number(db(`SELECT identity_id FROM oc_kzc_member WHERE org_id=${orgId} ORDER BY id DESC LIMIT 1`));
+			identityId = m.data?.member?.identityId ?? Number(db(`SELECT identity_id FROM oc_kzc_member WHERE org_id=${orgId} ORDER BY id DESC LIMIT 1`));
 			expect(identityId).toBeGreaterThan(0);
 
 			await page.setViewportSize({ width: 1280, height: 800 });
@@ -144,7 +149,8 @@ test.describe('staff Desktop-Sync (nc-user-binding)', () => {
 DELETE FROM oc_kzc_member WHERE org_id=${orgId};
 DELETE FROM oc_kzc_identity WHERE email='${email}' OR nc_uid='kzc_atlas_nonstaff';
 DELETE FROM oc_kzc_org WHERE ref='SYN-${tag}';
-UPDATE oc_appconfig SET configvalue='${origAdmins.replace(/'/g, "''")}' WHERE appid='kanzleicheck' AND configkey='app_admins';`);
+UPDATE oc_appconfig SET configvalue='${origAdmins.replace(/'/g, "''")}' WHERE appid='kanzleicheck' AND configkey='app_admins';
+UPDATE oc_appconfig SET configvalue='${(origDoor || '0').replace(/'/g, "''")}' WHERE appid='kanzleicheck' AND configkey='door_restricted';`);
 		}
 	});
 });

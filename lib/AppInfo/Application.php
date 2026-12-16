@@ -23,6 +23,7 @@ use OCA\KanzleiCheck\Middleware\RateLimitMiddleware;
 use OCA\KanzleiCheck\Middleware\StaffAccessMiddleware;
 use OCA\KanzleiCheck\Notification\Notifier;
 use OCA\KanzleiCheck\Repair\UninstallDropTables;
+use OCA\KanzleiCheck\Repair\UninstallRevokeSyncShares;
 use OCA\KanzleiCheck\Service\AccessDoorService;
 use OCA\KanzleiCheck\Support\NavGate;
 use OCP\AppFramework\App;
@@ -47,6 +48,12 @@ class Application extends App implements IBootstrap
 				$c->get(\OCP\IDBConnection::class),
 				$c->get(\OCP\IConfig::class),
 				$c->get(IRootFolder::class),
+			);
+		});
+		$context->registerService(UninstallRevokeSyncShares::class, function ($c): UninstallRevokeSyncShares {
+			return new UninstallRevokeSyncShares(
+				$c->get(\OCP\IDBConnection::class),
+				$c->get(\OCP\Share\IManager::class),
 			);
 		});
 		$context->registerService(UpgradeBackupService::class, function ($c): UpgradeBackupService {

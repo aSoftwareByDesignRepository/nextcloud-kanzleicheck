@@ -8,7 +8,7 @@ const el=document.getElementById('kzc-view'),root=document.getElementById('kzc-a
 const Nav=window.KzcPortalNav;
 const Docs=window.KzcPortalDocs;
 const ALLOW=(()=>{try{return JSON.parse((root&&root.getAttribute('data-kzc-sections'))||'[]');}catch(e){return [];}})();
-const LANDING=(()=>{const v=root?root.getAttribute('data-kzc-landing'):'';return v==='tasks'?'tasks':'chat';})();
+const LANDING=(()=>{const v=root?root.getAttribute('data-kzc-landing'):'';return ['start','chat','tasks'].includes(v)?v:'start';})();
 /* t(text, vars): like the staff app's — an array of vars replaces %s in
    order (OC.L10N only interpolates {named} placeholders, not positional). */
 const t=(s,vars)=>{
@@ -61,6 +61,12 @@ const ICONS={
  'download':'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
  'list':'<line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>',
  'folder':'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+ 'paperclip':'<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+ 'pin':'<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/>',
+ 'search':'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+ 'arrow-down':'<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+ 'link':'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+ 'inbox':'<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/>',
 };
 const icon=n=>'<svg class="kzc-icon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[n]||ICONS.list)+'</svg>';
 const well=(v,n)=>'<span class="kzc-well'+(v&&v!=='info'?' kzc-well--'+v:'')+'" aria-hidden="true">'+icon(n)+'</span>';
@@ -386,6 +392,8 @@ function todoRow(it){
     if(model.deliveredAt){state.appendChild(dateLine(model.deliveredAt));}
   }else if(model.state==='pending'){
     state.appendChild(h(badge('info', t('Pending'))));
+  }else if(model.state==='submitted'){
+    state.appendChild(h(badge('success', t('Submitted'))));
   }else{
     const open=document.createElement('span');
     open.className='kzc-muted';
@@ -599,8 +607,167 @@ async function viewForm(id){
 
 /* ── Chat ── */
 let LAST=0;
+/* TW-07 composer: toolbar buttons write the whitelisted markers (*b*,
+   _i_, `code`, bare URLs) — same source the server renders to bodyHtml. */
+function fmtToolbar(ta){
+  const bar=h('<div class="kzc-fmt" role="toolbar"></div>').firstElementChild;
+  bar.setAttribute('aria-label',t('Text formatting'));
+  const wrap=(pre,post)=>()=>{
+    const s=ta.selectionStart,e=ta.selectionEnd,v=ta.value,sel=v.slice(s,e);
+    ta.value=v.slice(0,s)+pre+sel+post+v.slice(e);
+    ta.focus();
+    ta.setSelectionRange(s+pre.length,s+pre.length+sel.length);
+  };
+  const tb=(key,label,inner,fn)=>{const b=document.createElement('button');b.type='button';b.className='kzc-fmt__btn';b.dataset.fmt=key;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=inner;b.addEventListener('click',fn);bar.appendChild(b);return b;};
+  tb('bold',t('Bold'),'<b aria-hidden="true">B</b>',wrap('*','*'));
+  tb('italic',t('Italic'),'<i aria-hidden="true">I</i>',wrap('_','_'));
+  tb('code',t('Code'),'<code aria-hidden="true">&lt;/&gt;</code>',wrap('`','`'));
+  tb('link',t('Insert link'),icon('link'),async()=>{
+    const u=await ask(t('Insert link'),t('Address (https://…)'),t('Insert'));
+    if(!u)return;
+    const url=u.trim();
+    if(!/^https?:\/\//i.test(url)){reportError(t('Links must start with http:// or https://'));return;}
+    const s=ta.selectionStart,v=ta.value;
+    ta.value=v.slice(0,s)+url+v.slice(ta.selectionEnd);
+    ta.focus();ta.setSelectionRange(s+url.length,s+url.length);
+  });
+  return bar;
+}
+/* TW-08 attach: the placement choice is the whole decision — chat-only
+   file (stays in this conversation, never hits the office inbox queue)
+   vs. a real document delivery (lands in the office inbox for review).
+   Two described choice cards, click-to-pick, no confirm step. */
+function pickPlacement(name){return new Promise(res=>{
+  const dlg=document.createElement('dialog');dlg.className='kzc-dialog';
+  dlg.innerHTML='<form method="dialog" class="kzc-dialog__form"><div class="kzc-dialog__head"><h2 class="kzc-dialog__title"></h2><button type="button" class="kzc-dialog__close" aria-label="'+esc(t('Close'))+'">'+icon('x')+'</button></div><div class="kzc-dialog__body"><p class="kzc-muted kzc-pick__lead"></p><div class="kzc-pick"><button type="button" class="kzc-pick__card" data-v="chat"><span class="kzc-pick__ic" aria-hidden="true">'+icon('chat')+'</span><span class="kzc-pick__title"></span><span class="kzc-pick__hint"></span></button><button type="button" class="kzc-pick__card" data-v="office"><span class="kzc-pick__ic" aria-hidden="true">'+icon('inbox')+'</span><span class="kzc-pick__title"></span><span class="kzc-pick__hint"></span></button></div></div></form>';
+  dlg.querySelector('.kzc-dialog__title').textContent=t('Attach a file');
+  dlg.querySelector('.kzc-pick__lead').textContent=name;
+  const opts={chat:[t('Only in this chat'),t('Visible in this conversation — does not land in the office inbox.')],office:[t('Send to the office'),t('Lands in the office inbox so the team can file it.')]};const done={v:false};
+  dlg.querySelectorAll('.kzc-pick__card').forEach(b=>{const o=opts[b.dataset.v];b.querySelector('.kzc-pick__title').textContent=o[0];b.querySelector('.kzc-pick__hint').textContent=o[1];b.addEventListener('click',()=>{done.v=true;res(b.dataset.v);dlg.close('');});});
+  dlg.querySelector('.kzc-dialog__close').addEventListener('click',()=>dlg.close(''));
+  dlg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dlg.close('');}});
+  dlg.addEventListener('close',()=>{if(!done.v)res(null);dlg.remove();});
+  document.body.appendChild(dlg);dlg.showModal();
+});}
+/* ── UX-01..UX-06 chat furniture — shared row builder + jump/search/pin ── */
+let CHAT_STATE={day:'',unreadDone:false,lastRead:0,windowed:false,pinnedCount:0,latestPinned:null,onPinChange:null};
+const PREVIEW_MIMES=['image/png','image/jpeg','image/webp','image/gif'];
+const dayKey=iso=>{const d=new Date(iso);return isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const dayLabel=iso=>{const d=new Date(iso),today=dayKey(new Date().toISOString());return dayKey(iso)===today?t('Today'):d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});};
+/* UX-03 card: name+size+type icon; inline <img> only for known raster
+   mimes ≤200px — SVG and everything else stays a download card. */
+function attachCard(org,m){
+  const meta=m.attach||{name:t('Attachment'),size:0,mime:''};
+  const url=base+'/portal/api/orgs/'+org+'/chat/files/'+m.id;
+  const card=h('<div class="kzc-msg__attachcard"></div>').firstElementChild;
+  if(PREVIEW_MIMES.indexOf(meta.mime)!==-1){
+    const img=h('<img class="kzc-msg__attachimg" alt="" loading="lazy">').firstElementChild;
+    img.alt=meta.name;img.src=url;
+    card.appendChild(img);
+  }
+  const a=h('<a class="kzc-msg__attach" target="_blank" rel="noopener"></a>').firstElementChild;
+  a.innerHTML=icon('paperclip');
+  const nm=document.createElement('span');nm.className='kzc-msg__attachname';nm.textContent=meta.name;
+  const sz=document.createElement('span');sz.className='kzc-msg__attachsize kzc-muted';
+  sz.textContent=meta.size?fmtSize(meta.size):''+(meta.mime?' · '+meta.mime.split('/')[1]:'');
+  a.appendChild(nm);a.appendChild(sz);a.href=url;
+  card.appendChild(a);
+  return card;
+}
+/* One row painter for every surface that lists messages (live tail,
+   ?around window, search hits, pinned list) — kebab replaces the
+   always-painted Reply per UX-02. */
+function msgRow(org,m,opts){
+  opts=opts||{};
+  const row=h('<div class="kzc-msg'+(m.mine?' kzc-msg--mine':'')+(m.kind==='system'?' kzc-msg--system':'')+(m.pinned?' kzc-msg--pinned':'')+'"><div class="kzc-msg__quote" hidden></div><div class="kzc-msg__body"></div><div class="kzc-msg__meta"></div></div>').firstElementChild;
+  row.dataset.msgId=m.id;
+  if(m.reply_to){const q=row.querySelector('.kzc-msg__quote');q.hidden=false;q.textContent=(m.reply_to.authorKind==='staff'?t('Your provider'):t('You'))+': '+(m.reply_to.preview||'');}
+  const bb=row.querySelector('.kzc-msg__body');
+  if(m.bodyHtml){bb.innerHTML=m.bodyHtml;/* TW-07: server-rendered whitelist only */}else{bb.textContent=m.body||'';}
+  bb.querySelectorAll('.kzc-task-chip').forEach(chip=>{
+    chip.style.cursor='pointer';chip.title=t('Show task');
+    chip.onclick=async()=>{const tid=+chip.dataset.taskId;if(!tid)return;const tr=await api('/portal/api/orgs/'+org+'/tasks/'+tid).catch(()=>({success:false}));if(tr.success&&tr.data&&tr.data.task){chip.textContent=tr.data.task.title+' · '+tr.data.task.status;}/* invisible task → literal token stays (TW-08 no-oracle degrade) */};
+  });
+  if(m.uploadId||m.fileId){bb.appendChild(attachCard(org,m));}
+  const meta=row.querySelector('.kzc-msg__meta');
+  meta.prepend(document.createTextNode((m.mine?t('You'):(m.kind==='staff'?t('Your provider'):(m.kind==='system'?'':(m.authorName||m.author))))+' · '+new Date(m.createdAt).toLocaleString()+' '));
+  if(m.pinned){const pin=h('<span class="kzc-msg__pinflag" aria-hidden="true">'+icon('pin')+'</span>').firstElementChild;meta.prepend(pin);}
+  if(m.kind==='system')return row;
+  /* UX-02 kebab: Reply / Copy / Pin — hover-reveal via CSS, Esc closes. */
+  const kb=window.CheckViewComponents.kebabMenu({
+    className:'kzc-kebab',
+    label:t('Message actions'),
+    items:[
+      {id:'reply',label:t('Reply'),onPick:()=>{if(window.__KZC_SET_REPLY)window.__KZC_SET_REPLY({id:m.id,preview:(m.body||'').slice(0,80)});const ta=document.getElementById('kzc-cm');if(ta)ta.focus();}},
+      {id:'copy',label:t('Copy text'),onPick:async()=>{try{await navigator.clipboard.writeText(m.body||'');status(t('Copied'));}catch(e){status(t('Could not copy — select the text and copy it yourself.'));}}},
+      {id:'pin',label:m.pinned?t('Unpin'):t('Pin'),onPick:async()=>{
+        const r=await put('/portal/api/orgs/'+org+'/messages/'+m.id+'/pin',{pinned:m.pinned?0:1}).catch(()=>({success:false}));
+        if(!r.success){status(t('Could not save — try again.'));return;}
+        m.pinned=!m.pinned;
+        // incremental pulls never rewrite painted rows — repaint this row so
+        // the pin flag and the menu's Pin/Unpin label stay truthful.
+        row.replaceWith(msgRow(org,m,opts));
+        if(opts.onPinChange)opts.onPinChange();
+      }},
+    ]});
+  meta.appendChild(kb.el);
+  return row;
+}
+/* UX-05 paint-time inserts: day separator on date change; unread divider
+   once, before the first message newer than lastRead. */
+function paintMsg(box,org,m,state){
+  const k=dayKey(m.createdAt);
+  if(k&&state.day!==k){state.day=k;box.appendChild(h('<div class="kzc-daysep" role="separator"><span class="kzc-daysep__label">'+esc(dayLabel(m.createdAt))+'</span></div>').firstElementChild);}
+  if(!state.unreadDone&&state.lastRead&&m.id>state.lastRead&&!m.mine){
+    state.unreadDone=true;
+    box.appendChild(h('<div class="kzc-unread" role="separator"><span class="kzc-unread__label">'+esc(t('New messages'))+'</span></div>').firstElementChild);
+  }
+  box.appendChild(msgRow(org,m,{onPinChange:state.onPinChange}));
+}
+/* UX-05/UX-06: fetch the ±window around msgId and repaint into the canvas
+   (leaves live tail; ↓latest pill returns to it). */
+async function jumpToMsg(box,org,msgId,state){
+  const r=await api('/portal/api/orgs/'+org+'/messages?around='+msgId).catch(()=>({success:false}));
+  if(!r.success||!r.data||!r.data.messages){status(t('Could not open that message — it may have been removed.'));return;}
+  box.innerHTML='';state.day='';state.unreadDone=true;state.windowed=true;
+  r.data.messages.forEach(m=>{paintMsg(box,org,m,state);});
+  const anchor=box.querySelector('[data-msg-id="'+msgId+'"]');
+  if(anchor){anchor.classList.add('kzc-msg--hl');anchor.scrollIntoView({block:'center'});setTimeout(()=>anchor.classList.remove('kzc-msg--hl'),2400);}
+  const pill=document.getElementById('kzc-latest');
+  if(pill)pill.hidden=false;
+}
+/* UX-01 banner: latest pinned preview + "N pinned" → list → jump. */
+function paintPinnedBanner(host,org,state){
+  host.innerHTML='';
+  if(!state.pinnedCount)return;
+  const b=h('<button type="button" class="kzc-pinbanner"><span class="kzc-pinbanner__ic" aria-hidden="true">'+icon('pin')+'</span><span class="kzc-pinbanner__txt"></span><span class="kzc-pinbanner__count"></span></button>').firstElementChild;
+  b.querySelector('.kzc-pinbanner__txt').textContent=state.latestPinned?((state.latestPinned.body||'').slice(0,60)):'';
+  b.querySelector('.kzc-pinbanner__count').textContent=state.pinnedCount>1?t('{n} pinned',{n:state.pinnedCount}):t('Pinned');
+  b.addEventListener('click',()=>openPinnedList(org,state));
+  host.appendChild(b);
+}
+async function openPinnedList(org,state){
+  const r=await api('/portal/api/orgs/'+org+'/messages?pinned=1').catch(()=>({success:false}));
+  const dlg=document.createElement('dialog');dlg.className='kzc-dialog';
+  dlg.innerHTML='<form method="dialog" class="kzc-dialog__form"><div class="kzc-dialog__head"><h2 class="kzc-dialog__title"></h2><button type="button" class="kzc-dialog__close" aria-label="'+esc(t('Close'))+'">'+icon('x')+'</button></div><div class="kzc-dialog__body"><div class="kzc-pinlist"></div></div></form>';
+  dlg.querySelector('.kzc-dialog__title').textContent=t('Pinned messages');
+  dlg.querySelector('.kzc-dialog__close').addEventListener('click',()=>dlg.close(''));
+  const list=dlg.querySelector('.kzc-pinlist');
+  const msgs=(r.success&&r.data&&r.data.messages)||[];
+  if(!msgs.length)list.appendChild(h('<p class="kzc-muted">'+esc(t('Nothing pinned'))+'</p>').firstElementChild);
+  msgs.forEach(m=>{
+    const b=h('<button type="button" class="kzc-pinlist__row"><span class="kzc-pinlist__who"></span><span class="kzc-pinlist__body"></span></button>').firstElementChild;
+    b.querySelector('.kzc-pinlist__who').textContent=m.authorName||m.author;
+    b.querySelector('.kzc-pinlist__body').textContent=(m.body||'').slice(0,120);
+    b.addEventListener('click',()=>{dlg.close('');jumpToMsg(document.getElementById('kzc-msgs'),org,m.id,state);});
+    list.appendChild(b);
+  });
+  dlg.addEventListener('close',()=>dlg.remove());
+  document.body.appendChild(dlg);dlg.showModal();
+}
 async function viewChat(){
   VIEW_SEQ++;LAST=0;
+  CHAT_STATE={day:'',unreadDone:false,lastRead:0,windowed:false,pinnedCount:0,latestPinned:null,onPinChange:()=>{pullMessages(POLL_GEN);}};
   const gen=++POLL_GEN,org=ORG;
   el.innerHTML='<h1>'+esc(t('Chat'))+'</h1><div id="kzc-live" role="status" aria-live="polite" class="kzc-status"></div>';
   const orgRow=ORGS.find(o=>o.id===org);
@@ -608,26 +775,122 @@ async function viewChat(){
      talking to + why it is live) containing the canvas and composer. */
   const c=card('chat',(orgRow&&orgRow.name)||t('Chat'),t('Your conversation with the office — new replies appear automatically.'));
   c.card.classList.add('kzc-card--chat');
-  c.body.appendChild(h('<div id="kzc-msgs" class="kzc-msgs"></div>'));
-  c.body.appendChild(h('<form id="kzc-cf" class="kzc-composer"><label class="kzc-sr-only" for="kzc-cm">'+esc(t('Write a message…'))+'</label><textarea id="kzc-cm" class="kzc-textarea" rows="4" maxlength="4000" required autocomplete="off" placeholder="'+esc(t('Write a message…'))+'"></textarea><button class="kzc-btn kzc-btn--primary">'+esc(t('Send'))+'</button></form>'));
+  c.body.appendChild(h('<div id="kzc-pinbanner" class="kzc-pinbanner__host"></div>'));
+  /* UX-06 in-chat search: form submits ?q=, hits open the same
+     ?around jump as the pinned list. */
+  const sform=h('<form id="kzc-msgsearch" class="kzc-msgsearch" role="search"><label class="kzc-sr-only" for="kzc-msgq">'+esc(t('Search messages'))+'</label><input id="kzc-msgq" class="kzc-input" type="search" minlength="2" placeholder="'+esc(t('Search messages'))+'"><button class="kzc-btn kzc-btn--flat">'+esc(t('Search'))+'</button></form>').firstElementChild;
+  c.body.appendChild(sform);
+  c.body.appendChild(h('<div class="kzc-msgs__wrap"><div id="kzc-msgs" class="kzc-msgs"></div><button id="kzc-latest" type="button" class="kzc-latest" hidden>'+esc(t('↓ Latest'))+'</button></div>'));
+  const form=h('<form id="kzc-cf" class="kzc-composer"><div class="kzc-composer__tools"></div><p id="kzc-replyto" class="kzc-replyto" hidden></p><p id="kzc-atchip" class="kzc-atchip" hidden></p><div class="kzc-composer__row"><label class="kzc-sr-only" for="kzc-cm">'+esc(t('Write a message…'))+'</label><textarea id="kzc-cm" class="kzc-textarea" rows="4" maxlength="4000" autocomplete="off" placeholder="'+esc(t('Write a message…'))+'"></textarea><button class="kzc-btn kzc-btn--primary">'+esc(t('Send'))+'</button></div></form>').firstElementChild;
+  c.body.appendChild(form);
   el.appendChild(c.card);
-  /* textarea: Enter sends, Shift+Enter = newline, IME Enter must not send. */
-  document.getElementById('kzc-cm').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit();}});
-  const rtChip=h('<p id="kzc-replyto" class="kzc-replyto" hidden></p>').firstElementChild;
-  c.body.appendChild(rtChip);
-  if(SHARE_DOC){rtChip.hidden=false;rtChip.textContent=t('Attachment')+': '+SHARE_DOC.name;}
-  document.getElementById('kzc-cf').addEventListener('submit',async e=>{
+  const ta=form.querySelector('#kzc-cm'),tools=form.querySelector('.kzc-composer__tools');
+  const msgsBox=c.body.querySelector('#kzc-msgs');
+  /* ↓latest pill: while an ?around window is showing, return to the live
+     tail (LAST refetches gap — jumped ids stay deduped by paint guard). */
+  c.body.querySelector('#kzc-latest').addEventListener('click',()=>{
+    const pill=c.body.querySelector('#kzc-latest');pill.hidden=true;
+    CHAT_STATE.windowed=false;LAST=0;msgsBox.innerHTML='';CHAT_STATE.day='';CHAT_STATE.unreadDone=false;
+    pullMessages(gen);
+  });
+  /* UX-06 search → hit rows → ?around jump. Escape/min-2 client gate
+     mirrors the server floor; escape-then-highlight never builds HTML. */
+  const sq=sform.querySelector('#kzc-msgq');
+  sform.addEventListener('submit',async e=>{
     e.preventDefault();
-    const inp=document.getElementById('kzc-cm'),body=inp.value.trim();
-    if(!body)return;
-    inp.value='';
+    const q=sq.value.trim();
+    if(q.length<2){status(t('Type at least 2 characters.'));return;}
+    const r=await api('/portal/api/orgs/'+org+'/messages?q='+encodeURIComponent(q)).catch(()=>({success:false}));
+    if(!r.success){status(t('Search failed — try again.'));return;}
+    const hits=(r.data&&r.data.hits)||[];
+    msgsBox.innerHTML='';CHAT_STATE.day='';CHAT_STATE.unreadDone=true;CHAT_STATE.windowed=true;
+    if(!hits.length){msgsBox.appendChild(empty('search',t('No matches'),t('Try different words.')));}
+    hits.forEach(hit=>{
+      const b=h('<button type="button" class="kzc-hit"><span class="kzc-hit__who"></span><span class="kzc-hit__body"></span></button>').firstElementChild;
+      b.querySelector('.kzc-hit__who').textContent=(hit.authorKind==='staff'?t('Your provider'):hit.author)+' · '+new Date(hit.createdAt).toLocaleString();
+      b.querySelector('.kzc-hit__body').textContent=hit.preview||'';
+      b.addEventListener('click',()=>jumpToMsg(msgsBox,org,hit.id,CHAT_STATE));
+      msgsBox.appendChild(b);
+    });
+    const pill=document.getElementById('kzc-latest');if(pill)pill.hidden=false;
+  });
+  /* UX-04 paste & drop: images/files land in the same placement-choice
+     dialog as 📎 — chat-only vs office delivery is never decided for
+     the user. Pasted blobs get a stamped name. */
+  const attachFile=async f=>{
+    const place=await pickPlacement(f.name);
+    if(!place)return;
+    status(t('Uploading…'));
+    const fd=new FormData();fd.append('file',f,f.name);
+    if(place==='chat')fd.append('chatOnly','1');
+    const r=await sendUpload(org,fd);status('');
+    if(!r.success){reportError(r.message||t('Error'));return;}
+    setAttach({uploadId:r.data.id,name:f.name,placement:place});
+  };
+  ta.addEventListener('paste',e=>{
+    const items=(e.clipboardData&&e.clipboardData.items)||[];
+    for(const it of items){if(it.kind==='file'){
+      e.preventDefault();
+      const f=it.getAsFile();if(!f)continue;
+      const stamp=new Date().toISOString().replace(/[-:T]/g,'').slice(0,14);
+      const ext=(f.type.split('/')[1]||'png').replace(/[^a-z0-9]/gi,'');
+      const named=new File([f],'pasted-'+stamp.slice(0,8)+'-'+stamp.slice(8)+'.'+ext,{type:f.type});
+      attachFile(named);return;
+    }}
+  });
+  c.card.addEventListener('dragover',e=>{e.preventDefault();c.card.classList.add('kzc-card--drop');});
+  c.card.addEventListener('dragleave',e=>{if(!c.card.contains(e.relatedTarget))c.card.classList.remove('kzc-card--drop');});
+  c.card.addEventListener('drop',e=>{
+    e.preventDefault();c.card.classList.remove('kzc-card--drop');
+    const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+    if(f)attachFile(f);
+  });
+  tools.appendChild(fmtToolbar(ta));
+  const atBtn=document.createElement('button');atBtn.type='button';atBtn.className='kzc-fmt__btn kzc-composer__attach';atBtn.innerHTML=icon('paperclip');atBtn.title=t('Attach a file');atBtn.setAttribute('aria-label',t('Attach a file'));
+  tools.appendChild(atBtn);
+  const rtChip=form.querySelector('#kzc-replyto'),atChip=form.querySelector('#kzc-atchip');
+  /* Removable pending chips (reply-to, attachment): label + × that also
+     drops the payload so a cancelled chip can never send stale context. */
+  const showChip=(box,labelText,onClear)=>{box.innerHTML='<span class="kzc-chip__label"></span>';box.querySelector('.kzc-chip__label').textContent=labelText;const x=btn(t('Remove'),()=>{onClear();box.hidden=true;box.innerHTML='';},true);x.innerHTML=icon('x');x.classList.add('kzc-chip__x');box.appendChild(x);box.hidden=false;};
+  const setReply=m=>{REPLY_TO=m;rtChip.hidden=!m;rtChip.innerHTML='';if(m)showChip(rtChip,t('Reply to')+': '+m.preview,()=>{REPLY_TO=null;});};
+  let pendingUpload=null; // {uploadId,name,placement} — consumed on send
+  const setAttach=a=>{pendingUpload=a;if(!a){atChip.hidden=true;atChip.innerHTML='';return;}showChip(atChip,t('Attachment')+': '+a.name,()=>{pendingUpload=null;});};
+  if(SHARE_DOC){showChip(atChip,t('Attachment')+': '+SHARE_DOC.name,()=>{SHARE_DOC=null;});}
+  window.__KZC_SET_REPLY=setReply; // reply buttons paint in pullMessages
+  atBtn.addEventListener('click',()=>{
+    const inp=document.createElement('input');inp.type='file';inp.style.display='none';
+    document.body.appendChild(inp);
+    const done=()=>inp.remove();
+    inp.onchange=async()=>{
+      const f=inp.files&&inp.files[0];done();
+      if(!f)return;
+      const place=await pickPlacement(f.name);
+      if(!place)return;
+      atBtn.disabled=true;status(t('Uploading…'));
+      const fd=new FormData();fd.append('file',f);
+      if(place==='chat')fd.append('chatOnly','1');
+      const r=await sendUpload(org,fd);
+      atBtn.disabled=false;status('');
+      if(!r.success){reportError(r.message||t('Error'));return;}
+      setAttach({uploadId:r.data.id,name:f.name,placement:place});
+    };
+    inp.addEventListener('cancel',done);
+    inp.click();
+  });
+  /* textarea: Enter sends, Shift+Enter = newline, IME Enter must not send. */
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit();}});
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const inp=ta,body=inp.value.trim();
+    if(!body&&!pendingUpload&&!SHARE_DOC)return; // a bare attachment is a legal message
     const payload={body,clientUuid:crypto.randomUUID()};
     if(REPLY_TO)payload.replyToId=REPLY_TO.id;
     if(SHARE_DOC)payload.fileRef=SHARE_DOC.fileId;
-    REPLY_TO=null;SHARE_DOC=null;rtChip.hidden=true;
+    if(pendingUpload)payload.uploadId=pendingUpload.uploadId;
+    REPLY_TO=null;SHARE_DOC=null;pendingUpload=null;rtChip.hidden=true;atChip.hidden=true;
     const r=await post('/portal/api/orgs/'+org+'/messages',payload);
     // trigger the pending poll early on the SAME chain — never fork a second
-    if(r.success){if(POLL){clearTimeout(POLL);POLL=null;}pullMessages(gen);}else status(r.message||t('Error'));
+    if(r.success){inp.value='';if(POLL){clearTimeout(POLL);POLL=null;}pullMessages(gen);}else status(r.message||t('Error'));
   });
   await pullMessages(gen);
 }
@@ -642,27 +905,21 @@ async function pullMessages(gen){
   const box=document.getElementById('kzc-msgs');
   if(!box||org!==ORG||gen!==POLL_GEN)return; // view/org switched mid-flight — drop, stop chain
   if(r.success&&r.data){
+    if(r.data.lastRead!==undefined)CHAT_STATE.lastRead=r.data.lastRead;
+    if(r.data.pinnedCount!==undefined){CHAT_STATE.pinnedCount=r.data.pinnedCount;CHAT_STATE.latestPinned=r.data.latestPinned||null;paintPinnedBanner(document.getElementById('kzc-pinbanner'),org,CHAT_STATE);}
     r.data.messages.forEach(m=>{
       if(m.id<=LAST)return; // already painted — belt dedupe vs overlapping fetches
       LAST=m.id;
       const es=box.querySelector('.kzc-empty');
       if(es)es.remove();
-      const row=h('<div class="kzc-msg'+(m.mine?' kzc-msg--mine':'')+(m.kind==='system'?' kzc-msg--system':'')+'"><div class="kzc-msg__quote" hidden></div><div class="kzc-msg__body"></div><div class="kzc-msg__meta"></div></div>');
-      if(m.reply_to){const q=row.querySelector('.kzc-msg__quote');q.hidden=false;q.textContent=(m.reply_to.authorKind==='staff'?t('Your provider'):t('You'))+': '+(m.reply_to.preview||'');}
-      const bb=row.querySelector('.kzc-msg__body');
-      if(m.bodyHtml){bb.innerHTML=m.bodyHtml;/* TW-07: server-rendered whitelist only */}else{bb.textContent=m.body||'';}
-      bb.querySelectorAll('.kzc-task-chip').forEach(chip=>{
-        chip.style.cursor='pointer';chip.title=t('Show task');
-        chip.onclick=async()=>{const tid=+chip.dataset.taskId;if(!tid)return;const tr=await api('/portal/api/orgs/'+org+'/tasks/'+tid).catch(()=>({success:false}));if(tr.success&&tr.data&&tr.data.task){chip.textContent=tr.data.task.title+' · '+tr.data.task.status;}/* invisible task → literal token stays (TW-08 no-oracle degrade) */};
-      });
-      if(m.uploadId||m.fileId){const a=h('<a class="kzc-msg__attach" href="#"></a>').firstElementChild;a.textContent=t('Attachment');a.onclick=ev=>{ev.preventDefault();open('/portal/api/orgs/'+org+'/chat/files/'+m.id,'_blank');};bb.appendChild(a);}
-      const rb=btn(t('Reply'),()=>{REPLY_TO={id:m.id,preview:(m.body||'').slice(0,80)};const chip=document.getElementById('kzc-replyto');if(chip){chip.hidden=false;chip.textContent=t('Reply to')+': '+REPLY_TO.preview;}const ta=document.getElementById('kzc-cm');if(ta)ta.focus();},true);
-      rb.classList.add('kzc-msg__reply');
-      row.querySelector('.kzc-msg__meta').appendChild(rb);
-      box.appendChild(row);
-      row.querySelector('.kzc-msg__meta').prepend(document.createTextNode((m.mine?t('You'):(m.kind==='staff'?t('Your provider'):(m.kind==='system'?'':(m.authorName||m.author))))+' · '+new Date(m.createdAt).toLocaleString()+' '));
+      paintMsg(box,org,m,CHAT_STATE);
     });
-    if(r.data.messages.length){box.scrollTop=box.scrollHeight;post('/portal/api/orgs/'+org+'/read',{lastReadId:LAST});}
+    if(r.data.messages.length){
+      const nearEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+      if(nearEnd||!CHAT_STATE.windowed)box.scrollTop=box.scrollHeight;
+      else{const pill=document.getElementById('kzc-latest');if(pill)pill.hidden=false;}
+      post('/portal/api/orgs/'+org+'/read',{lastReadId:LAST});
+    }
     if(!box.children.length)box.appendChild(empty('chat',t('No messages yet'),t('Your message lands directly with the office.')));
     POLL=setTimeout(()=>{POLL=null;pullMessages(gen);},r.data.pollAfterMs||15000);
   }else{POLL=setTimeout(()=>{POLL=null;pullMessages(gen);},30000);}

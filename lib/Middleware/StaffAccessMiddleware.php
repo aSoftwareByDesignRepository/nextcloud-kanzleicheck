@@ -38,6 +38,12 @@ class StaffAccessMiddleware extends Middleware
 		}
 		$uid = $this->userSession->getUser()?->getUID() ?? '';
 		if ($uid === '' || !$this->door->isStaff($uid)) {
+			// UX-06: the /api/staff/* surface is invisible to non-staff — a
+			// portal client or guest probing it gets 404, never a 403 that
+			// would reveal the route exists (spec AC-1, no existence oracle).
+			if (str_starts_with($rest, '/api/staff/')) {
+				throw new NotFoundException();
+			}
 			throw new ForbiddenException();
 		}
 		if ($controller instanceof \OCA\KanzleiCheck\Contracts\StaffContextAware) {

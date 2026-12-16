@@ -196,16 +196,108 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		if ($conv === null) {
 			return $this->ok(['messages' => []]);
 		}
-		$after = $this->strictId($this->request->getParam('after', 0)) ?? 0;
-		// TW-07/TW-08: shared ChatService DTO (fileId, reply_to, bodyHtml,
-		// reminder) — staff face adds authorName + kind alias.
-		$msgs = array_map(function ($m) {
+		$convId = (int)$conv->getId();
+		$dto = function ($m) {
 			$d = $this->chat->messageDto($m);
 			$d['kind'] = $d['authorKind'];
 			$d['authorName'] = $this->actors->displayName($m->getAuthor());
 			return $d;
-		}, $this->messages->listAfter((int)$conv->getId(), $after));
-		return $this->ok(['messages' => $msgs, 'state' => $conv->getState()]);
+		};
+		// UX-06 in-chat search: min 2 chars, LIKE-escaped, ≤50 hits.
+		$q = trim($this->strParam('q', ''));
+		if ($q !== '') {
+			if (mb_strlen($q) < 2) {
+				throw \OCA\KanzleiCheck\Exception\ValidationException::field('q', 'too_short');
+			}
+			$hits = array_map(static fn($m) => [
+				'id' => (int)$m->getId(), 'author' => $m->getAuthor(), 'authorKind' => $m->getAuthorKind(),
+				'preview' => \OCA\KanzleiCheck\Service\ChatRender::preview((string)$m->getBody()),
+				'createdAt' => $m->getCreatedAt()->format('c'), 'pinned' => $m->getPinnedAt() !== null,
+			], $this->chat->searchInConv($convId, $q));
+			return $this->ok(['hits' => $hits, 'q' => $q]);
+		}
+		// UX-05 ?around={msgId} — ±window for pin/search jumps.
+		$around = $this->strictId($this->request->getParam('around'));
+		if ($around !== null) {
+			$win = $this->chat->listAround($orgId, $around);
+			return $this->ok(['messages' => array_map($dto, $win['messages']), 'around' => $around,
+				'windowStart' => $win['before'], 'windowEnd' => $win['after'], 'state' => $conv->getState()]);
+		}
+		// UX-01 pinned list for the banner dialog.
+		if ($this->request->getParam('pinned') === '1') {
+			$p = $this->chat->pinnedForConv($convId);
+			return $this->ok(['messages' => array_map($dto, $p['list']), 'pinnedCount' => $p['count'], 'state' => $conv->getState()]);
+		}
+		$after = $this->strictId($this->request->getParam('after', 0)) ?? 0;
+		// TW-07/TW-08: shared ChatService DTO (fileId, reply_to, bodyHtml,
+		// reminder) — staff face adds authorName + kind alias.
+		$msgs = array_map($dto, $this->messages->listAfter($convId, $after));
+		$p = $this->chat->pinnedForConv($convId);
+		return $this->ok(['messages' => $msgs, 'state' => $conv->getState(),
+			'pinnedCount' => $p['count'], 'latestPinned' => $p['latest'] !== null ? $dto($p['latest']) : null,
+			'lastRead' => $this->chat->lastReadFor($convId, $this->staffUid)]);
+	}
+
+	/** UX-01 pin/unpin — idempotent flag set, audit chat.pin/chat.unpin. */
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function pinMessage(int $orgId, int $msgId): JSONResponse
+	{
+		$this->org($orgId);
+		$pinned = $this->request->getParam('pinned');
+		if ($pinned === null) {
+			throw \OCA\KanzleiCheck\Exception\ValidationException::field('pinned', 'required');
+		}
+		$pin = $pinned === true || $pinned === '1' || $pinned === 1;
+		$msg = $this->chat->setPinned($orgId, $msgId, $pin, $this->staffUid);
+		$this->audit->log($this->staffUid, $pin ? 'chat.pin' : 'chat.unpin', 'message', $msgId, ['orgId' => $orgId]);
+		return $this->ok(['message' => $this->chat->messageDto($msg)]);
+	}
+
+	/** UX-06 staff-only global search — grouped hits over orgs the staff
+	 *  door already admits. q ≥ 2 chars, per-group cap 10, LIKE-escaped. */
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function globalSearch(): JSONResponse
+	{
+		$q = trim($this->strParam('q', ''));
+		if (mb_strlen($q) < 2) {
+			throw \OCA\KanzleiCheck\Exception\ValidationException::field('q', 'too_short');
+		}
+		$esc = '%' . $this->db()->escapeLikeParameter(mb_strtolower($q)) . '%';
+		$out = ['orgs' => [], 'tasks' => [], 'messages' => [], 'documents' => []];
+		// Mandate — name/ref match (PHP-side keeps it portable across DBs).
+		$needle = mb_strtolower($q);
+		foreach ($this->orgs->findAllOrdered() as $o) {
+			if (count($out['orgs']) >= 10) {
+				break;
+			}
+			if (mb_strpos(mb_strtolower((string)$o->getName()), $needle) !== false
+				|| mb_strpos(mb_strtolower((string)$o->getRef()), $needle) !== false) {
+				$out['orgs'][] = ['id' => (int)$o->getId(), 'name' => $o->getName(), 'ref' => $o->getRef()];
+			}
+		}
+		// Vorgänge — task title/note match, newest first, cap 10.
+		$qb = $this->db()->getQueryBuilder();
+		$qb->select('id', 'org_id', 'title', 'status')->from('kzc_task')
+			->where($qb->expr()->orX(
+				$qb->expr()->iLike('title', $qb->createNamedParameter($esc)),
+				$qb->expr()->iLike('note', $qb->createNamedParameter($esc))))
+			->orderBy('id', 'DESC')->setMaxResults(10);
+		foreach ($qb->executeQuery()->fetchAll() ?: [] as $r) {
+			$out['tasks'][] = ['id' => (int)$r['id'], 'orgId' => (int)$r['org_id'], 'title' => $r['title'], 'status' => $r['status']];
+		}
+		// Nachrichten — conv bodies, org-scoped via join, cap 10.
+		foreach ($this->messages->searchAcrossOrgs(array_map(fn($o) => (int)$o->getId(), $this->orgs->findAllOrdered()), $q, 10) as $r) {
+			$out['messages'][] = ['id' => (int)$r['id'], 'orgId' => (int)$r['org_id'], 'preview' => \OCA\KanzleiCheck\Service\ChatRender::preview((string)($r['body'] ?? '')), 'author' => $r['author'], 'createdAt' => $r['created_at']];
+		}
+		// Dokumente — upload ledger file names, newest first, cap 10.
+		$qb = $this->db()->getQueryBuilder();
+		$qb->select('id', 'org_id', 'file_name', 'created_at')->from('kzc_upload')
+			->where($qb->expr()->iLike('file_name', $qb->createNamedParameter($esc)))
+			->orderBy('id', 'DESC')->setMaxResults(10);
+		foreach ($qb->executeQuery()->fetchAll() ?: [] as $r) {
+			$out['documents'][] = ['id' => (int)$r['id'], 'orgId' => (int)$r['org_id'], 'fileName' => $r['file_name'], 'createdAt' => $r['created_at']];
+		}
+		return $this->ok(['q' => $q, 'hits' => $out]);
 	}
 
 	#[NoAdminRequired] #[NoCSRFRequired]
@@ -293,8 +385,11 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 	#[NoAdminRequired] #[NoCSRFRequired]
 	public function orgs(): JSONResponse
 	{
-		$out = array_map(fn($o) => ['id' => (int)$o->getId(), 'name' => $o->getName(), 'ref' => $o->getRef(), 'kind' => $o->getKind(), 'state' => $o->getState(), 'appOn' => (bool)$o->getAppOn()], $this->orgs->search($this->strParam('q', '')));
-		return $this->ok(['orgs' => $out]);
+		$q = $this->strParam('q', '');
+		$out = array_map(fn($o) => ['id' => (int)$o->getId(), 'name' => $o->getName(), 'ref' => $o->getRef(), 'kind' => $o->getKind(), 'state' => $o->getState(), 'appOn' => (bool)$o->getAppOn()], $this->orgs->search($q));
+		// the list is page-capped — clients need the true total to know the
+		// view is truncated and a search narrows it (silent 200-of-220 drop)
+		return $this->ok(['orgs' => $out, 'total' => $this->orgs->countSearch($q)]);
 	}
 
 	#[NoAdminRequired] #[NoCSRFRequired]
@@ -609,7 +704,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 				'docsFolderTemplate' => $this->settings->getList('docs_folder_template'),
 				'docsWritablePaths' => $this->settings->getList('docs_writable_paths'),
 				'docsSkeletonOnBind' => $this->settings->getBool('docs_skeleton_on_bind'),
-				'portalLanding' => in_array($this->settings->get('portal_landing'), ['chat', 'tasks'], true) ? $this->settings->get('portal_landing') : 'chat',
+				'portalLanding' => in_array($this->settings->get('portal_landing'), ['start', 'chat', 'tasks'], true) ? $this->settings->get('portal_landing') : 'start',
 				'docsSkeletonRollover' => $this->settings->getBool('docs_skeleton_rollover'),
 				'docsSkeletonScope' => $this->settings->get('docs_skeleton_scope') !== '' ? $this->settings->get('docs_skeleton_scope') : 'bound',
 				'docsSkeletonLastRun' => $this->settings->getInt('docs_skeleton_last_run', 0),
@@ -738,7 +833,7 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 			$changedKeys[] = 'docs_writable_paths';
 		}
 		if (array_key_exists('portalLanding', $p)) {
-			if (!in_array($p['portalLanding'], ['chat', 'tasks'], true)) {
+			if (!in_array($p['portalLanding'], ['start', 'chat', 'tasks'], true)) {
 				throw \OCA\KanzleiCheck\Exception\ValidationException::field('portalLanding', 'invalid');
 			}
 			$this->settings->set('portal_landing', (string)$p['portalLanding']);
@@ -1950,16 +2045,52 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 			}
 			$s->setTitle($title);
 		}
+		// UX-08: rule AND schedule fields re-plan in the same single UPDATE —
+		// no "rule updated, next_run stale" window.
+		$replan = false;
 		if ($this->request->getParam('rule') !== null) {
 			$rule = $this->request->getParam('rule');
 			$parsed = \OCA\KanzleiCheck\Service\TaskSeriesService::parseRule((string)json_encode(is_array($rule) ? $rule : json_decode((string)$rule, true)));
 			$s->setRule((string)json_encode($parsed));
+			$replan = true;
+		}
+		if ($this->request->getParam('endKind') !== null) {
+			$ek = $this->strParam('endKind');
+			if (!in_array($ek, ['never', 'until', 'count'], true)) {
+				throw \OCA\KanzleiCheck\Exception\ValidationException::field('endKind', 'invalid');
+			}
+			$endValue = $this->request->getParam('endValue');
+			$endValue = $endValue !== null && $endValue !== '' ? $this->strParam('endValue') : null;
+			if ($ek === 'until' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$endValue)) {
+				throw \OCA\KanzleiCheck\Exception\ValidationException::field('endValue', 'invalid');
+			}
+			if ($ek === 'count' && ((int)$endValue < 1 || (int)$endValue > 500)) {
+				throw \OCA\KanzleiCheck\Exception\ValidationException::field('endValue', 'invalid');
+			}
+			$s->setEndKind($ek);
+			$s->setEndValue($ek === 'never' ? null : $endValue);
+			$replan = true;
+		}
+		if ($this->request->getParam('dueOffsetDays') !== null) {
+			$doff = $this->request->getParam('dueOffsetDays');
+			$s->setDueOffsetDays($doff === '' ? null : max(0, min(365, (int)$doff)));
+		}
+		if ($this->request->getParam('startDate') !== null) {
+			$sd = \DateTimeImmutable::createFromFormat('!Y-m-d', $this->strParam('startDate'));
+			if ($sd === false) {
+				throw \OCA\KanzleiCheck\Exception\ValidationException::field('startDate', 'invalid');
+			}
+			$replan = true;
+		}
+		if ($replan) {
 			// rule edits re-plan the calendar — history stays untouched.
 			// anchor=done mid-series: next_run is informational only
 			// (materializeDue skips spawnedCount>0; spawnForDone owns
 			// the value) — but a not-yet-spawned anchor=done series
 			// still needs its first next_run replanned here.
-			$cur = \OCA\KanzleiCheck\Service\TaskSeriesService::firstOnOrAfter($parsed, new \DateTimeImmutable('today'), (string)$s->getEndKind(), $s->getEndValue(), (int)$s->getSpawnedCount());
+			$parsed = \OCA\KanzleiCheck\Service\TaskSeriesService::parseRule((string)$s->getRule());
+			$anchorDay = isset($sd) && $sd !== false ? $sd : new \DateTimeImmutable('today');
+			$cur = \OCA\KanzleiCheck\Service\TaskSeriesService::firstOnOrAfter($parsed, $anchorDay, (string)$s->getEndKind(), $s->getEndValue(), (int)$s->getSpawnedCount());
 			$s->setNextRun($cur);
 		}
 		if ($this->request->getParam('enabled') !== null) {
@@ -1978,7 +2109,24 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		$s->setRevision((int)$s->getRevision() + 1);
 		$s->setUpdatedAt(new \DateTimeImmutable());
 		$m->update($s);
+		$this->audit->log($this->staffUid, 'task.series.update', 'series', $id, ['orgId' => (int)$s->getOrgId()]);
 		return $this->ok(['series' => $this->seriesDto($s)]);
+	}
+
+	/** UX-08 delete series — spawned tasks keep their series_id history
+	 *  (the row is never rewritten); only the schedule row goes. */
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function deleteSeries(int $id): JSONResponse
+	{
+		$m = \OCP\Server::get(\OCA\KanzleiCheck\Db\TaskSeriesMapper::class);
+		$s = $m->find($id);
+		if ($s === null) {
+			throw new \OCA\KanzleiCheck\Exception\NotFoundException();
+		}
+		$this->org((int)$s->getOrgId());
+		$m->delete($s);
+		$this->audit->log($this->staffUid, 'task.series.delete', 'series', $id, ['orgId' => (int)$s->getOrgId()]);
+		return new JSONResponse(null, 204);
 	}
 
 	// ── TW-03 checklist toggle + template apply ─────────────────────
@@ -1993,6 +2141,26 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		// checklist_done hysteresis + re-arm (TW-04)
 		\OCP\Server::get(\OCA\KanzleiCheck\Service\TaskRuleEngine::class)->checklistTransition($id, $r['becameComplete'], $r['reopened'], $this->staffUid);
 		return $this->ok(['item' => ['id' => (int)$r['item']->getId(), 'done' => (bool)$r['item']->getDone()]]);
+	}
+
+	/** UX-09 ad-hoc checklist add — caps 50 items / 500 chars, audited. */
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function taskCheckAdd(int $id): JSONResponse
+	{
+		$t = $this->tasks->mustGet($id);
+		$this->org((int)$t->getOrgId());
+		$item = \OCP\Server::get(\OCA\KanzleiCheck\Service\TaskChecklistService::class)->addItem($this->staffUid, $id, $this->strParam('text', ''));
+		return $this->ok(['item' => ['id' => (int)$item->getId(), 'pos' => (int)$item->getPos(), 'text' => $item->getText(), 'done' => (bool)$item->getDone()]], 201);
+	}
+
+	/** UX-09 ad-hoc checklist remove — audited; uniform 404 on wrong task. */
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function taskCheckRemove(int $id, int $itemId): JSONResponse
+	{
+		$t = $this->tasks->mustGet($id);
+		$this->org((int)$t->getOrgId());
+		\OCP\Server::get(\OCA\KanzleiCheck\Service\TaskChecklistService::class)->removeItem($this->staffUid, $id, $itemId);
+		return new JSONResponse(null, 204);
 	}
 
 	#[NoAdminRequired] #[NoCSRFRequired]
@@ -2013,6 +2181,11 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 			$t->setProvenance('template');
 			$this->taskMapper->update($t);
 			\OCP\Server::get(\OCA\KanzleiCheck\Service\TaskChecklistService::class)->applyItems((int)$t->getId(), json_decode((string)$tpl->getChecklist(), true) ?: [], $this->staffUid);
+		}
+		// UX-09: ad-hoc checklist lines may ride the create request too.
+		$extra = $this->request->getParam('checklist');
+		if (is_array($extra) && $extra !== []) {
+			\OCP\Server::get(\OCA\KanzleiCheck\Service\TaskChecklistService::class)->applyItems((int)$t->getId(), array_values(array_filter($extra, 'is_string')), $this->staffUid);
 		}
 		return $this->ok(['task' => ['id' => (int)$t->getId()]], 201);
 	}

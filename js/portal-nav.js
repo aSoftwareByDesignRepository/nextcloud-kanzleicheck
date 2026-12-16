@@ -105,6 +105,9 @@
 		if (item && item.kind === 'request' && item.state === 'delivered') {
 			return 'waiting';
 		}
+		if (item && item.kind === 'form' && item.state === 'submitted') {
+			return 'waiting';
+		}
 		return 'todo';
 	}
 

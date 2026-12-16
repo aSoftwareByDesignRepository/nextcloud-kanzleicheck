@@ -69,6 +69,9 @@ class UploadMapper extends QBMapper
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->getTableName())
 			->where($qb->expr()->eq('org_id', $qb->createNamedParameter($orgId)))
+			// chat attachments live in .kzc-chat — they are not "sent to the
+			// office" deliveries and never enter the review queue (TW-08)
+			->andWhere($qb->expr()->neq('source', $qb->createNamedParameter('chat')))
 			->orderBy('id', 'DESC')
 			->setMaxResults(max(1, min(500, $limit)));
 		if ($state !== '') {
@@ -93,7 +96,8 @@ class UploadMapper extends QBMapper
 	{
 		$qb = $this->db->getQueryBuilder();
 		$qb->select($qb->func()->count('*'))->from($this->getTableName())
-			->where($qb->expr()->eq('org_id', $qb->createNamedParameter($orgId)));
+			->where($qb->expr()->eq('org_id', $qb->createNamedParameter($orgId)))
+			->andWhere($qb->expr()->neq('source', $qb->createNamedParameter('chat')));
 		return (int)$qb->executeQuery()->fetchOne();
 	}
 
@@ -112,6 +116,8 @@ class UploadMapper extends QBMapper
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->getTableName())
 			->where($qb->expr()->in('state', $qb->createNamedParameter($states, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_STR_ARRAY)))
+			// chat attachments are message-bound, never queue rows (TW-08)
+			->andWhere($qb->expr()->neq('source', $qb->createNamedParameter('chat')))
 			->orderBy('id', 'DESC')
 			->setMaxResults(max(1, min(500, $limit)));
 		if ($orgId !== null) {
@@ -142,7 +148,8 @@ class UploadMapper extends QBMapper
 		$qb = $this->db->getQueryBuilder();
 		$qb->select($qb->func()->count('*'))->from($this->getTableName())
 			->where($qb->expr()->eq('org_id', $qb->createNamedParameter($orgId)))
-			->andWhere($qb->expr()->eq('state', $qb->createNamedParameter('neu')));
+			->andWhere($qb->expr()->eq('state', $qb->createNamedParameter('neu')))
+			->andWhere($qb->expr()->neq('source', $qb->createNamedParameter('chat')));
 		return (int)$qb->executeQuery()->fetchOne();
 	}
 }

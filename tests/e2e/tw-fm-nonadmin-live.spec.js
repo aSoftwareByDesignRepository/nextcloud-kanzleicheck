@@ -24,7 +24,7 @@ const MARKER = 'liveproof-twfm';
 
 function db(sql) {
 	const r = spawnSync('docker', ['compose', 'exec', '-T', 'mariadb', 'mariadb',
-		'-unextcloud', '-pnextcloud_password', 'nextcloud', '-N', '-e', sql],
+		'-unextcloud', '-p' + (process.env.KZC_DB_PASSWORD || 'nextcloud_password'), 'nextcloud', '-N', '-e', sql],
 	{ cwd: COMPOSE_ROOT, encoding: 'utf8', timeout: 60_000 });
 	if (r.status !== 0) throw new Error(`db failed: ${(r.stderr || '').slice(0, 200)}`);
 	return (r.stdout || '').trim();

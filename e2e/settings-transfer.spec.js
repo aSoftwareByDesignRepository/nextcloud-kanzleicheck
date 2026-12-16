@@ -10,6 +10,7 @@
 const { test, expect } = require('@playwright/test');
 const path = require('path');
 const COMPOSE_FILE = path.join(__dirname, '..', '..', '..', 'docker-compose.yml');
+const KZC_PW = process.env.KZC_DB_PASSWORD || 'nextcloud_password';
 const { execSync } = require('child_process');
 const { login, hasCreds, creds, BASE } = require('../tests/e2e/helpers/auth.js');
 const { acquireTransferApplyLock } = require('../tests/e2e/helpers/transfer-apply-lock.js');
@@ -25,7 +26,7 @@ function occ(args) {
 }
 function db(sql) {
 	return execSync(
-		`docker compose -f ${COMPOSE_FILE} exec -T mariadb mariadb -unextcloud -pnextcloud_password nextcloud -N -e "${sql.replace(/"/g, '\\"')}"`,
+		`docker compose -f ${COMPOSE_FILE} exec -T mariadb mariadb -unextcloud -p${KZC_PW} nextcloud -N -e "${sql.replace(/"/g, '\\"')}"`,
 		{ encoding: 'utf8', timeout: 30000 }).trim();
 }
 

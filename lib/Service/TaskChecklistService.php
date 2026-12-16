@@ -118,4 +118,45 @@ class TaskChecklistService
 		}
 		return [$done, count($items)];
 	}
+
+	/** UX-09 ad-hoc add — same caps as template apply, audited. The new
+	 *  item lands at the end (pos = max+1); completed tasks keep their
+	 *  status — staff decides whether adding work reopens it. */
+	public function addItem(string $actor, int $taskId, string $text): TaskCheck
+	{
+		$existing = $this->checks->findByTask($taskId);
+		if (count($existing) >= self::MAX_ITEMS) {
+			throw ValidationException::field('text', 'max_items');
+		}
+		$text = trim(mb_substr($text, 0, self::MAX_TEXT));
+		if ($text === '') {
+			throw ValidationException::field('text', 'required');
+		}
+		$pos = count($existing) === 0 ? 0 : max(array_map(static fn($c) => (int)$c->getPos(), $existing)) + 1;
+		$c = new TaskCheck();
+		$c->setTaskId($taskId);
+		$c->setPos($pos);
+		$c->setText($text);
+		$c->setDone(false);
+		$this->checks->insert($c);
+		$this->audit->log($actor, 'task.check.add', 'task', $taskId, ['taskId' => $taskId, 'itemId' => (int)$c->getId()]);
+		return $c;
+	}
+
+	/** UX-09 ad-hoc remove — uniform 404 on wrong task, audited. */
+	public function removeItem(string $actor, int $taskId, int $itemId): void
+	{
+		$item = null;
+		foreach ($this->checks->findByTask($taskId) as $c) {
+			if ((int)$c->getId() === $itemId || (int)$c->getPos() === $itemId) {
+				$item = $c;
+				break;
+			}
+		}
+		if ($item === null) {
+			throw new NotFoundException();
+		}
+		$this->checks->delete($item);
+		$this->audit->log($actor, 'task.check.remove', 'task', $taskId, ['taskId' => $taskId, 'itemId' => (int)$item->getId(), 'text' => $item->getText()]);
+	}
 }

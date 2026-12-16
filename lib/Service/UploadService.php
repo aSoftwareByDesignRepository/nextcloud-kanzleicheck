@@ -111,7 +111,7 @@ class UploadService
 		$u->setFileName($name);
 		$u->setSizeBytes($size);
 		$u->setSha256($sha);
-		$u->setSource(in_array($source, ['portal','app','intake','ulink','form'], true) ? $source : 'portal');
+		$u->setSource(in_array($source, ['portal','app','intake','ulink','form','chat'], true) ? $source : 'portal');
 		$u->setIsDuplicate($dup !== null);
 		$u->setNote($note !== null ? mb_substr($note, 0, 500) : null);
 		$u->setState('neu');

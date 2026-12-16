@@ -16,6 +16,7 @@ use OCA\KanzleiCheck\Db\SyncWshare;
 use OCA\KanzleiCheck\Db\SyncWshareMapper;
 use OCA\KanzleiCheck\Exception\NotFoundException;
 use OCA\KanzleiCheck\Exception\ValidationException;
+use OCA\KanzleiCheck\Support\SyncShareRef;
 use OCP\Constants;
 use OCP\Files\Folder;
 use OCP\Files\Node;
@@ -44,6 +45,7 @@ class FolderWriteFlagService
 		private readonly IShareManager $shareManager,
 		private readonly AuditService $audit,
 		private readonly \OCA\KanzleiCheck\Db\IdentityMapper $identities,
+		private readonly \OCP\IDBConnection $connection,
 	) {
 	}
 
@@ -214,7 +216,7 @@ class FolderWriteFlagService
 		$existing = $this->wshares->findByBindingAndNode($bindingId, (int)$node->getId());
 		if ($existing !== null) {
 			try {
-				$this->shareManager->getShareById($existing->getShareId());
+				$this->shareManager->getShareById(SyncShareRef::fullId($existing->getShareId()));
 				return; // live managed share — idempotent no-op
 			} catch (\Throwable) {
 				// tracked share died externally — drop the row, re-provision
@@ -250,10 +252,20 @@ class FolderWriteFlagService
 	public function deleteManagedShare(SyncWshare $ws): void
 	{
 		try {
-			$share = $this->shareManager->getShareById($ws->getShareId());
+			$share = $this->shareManager->getShareById(SyncShareRef::fullId($ws->getShareId()));
 			$this->shareManager->deleteShare($share);
 		} catch (\Throwable) {
-			// share already gone externally — the row still drops
+			// Manager cannot resolve it (already gone, provider
+			// unavailable, owner deleted) — drop the oc_share row
+			// directly so the subshare never dangles. Managed shares
+			// never carry the reshare bit, so no child rows exist.
+			$shareId = (string)$ws->getShareId();
+			if (ctype_digit($shareId)) {
+				$qb = $this->connection->getQueryBuilder();
+				$qb->delete('share')
+					->where($qb->expr()->eq('id', $qb->createNamedParameter((int)$shareId)));
+				$qb->executeStatement();
+			}
 		}
 		$this->wshares->delete($ws);
 	}

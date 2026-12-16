@@ -41,7 +41,7 @@ async function visitStaff(page, surface) {
 	// Dedicated template routes (e.g. /settings/about) go straight to path;
 	// they render inside the shell chrome, so the wait keys off #kzc-main-content.
 	const dedicated = surface.path && surface.path !== '/';
-	const target = dedicated ? surface.path : (surface.nav ? `/?view=${surface.nav}` : '/');
+	const target = dedicated ? surface.path : (surface.nav ? `/?view=${surface.nav}${surface.tab ? `&tab=${surface.tab}` : ''}` : '/');
 	await page.goto(`${APP}${target}`, { waitUntil: 'domcontentloaded' });
 	await page.locator(dedicated ? '#kzc-main-content' : '#kzc-staff-view #kzc-body')
 		.waitFor({ state: 'visible', timeout: 20000 });
@@ -83,7 +83,7 @@ async function visitPortal(page, surface, state) {
 	if (surface.view !== 'start') {
 		const toggle = page.locator('#kzc-portal-nav-toggle');
 		if (await toggle.isVisible().catch(() => false)) await toggle.click();
-		await page.locator(`.kzc-tab[data-view="${surface.view}"]`).first().click();
+		await page.locator(`.kzc-nav__link[data-view="${surface.view}"]`).first().click();
 	}
 	if (surface.readySelector) {
 		await page.locator(surface.readySelector).first().waitFor({ state: 'attached', timeout: 15000 });

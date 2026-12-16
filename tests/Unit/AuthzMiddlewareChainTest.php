@@ -160,6 +160,47 @@ namespace OCA\KanzleiCheck\Tests\Unit {
 			$this->assertTrue($c->staffAdmin);
 		}
 
+		public function testStaffApiIsUniform404ForNonStaff(): void
+		{
+			// UX-06 no-existence-oracle: /api/staff/* must answer 404 (not
+			// 403) to anyone who is not admitted — authenticated or not.
+			$door = $this->createMock(AccessDoorService::class);
+			$door->method('isStaff')->willReturn(false);
+			$user = $this->createMock(IUser::class);
+			$user->method('getUID')->willReturn('mallory');
+			$denied = 0;
+			foreach (['/api/staff/search', '/api/staff/orgs/1/messages/2/pin'] as $rest) {
+				try {
+					$this->staffMw($this->request($rest), $door, $user)
+						->beforeController($this->controller(), 'm');
+				} catch (\OCA\KanzleiCheck\Exception\NotFoundException) {
+					$denied++;
+				}
+			}
+			// anonymous probes get the same 404 — uid '' must not leak either
+			try {
+				$this->staffMw($this->request('/api/staff/search'), $door, null)
+					->beforeController($this->controller(), 'm');
+			} catch (\OCA\KanzleiCheck\Exception\NotFoundException) {
+				$denied++;
+			}
+			$this->assertSame(3, $denied);
+		}
+
+		public function testStaffApiAdmittedForStaff(): void
+		{
+			$door = $this->createMock(AccessDoorService::class);
+			$door->method('isStaff')->with('alice')->willReturn(true);
+			$door->method('isAppAdmin')->with('alice')->willReturn(false);
+			$user = $this->createMock(IUser::class);
+			$user->method('getUID')->willReturn('alice');
+			$c = $this->controller();
+			$this->staffMw($this->request('/api/staff/search'), $door, $user)
+				->beforeController($c, 'm');
+			$this->assertSame('alice', $c->staffUid);
+			$this->assertFalse($c->staffAdmin);
+		}
+
 		// ── DeviceAuthMiddleware ──
 
 		private function deviceMw(IRequest $r, DeviceService&MockObject $dev, IdentityService&MockObject $ids): DeviceAuthMiddleware

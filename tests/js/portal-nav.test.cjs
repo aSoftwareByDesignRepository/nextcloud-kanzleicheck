@@ -77,6 +77,8 @@ eq(todoSection({ kind: 'request', itemId: 1, state: 'delivered' }), 'waiting', '
 eq(todoSection({ kind: 'request', itemId: 1, state: 'open' }), 'todo', 'an open item stays a to-do');
 eq(todoSection({ kind: 'request', itemId: 1 }), 'todo', 'a missing state stays a to-do');
 eq(todoSection({ kind: 'approval', id: 2 }), 'todo', 'an approval stays a to-do');
+eq(todoSection({ kind: 'form', id: 9, state: 'submitted' }), 'waiting', 'a submitted form waits for review');
+eq(todoSection({ kind: 'form', id: 9, state: 'open' }), 'todo', 'an open form stays a to-do');
 eq(todoSection(null), 'todo', 'a missing row stays a to-do');
 
 eq(todoGroup({ kind: 'request', id: 5, requestTitle: 'Belege November' }), { id: 'req:5', label: 'Belege November' }, 'a request item groups under its request title');

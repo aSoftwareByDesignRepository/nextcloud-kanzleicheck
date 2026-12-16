@@ -252,17 +252,62 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 		if ($conv === null || $conv->getState() !== 'open') {
 			throw new NotFoundException();
 		}
-		$after = $this->strictId($this->request->getParam('after', 0)) ?? 0;
-		// TW-07/TW-08: shared ChatService DTO — mobile renders reply_to
-		// previews, attachment chips (uploadId/fileId) and reminders.
-		$msgs = array_map(function ($m) {
+		$convId = (int)$conv->getId();
+		$dto = function ($m) {
 			$d = $this->chat->messageDto($m);
 			$d['kind'] = $d['authorKind'];
 			$d['mine'] = $m->getAuthor() === $this->actor();
 			return $d;
-		}, $this->messages->listAfter((int)$conv->getId(), $after));
+		};
+		// UX-06 in-chat search parity: min 2 chars, LIKE-escaped, ≤50 hits.
+		$q = trim($this->strParam('q', ''));
+		if ($q !== '') {
+			if (mb_strlen($q) < 2) {
+				throw \OCA\KanzleiCheck\Exception\ValidationException::field('q', 'too_short');
+			}
+			$hits = array_map(static fn($m) => [
+				'id' => (int)$m->getId(), 'author' => $m->getAuthor(), 'authorKind' => $m->getAuthorKind(),
+				'preview' => \OCA\KanzleiCheck\Service\ChatRender::preview((string)$m->getBody()),
+				'createdAt' => $m->getCreatedAt()->format('c'), 'pinned' => $m->getPinnedAt() !== null,
+			], $this->chat->searchInConv($convId, $q));
+			return $this->ok(['hits' => $hits, 'q' => $q]);
+		}
+		// UX-05 ?around={msgId} — ±window for pin/search jumps.
+		$around = $this->strictId($this->request->getParam('around'));
+		if ($around !== null) {
+			$win = $this->chat->listAround($orgId, $around);
+			return $this->ok(['messages' => array_map($dto, $win['messages']), 'around' => $around,
+				'windowStart' => $win['before'], 'windowEnd' => $win['after']]);
+		}
+		// UX-01 pinned list for the banner dialog.
+		if ($this->request->getParam('pinned') === '1') {
+			$p = $this->chat->pinnedForConv($convId);
+			return $this->ok(['messages' => array_map($dto, $p['list']), 'pinnedCount' => $p['count']]);
+		}
+		$after = $this->strictId($this->request->getParam('after', 0)) ?? 0;
+		// TW-07/TW-08: shared ChatService DTO — mobile renders reply_to
+		// previews, attachment chips (uploadId/fileId) and reminders.
+		$msgs = array_map($dto, $this->messages->listAfter($convId, $after));
 		$poll = max(5000, $this->settings->getInt('poll_ms', 15000));
-		return $this->ok(['messages' => $msgs, 'pollAfterMs' => (int)($poll * (0.7 + (lcg_value() * 0.6)))]);
+		$p = $this->chat->pinnedForConv($convId);
+		return $this->ok(['messages' => $msgs, 'pollAfterMs' => (int)($poll * (0.7 + (lcg_value() * 0.6))),
+			'pinnedCount' => $p['count'], 'latestPinned' => $p['latest'] !== null ? $dto($p['latest']) : null,
+			'lastRead' => $this->chat->lastReadFor($convId, $this->actor())]);
+	}
+
+	/** UX-01 companion pin parity — same endpoint semantics, device-auth. */
+	#[PublicPage] #[NoCSRFRequired]
+	public function pinMessage(int $orgId, int $msgId): JSONResponse
+	{
+		$this->companionOrg($orgId);
+		$pinned = $this->request->getParam('pinned');
+		if ($pinned === null) {
+			throw \OCA\KanzleiCheck\Exception\ValidationException::field('pinned', 'required');
+		}
+		$pin = $pinned === true || $pinned === '1' || $pinned === 1;
+		$msg = $this->chat->setPinned($orgId, $msgId, $pin, $this->actor());
+		\OCP\Server::get(\OCA\KanzleiCheck\Service\AuditService::class)->log($this->actor(), $pin ? 'chat.pin' : 'chat.unpin', 'message', $msgId, ['orgId' => $orgId]);
+		return $this->ok(['message' => $this->chat->messageDto($msg)]);
 	}
 
 	#[PublicPage] #[NoCSRFRequired]

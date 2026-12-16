@@ -13,6 +13,7 @@
 $isSystemAdmin = !empty($_['isSystemAdmin']);
 $lastReceipt = is_array($_['transferLastReceipt'] ?? null) ? $_['transferLastReceipt'] : null;
 ?>
+<div class="kzc-page-stack">
 <section class="kzc-card kzc-section" aria-labelledby="kzc-xfer-export-h" id="kzc-transfer-export-card">
 	<header class="kzc-section__header">
 		<div>
@@ -120,6 +121,7 @@ $lastReceipt = is_array($_['transferLastReceipt'] ?? null) ? $_['transferLastRec
 		<div id="kzc-transfer-import-status" class="kzc-form-row__hint" role="status" aria-live="polite"></div>
 	</form>
 </section>
+</div>
 
 <dialog id="kzc-transfer-report" class="kzc-dialog kzc-transfer-report" aria-labelledby="kzc-transfer-report-h">
 	<div class="kzc-dialog__body">

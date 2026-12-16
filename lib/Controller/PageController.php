@@ -30,18 +30,22 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 	public string $staffUid = '';
 	public bool $staffIsAdmin = false;
 
-	/** SPA views rendered inside the shell — id => IconCatalog name. */
+	/** SPA views rendered inside the shell — id => IconCatalog name.
+	 *  UX-11: requests + holds + forms merged into one Intake surface; the
+	 *  old ids stay routable (LEGACY_VIEWS) so stored bookmarks and mailed
+	 *  deep links land on the right tab instead of 404ing. */
 	private const VIEWS = [
 		'overview' => 'home',
 		'inbox' => 'inbox',
 		'board' => 'clipboard-list',
-		'requests' => 'file-check',
+		'intake' => 'file-check',
 		'orgs' => 'users',
 		'uploads' => 'upload',
-		'holds' => 'file-warning',
-		'forms' => 'clipboard-check',
 		'people' => 'users',
 	];
+
+	/** Retired view ids → intake tab (SPA resolves ?tab=). */
+	private const LEGACY_VIEWS = ['requests', 'holds', 'forms'];
 
 	/** Live settings pages. Catalog: SettingsSectionCatalog.
 	 * 'transfer' and 'about' are server-rendered; the rest mount the SPA.
@@ -71,6 +75,9 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 	public function index(): TemplateResponse
 	{
 		$view = $this->strParam('view', 'overview');
+		if (in_array($view, self::LEGACY_VIEWS, true)) {
+			$view = 'intake';
+		}
 		if (!isset(self::VIEWS[$view]) || ($view === 'people' && !$this->staffIsAdmin)) {
 			$view = 'overview';
 		}
@@ -158,11 +165,9 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 		return match ($view) {
 			'inbox' => $this->l->t('Messages'),
 			'board' => $this->l->t('Tasks'),
-			'requests' => $this->l->t('Requests'),
+			'intake' => $this->l->t('Intake'),
 			'orgs' => $this->l->t('Clients'),
 			'uploads' => $this->l->t('Uploads'),
-			'holds' => $this->l->t('Mail review'),
-			'forms' => $this->l->t('Questionnaires'),
 			'people' => $this->l->t('People'),
 			default => $this->l->t('Overview'),
 		};

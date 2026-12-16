@@ -47,7 +47,7 @@ class SettingsService
 		'docs_inbox_folder' => 'Eingang',
 		'docs_folder_template' => '[]',
 		'docs_writable_paths' => '[]',
-		'portal_landing' => 'chat',
+		'portal_landing' => 'start',
 		'docs_skeleton_on_bind' => '0',
 		'docs_skeleton_rollover' => '0',
 		'docs_skeleton_scope' => 'bound',

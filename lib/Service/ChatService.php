@@ -61,6 +61,10 @@ class ChatService
 
 	/** TW-07/TW-08 render contract: bodyHtml computed on read (never
 	 * stored); reply_to resolved server-side; attach block per §9.
+	 * UX-01: `pinned` flag on all faces; `pinned_by` never serialized
+	 * (stored for audit only — no staff-UID disclosure to portals).
+	 * UX-03: `attach` carries name/size/mime so every face can render a
+	 * real card; `preview` flags raster mimes the client may scale.
 	 * Single DTO used by portal, staff and companion faces alike. */
 	public function messageDto(Message $m): array
 	{
@@ -75,6 +79,7 @@ class ChatService
 			'uploadId' => $m->getUploadId(),
 			'fileId' => $m->getFileId(),
 			'reminder' => (bool)$m->getReminder(),
+			'pinned' => $m->getPinnedAt() !== null,
 			'replyToId' => $m->getReplyToId(),
 			'createdAt' => $m->getCreatedAt()->format('c'),
 		];
@@ -86,7 +91,105 @@ class ChatService
 				$d['reply_to'] = null; // target gone/hidden → quiet degrade (spec)
 			}
 		}
+		$attach = $this->attachMeta($m);
+		if ($attach !== null) {
+			$d['attach'] = $attach;
+		}
 		return $d;
+	}
+
+	/** UX-03 join: upload-backed messages read name/size from the upload
+	 *  row; org-doc shares (fileId) resolve the confined node for the same
+	 *  fields. Mime falls back to the name's detected type so previews and
+	 *  icons never guess from extension alone on one path and mime on the
+	 *  other. */
+	private function attachMeta(Message $m): ?array
+	{
+		if ($m->getUploadId() !== null) {
+			$up = \OCP\Server::get(\OCA\KanzleiCheck\Db\UploadMapper::class)->find((int)$m->getUploadId());
+			if ($up === null) {
+				return null; // gone — the message still renders as text
+			}
+			$name = (string)$up->getFileName();
+			return [
+				'name' => $name,
+				'size' => (int)$up->getSizeBytes(),
+				'mime' => \OCP\Server::get(\OCP\Files\IMimeTypeDetector::class)->detectPath($name) ?: 'application/octet-stream',
+			];
+		}
+		if ($m->getFileId() !== null) {
+			$conv = $this->convs->find((int)$m->getConvId());
+			if ($conv === null) {
+				return null;
+			}
+			$node = \OCP\Server::get(\OCA\KanzleiCheck\Service\DocumentService::class)
+				->nodeForChatAttachment((int)$conv->getOrgId(), (int)$m->getFileId());
+			if ($node === null) {
+				return null;
+			}
+			return [
+				'name' => $node->getName(),
+				'size' => $node->getSize(),
+				'mime' => $node->getMimeType() ?: 'application/octet-stream',
+			];
+		}
+		return null;
+	}
+
+	/** UX-01 idempotent pin/unpin — uniform 404 on org/conv/msg mismatch. */
+	public function setPinned(int $orgId, int $msgId, bool $pinned, string $actor): Message
+	{
+		$conv = $this->convForOrg($orgId, false);
+		$msg = $this->messages->find($msgId);
+		if ($conv === null || $msg === null || (int)$msg->getConvId() !== (int)$conv->getId()) {
+			throw new NotFoundException();
+		}
+		if (($msg->getPinnedAt() !== null) !== $pinned) {
+			$this->messages->setPinned((int)$msg->getId(), $pinned, $actor);
+			$msg->setPinnedAt($pinned ? new \DateTimeImmutable() : null);
+			$msg->setPinnedBy($pinned ? $actor : null);
+		}
+		return $msg;
+	}
+
+	/** @return array{count:int,latest:?Message,list:list<Message>} */
+	public function pinnedForConv(int $convId): array
+	{
+		$list = $this->messages->listPinned($convId);
+		return ['count' => $this->messages->countPinned($convId), 'latest' => $list[0] ?? null, 'list' => $list];
+	}
+
+	/**
+	 * UX-05 ?around={msgId}: ±window around the anchor. Uniform 404 when the
+	 * anchor is not in this org's conversation (cross-org probe ≡ missing).
+	 * @return array{before:int,after:int,messages:list<Message>}
+	 */
+	public function listAround(int $orgId, int $msgId, int $radius = 25): array
+	{
+		$conv = $this->convForOrg($orgId, false);
+		if ($conv === null) {
+			throw new NotFoundException();
+		}
+		$win = $this->messages->listAround((int)$conv->getId(), $msgId, $radius);
+		if ($win['messages'] === []) {
+			throw new NotFoundException();
+		}
+		return $win;
+	}
+
+	/**
+	 * UX-06 conv-scoped search: LIKE-escaped, ≤50 hits newest-first. The
+	 * caller enforces the ≥2-char floor (named-field error on 'q').
+	 * @return list<Message>
+	 */
+	public function searchInConv(int $convId, string $q, int $limit = 50): array
+	{
+		return $this->messages->searchConv($convId, $q, $limit);
+	}
+
+	public function lastReadFor(int $convId, string $actor): int
+	{
+		return $this->reads->get($convId, $actor);
 	}
 
 	public function postSystem(int $orgId, string $body, bool $reminder = false): ?Message

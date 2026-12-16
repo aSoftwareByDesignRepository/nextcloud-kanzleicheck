@@ -11,7 +11,10 @@ const { test, expect } = require('@playwright/test');
 const { login, hasCreds, creds } = require('../tests/e2e/helpers/auth.js');
 
 const APP = '/index.php/apps/kanzleicheck';
-const TARGET = 'atlas_admin';
+// must be a uid that exists on this box — the picker picks the FIRST hit,
+// so a non-existent target silently assigns the wrong user (dc_web_atlas_admin
+// also substring-matches the title). kzc_atlas_nonstaff is fixture-owned.
+const TARGET = 'kzc_atlas_nonstaff';
 
 async function seatRows(page) {
 	const r = await page.request.get(`${APP}/api/portal/seats`);
@@ -38,7 +41,8 @@ test.describe('settings mobile seats', () => {
 
 		// roster already lists the fixture-admin seat
 		await expect(page.locator('.kzc-list')).toBeVisible();
-		await expect(page.locator('.kzc-list .kzc-card2', { hasText: 'kzc_atlas_e2e' })).toHaveCount(1);
+		// match the card title — the assignedBy byline can repeat the fixture uid
+		await expect(page.locator('.kzc-list .kzc-card2', { has: page.locator('.kzc-card2__title', { hasText: 'kzc_atlas_e2e' }) })).toHaveCount(1);
 
 		// assign via directory picker — never raw uid typing into a field
 		await page.fill('#seat-q', TARGET);
@@ -48,7 +52,7 @@ test.describe('settings mobile seats', () => {
 		await expect(page.locator('.kzc-picker__chips .kzc-chip')).toHaveCount(1);
 		await page.locator('#seat-add .kzc-btn--primary').click();
 
-		const row = page.locator('.kzc-list .kzc-card2', { hasText: TARGET });
+		const row = page.locator('.kzc-list .kzc-card2', { has: page.locator('.kzc-card2__title', { hasText: TARGET }) });
 		await expect(row).toHaveCount(1, { timeout: 10000 });
 		// durable postcondition: the API rereads the row, not just the DOM
 		expect((await seatRows(page)).some((s) => s.uid === TARGET)).toBe(true);
@@ -58,7 +62,7 @@ test.describe('settings mobile seats', () => {
 		const dlg = page.locator('dialog.kzc-dialog');
 		await expect(dlg).toBeVisible();
 		await dlg.locator('.kzc-btn--primary').click();
-		await expect(page.locator('.kzc-list .kzc-card2', { hasText: TARGET })).toHaveCount(0, { timeout: 10000 });
+		await expect(page.locator('.kzc-list .kzc-card2', { has: page.locator('.kzc-card2__title', { hasText: TARGET }) })).toHaveCount(0, { timeout: 10000 });
 		expect((await seatRows(page)).some((s) => s.uid === TARGET)).toBe(false);
 	});
 });

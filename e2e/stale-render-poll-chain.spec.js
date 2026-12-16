@@ -23,7 +23,7 @@ const authed = hasCreds();
 
 function db(sql) {
 	const r = spawnSync('docker', ['compose', 'exec', '-T', 'mariadb', 'mariadb',
-		'-unextcloud', '-pnextcloud_password', 'nextcloud', '-N', '-e', sql],
+		'-unextcloud', '-p' + (process.env.KZC_DB_PASSWORD || 'nextcloud_password'), 'nextcloud', '-N', '-e', sql],
 	{ cwd: COMPOSE_ROOT, encoding: 'utf8', timeout: 60_000 });
 	return (r.stdout || '').trim();
 }
@@ -220,7 +220,7 @@ test.describe('portal view stale-render + poll-chain guards (c7/c8)', () => {
 			// boot readiness: viewStart paints its h1 synchronously once init()
 			// resolved — tab clicks before READY are dropped by route()
 			await page.locator('#kzc-view h1').waitFor({ state: 'visible', timeout: 20000 });
-			await page.locator('.kzc-tab[data-view="chat"]').click();
+			await page.locator('.kzc-nav__link[data-view="chat"]').click();
 			await page.locator('#kzc-cf').waitFor({ state: 'visible', timeout: 20000 });
 			await startGate.release();
 			await page.waitForTimeout(600);
