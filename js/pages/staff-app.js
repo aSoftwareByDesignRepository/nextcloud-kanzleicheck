@@ -85,8 +85,8 @@ const presetLabel=s=>{const f=PRESET_LABEL[s];return f?f():String(s==null?'':s);
 /* Structured card → {card, actions, body}. actions is the header-actions
    slot (also .kzc-actions so legacy hooks still find the button row). */
 function card(title,lead,opts){
-  const c=h('<div class="kzc-card"><div class="kzc-card__header"><div class="kzc-card__header-text"><h2 class="kzc-card__title"></h2>'+(lead?'<p class="kzc-card__lead"></p>':'')+'</div><div class="kzc-card__header-actions kzc-actions"></div></div><div class="kzc-card__body"></div></div>').firstElementChild;
-  c.querySelector('.kzc-card__title').textContent=title;
+  const c=h('<div class="kzc-card"><div class="kzc-card__header"><div class="kzc-card__header-text">'+(title?'<h2 class="kzc-card__title"></h2>':'')+(lead?'<p class="kzc-card__lead"></p>':'')+'</div><div class="kzc-card__header-actions kzc-actions"></div></div><div class="kzc-card__body"></div></div>').firstElementChild;
+  if(title)c.querySelector('.kzc-card__title').textContent=title;
   if(lead)c.querySelector('.kzc-card__lead').textContent=lead;
   return {card:c,actions:c.querySelector('.kzc-card__header-actions'),body:c.querySelector('.kzc-card__body')};
 }
@@ -238,6 +238,26 @@ function confirmDlg(title,text){return new Promise(res=>{
   dlg.querySelector('.kzc-muted').textContent=text;
   dlg.addEventListener('close',()=>{res(dlg.returnValue==='ok');dlg.remove();});
   document.body.appendChild(dlg);dlg.showModal();});}
+
+/* Upload-file open: fetch so API errors toast instead of navigating the
+   page to raw JSON. UPLOAD_MODIFIED offers the re-acknowledge retry;
+   success downloads via blob with the Content-Disposition filename. */
+async function openUploadFile(id,reack){
+  let r;try{r=await fetch(base+'/api/portal/uploads/'+id+'/file'+(reack?'?reack=1':''),{headers:{'X-Requested-With':'XMLHttpRequest'}});}catch(e){window.KZCToasts.error(t('Something went wrong.'));return;}
+  if(!r.ok){
+    const j=await r.json().catch(()=>({}));
+    if(r.status===409&&j.error==='UPLOAD_MODIFIED'){
+      if(await confirmDlg(t('File modified'),t('The file changed after it was uploaded. Continue anyway?')))openUploadFile(id,true);
+      return;
+    }
+    window.KZCToasts.error(j.message||t('Something went wrong.'));return;
+  }
+  const blob=await r.blob();
+  const m=/filename="?([^";]+)"?/.exec(r.headers.get('Content-Disposition')||'');
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=m?m[1]:'download';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
 
 /* Form-template field builder — row editor replacing the line-DSL textarea.
  * One row per field: label, type, required + tools (↑ ↓ duplicate ×), a
@@ -632,7 +652,8 @@ function sAttachCard(orgId,m){
   if(SC_PREVIEW_MIMES.indexOf(meta.mime)!==-1){const img=h('<img class="kzc-msg__attachimg" alt="" loading="lazy">').firstElementChild;img.alt=meta.name;img.src=url;card.appendChild(img);}
   const a=document.createElement('a');a.className='kzc-msg__attach';a.innerHTML=icon('paperclip');a.target='_blank';a.rel='noopener';a.href=url;
   const nm=document.createElement('span');nm.className='kzc-msg__attachname';nm.textContent=meta.name;
-  const sz=document.createElement('span');sz.className='kzc-msg__attachsize kzc-muted';sz.textContent=meta.size?(Docs?Docs.fmtSize(meta.size):Math.ceil(meta.size/1024)+' KB'):'';
+  // `Docs` only exists on the portal face — bare access throws here.
+  const sz=document.createElement('span');sz.className='kzc-msg__attachsize kzc-muted';sz.textContent=meta.size?Math.ceil(meta.size/1024)+' KB':'';
   a.appendChild(nm);a.appendChild(sz);card.appendChild(a);
   return card;
 }
@@ -649,7 +670,8 @@ function sMsgRow(orgId,m){
     chip.onclick=()=>{const tid=+chip.dataset.taskId;if(tid&&typeof openTaskDetail==='function')openTaskDetail(tid);};
   });
   const meta=row.querySelector('.kzc-msg__meta');
-  meta.appendChild(document.createTextNode((m.authorName||m.author)+' · '+new Date(m.createdAt).toLocaleString()+' '));
+  const me=(window.OC&&OC.getCurrentUser&&OC.getCurrentUser().uid)||'';
+  meta.appendChild(document.createTextNode((mine&&m.author===me?t('You'):(m.authorName||m.author))+' · '+new Date(m.createdAt).toLocaleString(undefined,{dateStyle:'short',timeStyle:'short'})+' '));
   if(m.pinned){const pf=h('<span class="kzc-msg__pinflag" aria-hidden="true">'+icon('pin')+'</span>').firstElementChild;meta.prepend(pf);}
   if(m.kind==='system')return row;
   const kb=window.CheckViewComponents.kebabMenu({
@@ -722,7 +744,9 @@ async function openConv(orgId,name){
   SCONV_STATE.day='';SCONV_STATE.unreadDone=false;SCONV_STATE.lastRead=0;SCONV_STATE.windowed=false;SCONV_STATE.pinnedCount=0;SCONV_STATE.latestPinned=null;
   const gen=++CONV_GEN;
   const body=chrome('inbox',t('Chat')+' — '+name);
-  const c=card(name,t('Client conversation — new replies poll every 15 seconds.'));
+  // the client name already lives in the page H1 + breadcrumb — a third
+  // repetition as card title is clutter, header keeps lead + actions only
+  const c=card(null,t('Client conversation — new replies poll every 15 seconds.'));
   c.actions.appendChild(backBtn(t('All messages'),'inbox'));
   c.body.appendChild(h('<div id="kzc-pinbanner" class="kzc-pinbanner__host"></div>'));
   /* UX-06 in-chat search (staff face) — same ?q= → hits → ?around flow. */
@@ -1473,6 +1497,7 @@ function reqsTable(reqs,F){
       (it.files||[]).forEach(fid=>{
         const a=h('<a class="kzc-file"></a>').firstElementChild;
         a.textContent='📎 '+t('file')+' #'+fid;a.href=base+'/api/portal/uploads/'+fid+'/file';
+        a.addEventListener('click',e=>{e.preventDefault();openUploadFile(fid);});
         tdFiles.querySelector('.kzc-itemfiles').appendChild(a);
       });
       if(it.state==='delivered'){
@@ -2167,7 +2192,7 @@ async function vUploads(){
     const stateCell=u=>{const c=ROW_CHIP[u.state]||['neutral',u.state];return badge(c[0],c[1]);};
     const reviewedCell=u=>'<div class="kzc-cell-meta">'+esc((u.reviewedBy||'')+(u.reviewedAt?' · '+new Date(u.reviewedAt).toLocaleString():''))+'</div>';
     const rowsHtml=ups.map((u,i)=>{
-      const fileCell='<td data-cell="'+esc(t('File'))+'"><a class="kzc-upfile" href="'+esc(base+'/api/portal/uploads/'+u.id+'/file')+'">'+esc(u.fileName)+'</a></td>';
+      const fileCell='<td data-cell="'+esc(t('File'))+'"><a class="kzc-upfile" href="'+esc(base+'/api/portal/uploads/'+u.id+'/file')+'" data-fid="'+u.id+'">'+esc(u.fileName)+'</a></td>';
       const common='<td data-cell="'+esc(t('Client'))+'">'+esc(u.orgName)+'</td><td data-cell="'+esc(t('From'))+'">'+esc(u.uploader+' · '+sourceLabel(u.source))+'</td><td data-cell="'+esc(t('Received'))+'">'+esc(new Date(u.createdAt).toLocaleString())+'</td>';
       const dup=u.duplicate?badge('warn',t('DUPLICATE')):'';
       if(isDone)return '<tr data-i="'+i+'">'+fileCell+common+'<td data-cell="'+esc(t('Processed'))+'">'+stateCell(u)+dup+reviewedCell(u)+'</td></tr>';
@@ -2176,6 +2201,10 @@ async function vUploads(){
     const heads=isDone?[t('File'),t('Client'),t('From'),t('Received'),t('Processed')]:[t('File'),t('Client'),t('From'),t('Received'),t('State'),t('Actions')];
     const tw=tbl(heads,rowsHtml,'kzc-table--uploads');
     host.appendChild(tw);
+    tw.addEventListener('click',e=>{
+      const a=e.target.closest('a.kzc-upfile');
+      if(a){e.preventDefault();openUploadFile(+a.dataset.fid);}
+    });
     tw.querySelectorAll('.kzc-table-actions').forEach(act=>{
       const u=ups[+act.dataset.i];
       act.appendChild(btn(t('Share with client'),async()=>{

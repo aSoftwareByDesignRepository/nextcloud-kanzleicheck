@@ -1177,6 +1177,9 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		foreach ($this->orgs->findAllOrdered() as $o) {
 			$orgNames[(int)$o->getId()] = $o->getName();
 		}
+		// uploads whose org is gone (offboard/delete bypassed the ledger)
+		// can't be reviewed or downloaded — never list them as dead rows
+		$rows = array_values(array_filter($rows, fn($u) => isset($orgNames[(int)$u->getOrgId()])));
 		$out = array_map(fn($u) => [
 			'id' => (int)$u->getId(), 'orgId' => (int)$u->getOrgId(), 'orgName' => $orgNames[(int)$u->getOrgId()] ?? '',
 			'fileName' => $u->getFileName(), 'size' => (int)$u->getSizeBytes(), 'source' => $u->getSource(),

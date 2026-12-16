@@ -690,7 +690,7 @@ function msgRow(org,m,opts){
   });
   if(m.uploadId||m.fileId){bb.appendChild(attachCard(org,m));}
   const meta=row.querySelector('.kzc-msg__meta');
-  meta.prepend(document.createTextNode((m.mine?t('You'):(m.kind==='staff'?t('Your provider'):(m.kind==='system'?'':(m.authorName||m.author))))+' · '+new Date(m.createdAt).toLocaleString()+' '));
+  meta.prepend(document.createTextNode((m.mine?t('You'):(m.kind==='staff'?t('Your provider'):(m.kind==='system'?'':(m.authorName||m.author))))+' · '+new Date(m.createdAt).toLocaleString(undefined,{dateStyle:'short',timeStyle:'short'})+' '));
   if(m.pinned){const pin=h('<span class="kzc-msg__pinflag" aria-hidden="true">'+icon('pin')+'</span>').firstElementChild;meta.prepend(pin);}
   if(m.kind==='system')return row;
   /* UX-02 kebab: Reply / Copy / Pin — hover-reveal via CSS, Esc closes. */

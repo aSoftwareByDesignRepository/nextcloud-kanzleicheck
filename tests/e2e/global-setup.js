@@ -27,14 +27,18 @@ function db(sql) {
  * Normalize once per suite so the uploads spec and the staff-uploads
  * screenshot-matrix cells never run against an empty open set or archive. */
 function ensureUploadStates() {
-	const open = parseInt(db("SELECT COUNT(*) FROM oc_kzc_upload WHERE state IN ('neu','eingesehen')"), 10);
+	// joins oc_kzc_org + excludes source='chat': the queue API hides uploads
+	// of deleted orgs and chat attachments are message-bound — invariants
+	// must maintain rows the UI can actually render
+	const queue = "FROM oc_kzc_upload u JOIN oc_kzc_org o ON o.id=u.org_id WHERE u.source!='chat'";
+	const open = parseInt(db(`SELECT COUNT(*) ${queue} AND u.state IN ('neu','eingesehen')`), 10);
 	if (open < 2) {
-		db("UPDATE oc_kzc_upload SET state='neu', reviewed_by=NULL, reviewed_at=NULL WHERE state='abgelegt' ORDER BY id DESC LIMIT 2");
-		db("UPDATE oc_kzc_upload SET state='eingesehen', reviewed_by='kzc_atlas_e2e', reviewed_at=NOW() WHERE state='neu' ORDER BY id DESC LIMIT 1");
+		db(`UPDATE oc_kzc_upload u JOIN oc_kzc_org o ON o.id=u.org_id SET u.state='neu', u.reviewed_by=NULL, u.reviewed_at=NULL WHERE u.source!='chat' AND u.state='abgelegt' ORDER BY u.id DESC LIMIT 2`);
+		db(`UPDATE oc_kzc_upload u JOIN oc_kzc_org o ON o.id=u.org_id SET u.state='eingesehen', u.reviewed_by='kzc_atlas_e2e', u.reviewed_at=NOW() WHERE u.source!='chat' AND u.state='neu' ORDER BY u.id DESC LIMIT 1`);
 	}
-	const done = parseInt(db("SELECT COUNT(*) FROM oc_kzc_upload WHERE state='abgelegt'"), 10);
+	const done = parseInt(db(`SELECT COUNT(*) ${queue} AND u.state='abgelegt'`), 10);
 	if (done < 1) {
-		db("UPDATE oc_kzc_upload SET state='abgelegt', reviewed_by='kzc_atlas_e2e', reviewed_at=NOW() WHERE state IN ('neu','eingesehen') ORDER BY id DESC LIMIT 1");
+		db(`UPDATE oc_kzc_upload u JOIN oc_kzc_org o ON o.id=u.org_id SET u.state='abgelegt', u.reviewed_by='kzc_atlas_e2e', u.reviewed_at=NOW() WHERE u.source!='chat' AND u.state IN ('neu','eingesehen') ORDER BY u.id DESC LIMIT 1`);
 	}
 }
 

@@ -344,7 +344,7 @@ fieldset.kzc-field>legend.kzc-label{padding:0;margin-bottom:var(--kzc-space-1,4p
 /* ── Chat ── */
 .kzc-msgs{display:flex;flex-direction:column;gap:var(--kzc-space-2,8px);padding:var(--kzc-space-2,8px) 0 var(--kzc-space-4,16px);max-height:55vh;overflow-y:auto;}
 .kzc-msg{background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));border-radius:var(--kzc-radius-md,12px);border-start-start-radius:4px;padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);max-width:75%;align-self:flex-start;}
-.kzc-msg--mine{background:var(--color-primary-element,var(--color-primary));color:var(--color-primary-element-text,var(--color-primary-text));align-self:flex-end;border-start-start-radius:var(--kzc-radius-md,12px);border-start-end-radius:4px;}
+.kzc-msg--mine{background:color-mix(in srgb,var(--color-primary-element,var(--color-primary)) 15%,var(--color-main-background));color:var(--color-main-text);align-self:flex-end;border-start-start-radius:var(--kzc-radius-md,12px);border-start-end-radius:4px;}
 .kzc-msg__meta{font-size:.72rem;opacity:.7;margin-top:var(--kzc-space-1,4px);}
 .kzc-msg--mine .kzc-msg__meta{text-align:end;}
 /* guest.css form{margin:auto} shrinks a flex item to content width — pin the
@@ -736,7 +736,9 @@ body:has(.kzc-portal--app) .kzc-skip-link:focus{transform:none;}
 .kzc-pinlist__row { display:flex; flex-direction:column; gap:2px; width:100%; padding:var(--kzc-space-2,8px); border:0; border-bottom:1px solid var(--color-border); background:transparent; text-align:start; font:inherit; cursor:pointer; }
 .kzc-pinlist__row:hover { background:var(--color-background-hover); }
 .kzc-pinlist__who { font-weight:600; font-size:var(--kzc-fs-sm,.875rem); }
-.kzc-msgsearch { display:flex; gap:var(--kzc-space-2,8px); margin-bottom:var(--kzc-space-2,8px); }
+/* margin-inline pinned: guest.css form{margin:auto} would center-shrink the
+   form inside the column-flex card body (same fix as .kzc-composer). */
+.kzc-msgsearch { display:flex; gap:var(--kzc-space-2,8px); margin:0 0 var(--kzc-space-2,8px); }
 .kzc-msgsearch .kzc-input { flex:1 1 auto; }
 .kzc-msgs__wrap { position:relative; }
 .kzc-latest { position:absolute; inset-inline-end:var(--kzc-space-3,12px); bottom:var(--kzc-space-3,12px); z-index:5; padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px); border-radius:999px; border:1px solid var(--color-border); background:var(--color-main-background); box-shadow:0 2px 8px rgba(0,0,0,.15); cursor:pointer; font:inherit; font-weight:600; min-height:44px; }

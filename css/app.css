@@ -1222,10 +1222,13 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 .kzc-orginfo dt{float:none;display:block;width:auto;max-width:100%;padding:0;text-align:start;white-space:normal;overflow-wrap:anywhere;font-size:var(--kzc-fs-xs,.75rem);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--color-text-maxcontrast);}
 .kzc-orginfo dd{display:block;margin:var(--kzc-space-1,4px) 0 0;font-weight:600;overflow-wrap:anywhere;}
 
-/* Chat thread (US-P07). */
+/* Chat thread (US-P07). Own/other read via alignment + a soft primary
+   tint vs grey — a solid brand fill reads as a banner, not a bubble. */
+.kzc-msgsearch{display:flex;gap:var(--kzc-space-2,8px);margin:0 0 var(--kzc-space-2,8px);}
+.kzc-msgsearch .kzc-input{flex:1 1 auto;}
 .kzc-msgs{display:flex;flex-direction:column;gap:var(--kzc-space-2,8px);max-height:50vh;overflow-y:auto;padding:var(--kzc-space-2,8px) 0;}
-.kzc-msg{background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));border-radius:var(--kzc-radius-md,12px);padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);max-width:75%;align-self:flex-start;}
-.kzc-msg--mine{background:var(--color-primary);color:var(--color-primary-text);align-self:flex-end;}
+.kzc-msg{background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));border-radius:var(--kzc-radius-md,12px);border-start-start-radius:4px;padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);max-width:75%;align-self:flex-start;}
+.kzc-msg--mine{background:color-mix(in srgb,var(--color-primary-element,var(--color-primary)) 15%,var(--color-main-background));color:var(--color-main-text);align-self:flex-end;border-start-start-radius:var(--kzc-radius-md,12px);border-start-end-radius:4px;}
 .kzc-msg__meta{font-size:var(--kzc-fs-xs,.75rem);opacity:.7;margin-top:var(--kzc-space-1,4px);}
 /* Composer sits right-aligned like own bubbles; the field keeps the same
    75% cap a message bubble has. flex-basis drives the width — the pack's
