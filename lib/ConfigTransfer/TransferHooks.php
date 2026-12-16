@@ -127,8 +127,9 @@ final class TransferHooks implements ConfigTransferHooks
 			$key === 'portal_landing' => in_array($value, ['start', 'chat', 'tasks'], true)
 				? $value
 				: throw new \InvalidArgumentException('INVALID_LANDING'),
-			// list settings ride as a JSON array of lines (setList format).
-			$key === 'docs_folder_template', $key === 'docs_writable_paths' => $this->normalizeLineList($value),
+			// list settings ride as a JSON array of lines (setList format);
+			// covers the global lists + per-kind overrides (…_<kind>)
+			str_starts_with($key, 'docs_folder_template'), str_starts_with($key, 'docs_writable_paths') => $this->normalizeLineList($value),
 			in_array($key, self::BOOL_KEYS, true) => $this->normalizeBool($value),
 			in_array($key, self::TRIM190_KEYS, true) => mb_substr(trim($value), 0, 190),
 			$key === 'allowed_groups', $key === 'allowed_users', $key === 'app_admins' => $this->normalizeIdList($value),

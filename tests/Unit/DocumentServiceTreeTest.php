@@ -244,12 +244,13 @@ class DocumentServiceTreeTest extends TestCase
 		return $f;
 	}
 
-	private function svcWithOrg(int $folderId, Folder $orgFolder): DocumentService
+	private function svcWithOrg(int $folderId, Folder $orgFolder, string $kind = ''): DocumentService
 	{
 		$orgs = $this->createMock(\OCA\KanzleiCheck\Db\OrgMapper::class);
 		$org = new \OCA\KanzleiCheck\Db\Org();
 		$org->setId(7);
 		$org->setName('Acme');
+		$org->setKind($kind);
 		$org->setFolderId($folderId);
 		$orgs->method('find')->willReturn($org);
 		// docs_root_id=1 → docs-root dir; org folder resolves inside it by id
@@ -326,5 +327,44 @@ class DocumentServiceTreeTest extends TestCase
 		$this->assertSame(1, $r['failed']);
 		$this->assertSame(1, $r['created']);
 		$this->assertSame(1, $r['skipped']);
+	}
+
+	/** Kind overrides win when non-empty; other kinds fall back to the
+	 *  global template (empty kind list = inherit "every client"). */
+	public function testKindTemplateAndWritableFallback(): void
+	{
+		$this->settings->method('getList')->willReturnCallback(fn (string $k) => match ($k) {
+			'docs_folder_template' => ['G'],
+			'docs_folder_template_company' => ['K1'],
+			'docs_writable_paths' => ['G/W'],
+			'docs_writable_paths_company' => ['K1/W'],
+			default => [],
+		});
+		$this->assertSame(['K1'], $this->svc->templateLinesForKind('company'));
+		$this->assertSame(['K1/W'], $this->svc->writableLinesForKind('company'));
+		$this->assertSame(['G'], $this->svc->templateLinesForKind('private'));
+		$this->assertSame(['G/W'], $this->svc->writableLinesForKind('private'));
+		$this->assertSame(['G'], $this->svc->templateLinesForKind(''));
+		$this->assertSame(['G'], $this->svc->templateLinesForKind(null));
+	}
+
+	/** skeletonEnsure resolves the org's kind: a company org gets the
+	 *  company tree, not the global one. */
+	public function testSkeletonApplyUsesOrgKindTemplate(): void
+	{
+		$this->settings->method('getNullable')->willReturn(null);
+		$this->settings->method('getList')->willReturnCallback(fn (string $k) => match ($k) {
+			'docs_folder_template' => ['G'],
+			'docs_folder_template_company' => ['K1', 'K1/Sub'],
+			default => [],
+		});
+		$store = new \ArrayObject();
+		$orgFolder = $this->applyDir(5, '/r/acme-7', $store);
+		$svc = $this->svcWithOrg(5, $orgFolder, 'company');
+		$r = $svc->skeletonEnsure(7, 'apply');
+		$this->assertSame(2, $r['created']);
+		$docs = $orgFolder->get('Dokumente');
+		$this->assertTrue($docs->nodeExists('K1'));
+		$this->assertFalse($docs->nodeExists('G'));
 	}
 }

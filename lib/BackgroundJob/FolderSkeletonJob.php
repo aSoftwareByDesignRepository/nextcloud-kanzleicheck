@@ -11,7 +11,6 @@ namespace OCA\KanzleiCheck\BackgroundJob;
 
 use OCA\KanzleiCheck\Db\OrgMapper;
 use OCA\KanzleiCheck\Service\AuditService;
-use OCA\KanzleiCheck\Service\DocsFolderRules;
 use OCA\KanzleiCheck\Service\DocumentService;
 use OCA\KanzleiCheck\Service\SettingsService;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -46,8 +45,8 @@ class FolderSkeletonJob extends TimedJob
 		if (!$this->settings->getBool('docs_skeleton_rollover')) {
 			return;
 		}
-		if (DocsFolderRules::normalizeLines($this->settings->getList('docs_folder_template')) === []) {
-			return; // empty template → no-op, no stamp (NN-FT03)
+		if (!$this->docs->hasAnyTemplate()) {
+			return; // no template anywhere → no-op, no stamp (NN-FT03)
 		}
 		$scope = $this->settings->get('docs_skeleton_scope') === 'active' ? 'active' : 'bound';
 		$totals = ['created' => 0, 'skipped' => 0, 'failed' => 0, 'flagged' => 0, 'flagSkipped' => 0, 'orgs' => 0];

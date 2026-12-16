@@ -699,10 +699,19 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 				'sessDays' => $this->settings->getInt('sess_days', 30),
 				'auditKeepDays' => $this->settings->getInt('audit_keep_days', 1095),
 				'docsRootId' => $this->settings->get('docs_root_id'),
+				'docsRootPath' => (static function () {
+					$root = \OCP\Server::get(\OCA\KanzleiCheck\Service\DocumentService::class)->rootFolder();
+					return $root !== null ? (string)preg_replace('#^/[^/]+/files/?#', '', $root->getPath()) : null;
+				})(),
 				'docsPublishedFolder' => $this->settings->getNullable('docs_published_folder') ?? \OCA\KanzleiCheck\Service\DocumentService::DIR_DOCS,
 				'docsInboxFolder' => $this->settings->getNullable('docs_inbox_folder') ?? \OCA\KanzleiCheck\Service\DocumentService::DIR_INBOX,
 				'docsFolderTemplate' => $this->settings->getList('docs_folder_template'),
 				'docsWritablePaths' => $this->settings->getList('docs_writable_paths'),
+				'orgKinds' => \OCA\KanzleiCheck\Service\OrgService::KINDS,
+				'docsFolderTemplateByKind' => array_combine(\OCA\KanzleiCheck\Service\OrgService::KINDS, array_map(
+					fn($k) => $this->settings->getList('docs_folder_template_' . $k), \OCA\KanzleiCheck\Service\OrgService::KINDS)),
+				'docsWritablePathsByKind' => array_combine(\OCA\KanzleiCheck\Service\OrgService::KINDS, array_map(
+					fn($k) => $this->settings->getList('docs_writable_paths_' . $k), \OCA\KanzleiCheck\Service\OrgService::KINDS)),
 				'docsSkeletonOnBind' => $this->settings->getBool('docs_skeleton_on_bind'),
 				'portalLanding' => in_array($this->settings->get('portal_landing'), ['start', 'chat', 'tasks'], true) ? $this->settings->get('portal_landing') : 'start',
 				'docsSkeletonRollover' => $this->settings->getBool('docs_skeleton_rollover'),
@@ -788,6 +797,34 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 				}
 			}
 		}
+		// per-kind overrides share the exact same line rules (NN-FT02);
+		// errors key as <param>.<kind> so the tab's editor can pin them
+		foreach (['docsFolderTemplateByKind' => [\OCA\KanzleiCheck\Service\DocsFolderRules::TEMPLATE_MAX_ENTRIES, 'docsFolderTemplateByKind'],
+				'docsWritablePathsByKind' => [\OCA\KanzleiCheck\Service\DocsFolderRules::WRITABLE_MAX_ENTRIES, 'docsWritablePathsByKind']] as $param => [$cap, $field]) {
+			if (array_key_exists($param, $p)) {
+				if (!is_array($p[$param])) {
+					$folderErrors[$field] = 'invalid';
+					continue;
+				}
+				foreach ($p[$param] as $kind => $lines) {
+					if (!in_array($kind, \OCA\KanzleiCheck\Service\OrgService::KINDS, true) || !is_array($lines)) {
+						$folderErrors[$field . '.' . (is_string($kind) ? $kind : '?')] = 'invalid';
+						continue;
+					}
+					$lines = \OCA\KanzleiCheck\Service\DocsFolderRules::normalizeLines(array_values(array_filter($lines, 'is_string')));
+					if (count($lines) > $cap || strlen((string)json_encode($lines)) > \OCA\KanzleiCheck\Service\DocsFolderRules::TEMPLATE_MAX_CHARS) {
+						$folderErrors[$field . '.' . $kind] = 'cap';
+						continue;
+					}
+					foreach ($lines as $line) {
+						if (($err = \OCA\KanzleiCheck\Service\DocsFolderRules::templateLineError($line)) !== null) {
+							$folderErrors[$field . '.' . $kind] = $err === 'empty' ? 'invalid' : $err;
+							break;
+						}
+					}
+				}
+			}
+		}
 		foreach (['docsSkeletonOnBind' => 'docsSkeletonOnBind', 'docsSkeletonRollover' => 'docsSkeletonRollover'] as $param => $field) {
 			if (array_key_exists($param, $p) && !$this->isBoolParam($p[$param])) {
 				$folderErrors[$field] = 'invalid';
@@ -831,6 +868,17 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 			$lines = is_array($p['docsWritablePaths']) ? $p['docsWritablePaths'] : explode("\n", (string)$p['docsWritablePaths']);
 			$this->settings->setList('docs_writable_paths', \OCA\KanzleiCheck\Service\DocsFolderRules::normalizeLines($lines));
 			$changedKeys[] = 'docs_writable_paths';
+		}
+		foreach (['docsFolderTemplateByKind' => 'docs_folder_template_', 'docsWritablePathsByKind' => 'docs_writable_paths_'] as $param => $prefix) {
+			if (array_key_exists($param, $p) && is_array($p[$param])) {
+				foreach ($p[$param] as $kind => $lines) {
+					if (!in_array($kind, \OCA\KanzleiCheck\Service\OrgService::KINDS, true) || !is_array($lines)) {
+						continue; // already collected as a field error above
+					}
+					$this->settings->setList($prefix . $kind, \OCA\KanzleiCheck\Service\DocsFolderRules::normalizeLines(array_values(array_filter($lines, 'is_string'))));
+					$changedKeys[] = $prefix . $kind;
+				}
+			}
 		}
 		if (array_key_exists('portalLanding', $p)) {
 			if (!in_array($p['portalLanding'], ['start', 'chat', 'tasks'], true)) {

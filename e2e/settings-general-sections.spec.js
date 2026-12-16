@@ -14,7 +14,11 @@ test('general settings combines documents and diagnostics', async ({ page }) => 
 	await expect(page.locator('#s-label')).toBeVisible();
 	await expect(page.locator('#kzc-settings-documents')).toBeVisible();
 	await expect(page.locator('#s-max')).toBeVisible();
-	await expect(page.locator('#s-root')).toBeVisible();
+	await expect(page.locator('#s-root-pick')).toBeVisible();
+	await expect(page.locator('#s-inbf')).toBeVisible();
+	await expect(page.locator('#s-pubf')).toBeVisible();
+	await expect(page.locator('#s-ftree')).toBeVisible();
+	await expect(page.locator('#s-fadd')).toBeVisible();
 	await expect(page.locator('#s-audit')).toBeVisible();
 	await expect(page.locator('#kzc-settings-diagnostics')).toBeVisible();
 	await expect(page.locator('#s-poll')).toBeVisible();

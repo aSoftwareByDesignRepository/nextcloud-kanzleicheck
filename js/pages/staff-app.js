@@ -2275,7 +2275,9 @@ async function vSettings(section){
       b.setAttribute('aria-busy','true');
       b.disabled=true;
       try{
-        const rr=await put('/api/portal/settings',payloadFn());
+        const pl=payloadFn();
+        if(pl===null)return; // payloadFn vetoed (inline validation failed)
+        const rr=await put('/api/portal/settings',pl);
         rr.success?ok(t('Saved.')):err(rr.message||t('Error'));
       }finally{
         b.disabled=false;
@@ -2295,29 +2297,167 @@ async function vSettings(section){
     appearance.body.appendChild(form);
     body.appendChild(appearance.card);
     const docsCard=sectionCard(t('Documents'),t('Upload limits, the portal file root and audit retention.'),'kzc-settings-documents');
-    const docs=h('<div class="kzc-form kzc-settings-form"><div class="kzc-settings-grid">'+field('s-max',t('Upload limit (MB)'),'number',s.uploadMaxMb)+field('s-root',t('Documents root folder (file ID)'),'number',s.docsRootId,t('The file ID of an existing Nextcloud folder — visible in the Files app URL.'))+field('s-audit',t('Audit retention (days)'),'number',s.auditKeepDays)
-      +field('s-pubf',t('Published folder'),'text',s.docsPublishedFolder,t('Path below the client folder for shared documents — empty publishes the client folder itself.'))
-      +field('s-inbf',t('Inbox folder'),'text',s.docsInboxFolder,t('Folder inside each client folder where incoming mail and uploads land.'))
-      +'</div>'
-      +'<div class="kzc-field"><label class="kzc-label" for="s-tpl">'+esc(t('Folder template — one path per line'))+'</label><textarea id="s-tpl" class="kzc-input" rows="8"></textarea><p class="kzc-field__hint kzc-muted">'+esc(t('Use {year}, {year-1} and {year+1} as placeholders — they resolve to the current calendar year.'))+'</p></div>'
-      +'<div class="kzc-field"><label class="kzc-label" for="s-wpaths">'+esc(t('Writable folders for read-only sync — one path per line'))+'</label><textarea id="s-wpaths" class="kzc-input" rows="4"></textarea><p class="kzc-field__hint kzc-muted">'+esc(t('Folders a read-only linked desktop may still write into. They get flagged when the template is applied.'))+'</p></div>'
-      +checkField('s-onbind',t('Apply the template when a client folder is linked'))
-      +checkField('s-roll',t('Apply the template automatically once a day'))
+    const docs=h('<div class="kzc-form kzc-settings-form"><div class="kzc-settings-grid">'+field('s-max',t('Upload limit (MB)'),'number',s.uploadMaxMb)+field('s-audit',t('Audit retention (days)'),'number',s.auditKeepDays)+'</div>'
+      +'<div class="kzc-field"><span class="kzc-label" id="s-root-lbl">'+esc(t('Documents root folder'))+'</span>'
+      +'<div class="kzc-rootpick"><span class="kzc-rootpick__cur" id="s-root-cur" aria-live="polite"></span>'
+      +'<input id="s-root" class="kzc-input" type="number" hidden aria-label="'+esc(t('Root folder file ID'))+'">'
+      +'<button type="button" class="kzc-btn kzc-btn--sm" id="s-root-pick">'+esc(t('Choose folder…'))+'</button></div>'
+      +'<p class="kzc-field__hint kzc-muted">'+esc(t('Every client folder lives inside this Nextcloud folder.'))+'</p></div>'
+      +'<div class="kzc-field"><label class="kzc-label" for="s-inbf">'+esc(t('Inbox folder'))+'</label><input id="s-inbf" class="kzc-input" type="text" value="'+esc(s.docsInboxFolder)+'"><p class="kzc-field__hint kzc-muted">'+esc(t('Uploads and incoming mail land here — clients cannot see inside. One name, no slashes.'))+'</p><p class="kzc-field-error" id="s-inbf-err" role="alert" hidden></p></div>'
+      +'<div class="kzc-field"><label class="kzc-label" for="s-pubf">'+esc(t('Shared folder'))+'</label><input id="s-pubf" class="kzc-input" type="text" value="'+esc(s.docsPublishedFolder)+'"><p class="kzc-field__hint kzc-muted">'+esc(t('Clients see and download everything inside. Empty shares the whole client folder.'))+'</p><p class="kzc-field-error" id="s-pubf-err" role="alert" hidden></p></div>'
+      +'<div class="kzc-field"><span class="kzc-label">'+esc(t('Structure inside the shared folder'))+'</span><p class="kzc-field__hint kzc-muted">'+esc(t('Each client gets this layout. Mark a folder writable if a read-only desktop sync may still upload into it.'))+'</p>'
+      +'<div class="kzc-quick-filters kzc-fkinds" id="s-fkinds" aria-label="'+esc(t('Client type'))+'"></div>'
+      +'<div class="kzc-finherit" id="s-finherit" hidden></div>'
+      +'<div class="kzc-ftree" id="s-ftree" role="group" aria-label="'+esc(t('Folder structure'))+'"></div>'
+      +'<button type="button" class="kzc-btn kzc-btn--sm" id="s-fadd">'+esc(t('Add folder'))+'</button>'
+      +'<p class="kzc-field-error" id="s-ftree-err" role="alert" hidden></p></div>'
+      +checkField('s-onbind',t('Create this structure when a client folder is linked'))
+      +checkField('s-roll',t('Refresh this structure for all clients once a day'))
       +'<div class="kzc-field"><label class="kzc-label" for="s-scope">'+esc(t('Automatic apply covers'))+'</label><select id="s-scope" class="kzc-input"><option value="bound">'+esc(t('linked client folders'))+'</option><option value="active">'+esc(t('active clients only'))+'</option></select></div>'
       +'<div class="kzc-field"><label class="kzc-label" for="s-land">'+esc(t('Portal home for clients'))+'</label><select id="s-land" class="kzc-input"><option value="start">'+esc(t('Home'))+'</option><option value="chat">'+esc(t('Chat'))+'</option><option value="tasks">'+esc(t('Tasks'))+'</option></select></div>'
       +'<div class="kzc-actions"></div></div>').firstElementChild;
-    docs.querySelector('#s-tpl').value=(s.docsFolderTemplate||[]).join('\n');
-    docs.querySelector('#s-wpaths').value=(s.docsWritablePaths||[]).join('\n');
     docs.querySelector('#s-onbind').checked=!!s.docsSkeletonOnBind;
     docs.querySelector('#s-roll').checked=!!s.docsSkeletonRollover;
     docs.querySelector('#s-scope').value=s.docsSkeletonScope||'bound';
     docs.querySelector('#s-land').value=s.portalLanding||'start';
-    const tplLines=sel=>docs.querySelector(sel).value.split('\n').map(l=>l.trim()).filter(l=>l!=='');
-    saveBtn(docs,()=>({uploadMaxMb:+docs.querySelector('#s-max').value,docsRootId:+docs.querySelector('#s-root').value||'',auditKeepDays:+docs.querySelector('#s-audit').value,
-      docsPublishedFolder:docs.querySelector('#s-pubf').value,docsInboxFolder:docs.querySelector('#s-inbf').value,
-      docsFolderTemplate:tplLines('#s-tpl'),docsWritablePaths:tplLines('#s-wpaths'),
-      docsSkeletonOnBind:docs.querySelector('#s-onbind').checked,docsSkeletonRollover:docs.querySelector('#s-roll').checked,docsSkeletonScope:docs.querySelector('#s-scope').value,
-      portalLanding:docs.querySelector('#s-land').value}));
+
+    /* Root picker: modern @nextcloud/dialogs FilePicker → legacy
+       OC.dialogs.filepicker → manual file-ID field (family pattern,
+       see audiocheck common/folder-picker). */
+    const rootCur=docs.querySelector('#s-root-cur'),rootIdInp=docs.querySelector('#s-root'),rootPickBtn=docs.querySelector('#s-root-pick');
+    let rootPick={id:s.docsRootId||'',path:s.docsRootPath||''};
+    const showRoot=()=>{rootCur.textContent=rootPick.id?((rootPick.path||'')+' (#'+rootPick.id+')').trim():t('not set');};
+    showRoot();
+    const resolvePicked=async p=>{
+      const norm=('/'+String(p||'').replace(/^\/+/,'')).replace(/\/+$/,'');
+      if(!window.OC||!OC.Files||!OC.Files.getClient||norm==='/')return{id:null,path:norm==='/'?'':norm};
+      try{const info=await new Promise((res,rej)=>{OC.Files.getClient().getFileInfo(norm).then((st,i)=>res(i)).fail(()=>rej(new Error('nf')));});
+        return info&&info.type==='dir'?{id:String(info.id),path:norm}:{id:null,path:norm};
+      }catch(e){return{id:null,path:norm};}
+    };
+    const openRootPicker=async()=>{
+      try{const d=await import('@nextcloud/dialogs');
+        if(d&&d.getFilePickerBuilder){
+          const picker=d.getFilePickerBuilder(t('Choose the documents root folder')).setMultiSelect(false).allowDirectories(true).setType((d.FilePickerType&&d.FilePickerType.Choose)||1).build();
+          const p=await picker.pick();return p?resolvePicked(p):null;
+        }}catch(e){}
+      if(window.OC&&OC.dialogs&&typeof OC.dialogs.filepicker==='function'){
+        return new Promise(res=>{try{OC.dialogs.filepicker(t('Choose the documents root folder'),p=>{res(resolvePicked(p));},false,[],true,OC.dialogs.FILEPICKER_TYPE_CHOOSE||1,'',{allowDirectoryChooser:true});}catch(e){res('unavailable');}});
+      }
+      return 'unavailable';
+    };
+    rootPickBtn.addEventListener('click',async()=>{
+      const sel=await openRootPicker();
+      if(sel==='unavailable'){rootIdInp.hidden=false;rootPickBtn.hidden=true;rootIdInp.value=rootPick.id||'';rootIdInp.addEventListener('input',()=>{rootPick={id:rootIdInp.value,path:''};showRoot();});return;}
+      if(sel){if(!sel.id){err(t('That is a file, not a folder.'));return;}rootPick=sel;showRoot();}
+    });
+
+    /* Folder-structure tree editor — one row per folder inside the shared
+       folder; a row's writable flag replaces the old second textarea.
+       Kind tabs: empty kind list inherits the "Every client" structure. */
+    const FKinds=(s.orgKinds||[]).slice();
+    const kindLbl={company:t('Company'),private:t('Private'),object:t('Property'),other:t('Other')};
+    const yNow=new Date().getFullYear();
+    const tokRE=/\{year(-1|\+1)?\}/g;
+    const expandSeg=n=>n.replace(tokRE,(m,d)=>String(yNow+(d==='-1'?-1:d==='+1'?1:0)));
+    const segBad=n=>{const stripped=n.replace(tokRE,'');if(/[{}]/.test(stripped))return'token';if(n.trim()===''||n==='.'||n==='..'||/[\\\r\n]/.test(n)||n.length>255)return'invalid';return null;};
+    const segsOf=v=>String(v).split('/').map(x=>x.trim()).filter(x=>x!=='');
+    const inboxBad=v=>{const sg=segsOf(v);return sg.length!==1||segBad(sg[0])!==null;};
+    const pubBad=v=>{const sg=segsOf(v);return sg.length>3||sg.some(x=>segBad(x)!==null);};
+    const fRowMsg={token:t('Only {year}, {year-1} and {year+1} are allowed in braces.'),invalid:t('Invalid name — no slashes, no . or .., not empty.'),deep:t('Folders can nest at most 4 levels.'),dup:t('A sibling folder already has this name.')};
+    const rowCheck=(n,sibs,depth)=>{const e=segBad(n.name);if(e)return fRowMsg[e];if(depth>4)return fRowMsg.deep;if(sibs.filter(x=>x!==n&&x.name===n.name).length)return fRowMsg.dup;return null;};
+    const linesToTree=(tpl,wr)=>{const wset=new Set(wr||[]);const roots=[];
+      (tpl||[]).concat(wr||[]).forEach(l=>{let lvl=roots,path='';String(l).split('/').map(x=>x.trim()).filter(x=>x!=='').forEach(sg=>{path=path?path+'/'+sg:sg;let n=lvl.find(x=>x.name===sg);if(!n){n={name:sg,w:false,kids:[]};lvl.push(n);}if(wset.has(path))n.w=true;lvl=n.kids;});});
+      return roots;};
+    const treeLines=nodes=>{const tl=[],wl=[];const walk=(ns,pre)=>{ns.forEach(n=>{const p=pre?pre+'/'+n.name:n.name;tl.push(p);if(n.w)wl.push(p);walk(n.kids,p);});};walk(nodes,'');return{t:tl,w:wl};};
+    const FT={'':linesToTree(s.docsFolderTemplate,s.docsWritablePaths)};
+    FKinds.forEach(k=>{FT[k]=linesToTree((s.docsFolderTemplateByKind||{})[k]||[],(s.docsWritablePathsByKind||{})[k]||[]);});
+    let fKind='';
+    const ftree=docs.querySelector('#s-ftree'),finh=docs.querySelector('#s-finherit'),fterr=docs.querySelector('#s-ftree-err');
+    const renderTree=()=>{
+      const nodes=FT[fKind];
+      ftree.innerHTML='';finh.hidden=true;finh.innerHTML='';
+      if(fKind!==''&&!nodes.length){
+        finh.hidden=false;
+        finh.appendChild(h('<p class="kzc-muted"></p>').firstElementChild).textContent=t('Same structure as every client.');
+        finh.appendChild(btn(t('Customize for this client type'),()=>{const d=treeLines(FT['']);FT[fKind]=linesToTree(d.t,d.w);renderTree();},{sm:true}));
+      }
+      if(fKind===''&&!nodes.length){
+        ftree.appendChild(h('<div class="kzc-ftree__empty kzc-muted">'+esc(t('No folders yet — the shared folder is used as-is.'))+'</div>').firstElementChild);
+      }
+      const build=(ns,ul,depth)=>{
+        ns.forEach(n=>{
+          const li=h('<div class="kzc-ftree__row"><div class="kzc-ftree__line">'
+            +'<input class="kzc-input kzc-ftree__name" type="text" maxlength="255" aria-label="'+esc(t('Folder name'))+'">'
+            +'<span class="kzc-ftree__pv kzc-muted" hidden></span>'
+            +'<button type="button" class="kzc-btn kzc-btn--flat kzc-btn--sm kzc-ftree__tok" title="'+esc(t('Insert the year placeholder'))+'">{year}</button>'
+            +'<button type="button" class="kzc-ftree__wr" aria-pressed="false"></button>'
+            +(depth<4?'<button type="button" class="kzc-ftree__sub" title="'+esc(t('Add folder inside'))+'" aria-label="'+esc(t('Add folder inside'))+'">+</button>':'')
+            +'<button type="button" class="kzc-ftree__del" aria-label="'+esc(t('Remove folder'))+'">×</button>'
+            +'</div><p class="kzc-field-error kzc-ftree__err" role="alert" hidden></p><div class="kzc-ftree__kids"></div></div>').firstElementChild;
+          li.style.setProperty('--d',depth);
+          const inp=li.querySelector('.kzc-ftree__name'),pv=li.querySelector('.kzc-ftree__pv'),
+            wrBtn=li.querySelector('.kzc-ftree__wr'),rowErr=li.querySelector('.kzc-ftree__err');
+          inp.value=n.name;
+          const refresh=()=>{
+            n.name=inp.value;
+            const e=rowCheck(n,ns,depth);rowErr.hidden=!e;rowErr.textContent=e||'';inp.setAttribute('aria-invalid',e?'true':'false');
+            tokRE.lastIndex=0;const hasTok=tokRE.test(inp.value);pv.hidden=!hasTok;if(hasTok)pv.textContent='→ '+expandSeg(inp.value);
+            wrBtn.setAttribute('aria-pressed',n.w?'true':'false');wrBtn.className='kzc-ftree__wr'+(n.w?' is-on':'');wrBtn.textContent=n.w?t('writable'):t('read-only');
+          };
+          inp.addEventListener('input',refresh);
+          li.querySelector('.kzc-ftree__tok').addEventListener('click',()=>{inp.value=inp.value.trim()?inp.value.trim()+' {year}':'{year}';inp.dispatchEvent(new Event('input'));inp.focus();});
+          wrBtn.addEventListener('click',()=>{n.w=!n.w;refresh();});
+          const sub=li.querySelector('.kzc-ftree__sub');
+          if(sub)sub.addEventListener('click',()=>{n.kids.push({name:'',w:false,kids:[]});renderTree();});
+          li.querySelector('.kzc-ftree__del').addEventListener('click',()=>{ns.splice(ns.indexOf(n),1);renderTree();});
+          refresh();
+          ul.appendChild(li);
+          build(n.kids,li.querySelector('.kzc-ftree__kids'),depth+1);
+        });
+      };
+      build(nodes,ftree,1);
+    };
+    const kf=docs.querySelector('#s-fkinds');
+    kf.innerHTML='<button type="button" class="kzc-filter" data-value="">'+esc(t('Every client'))+'</button>'
+      +FKinds.map(k=>'<button type="button" class="kzc-filter" data-value="'+esc(k)+'">'+esc(kindLbl[k]||k)+'</button>').join('');
+    const kfPills=window.CheckViewComponents.pillGroup(kf,v=>{fKind=v;renderTree();});
+    docs.querySelector('#s-fadd').addEventListener('click',()=>{
+      if(fKind!==''&&!FT[fKind].length){const d=treeLines(FT['']);FT[fKind]=linesToTree(d.t,d.w);} // first add on a kind tab customizes
+      FT[fKind].push({name:'',w:false,kids:[]});renderTree();
+      const inps=ftree.querySelectorAll('.kzc-ftree__name');inps[inps.length-1].focus();
+    });
+    renderTree();
+    saveBtn(docs,()=>{
+      const inb=docs.querySelector('#s-inbf'),pub=docs.querySelector('#s-pubf');
+      const eInb=docs.querySelector('#s-inbf-err'),ePub=docs.querySelector('#s-pubf-err');
+      if(!inb.dataset.errWired){inb.dataset.errWired='1';
+        inb.addEventListener('input',()=>{eInb.hidden=true;inb.removeAttribute('aria-invalid');});
+        pub.addEventListener('input',()=>{ePub.hidden=true;pub.removeAttribute('aria-invalid');});
+        kf.addEventListener('click',()=>{fterr.hidden=true;});
+      }
+      eInb.hidden=ePub.hidden=fterr.hidden=true;inb.removeAttribute('aria-invalid');pub.removeAttribute('aria-invalid');
+      let focusEl=null;
+      if(inboxBad(inb.value)){eInb.hidden=false;eInb.textContent=t('One folder name, no slashes.');inb.setAttribute('aria-invalid','true');focusEl=focusEl||inb;}
+      if(pubBad(pub.value)){ePub.hidden=false;ePub.textContent=t('At most 3 folder levels — use / between names.');pub.setAttribute('aria-invalid','true');focusEl=focusEl||pub;}
+      const pi=segsOf(pub.value).map(x=>x.toLowerCase());
+      if(eInb.hidden&&ePub.hidden&&pi.length&&pi[0]===inb.value.trim().toLowerCase()){
+        eInb.hidden=ePub.hidden=false;inb.setAttribute('aria-invalid','true');pub.setAttribute('aria-invalid','true');
+        eInb.textContent=ePub.textContent=t('Inbox and shared folder must not nest inside each other.');focusEl=focusEl||inb;
+      }
+      let badKind=null;
+      [''].concat(FKinds).forEach(k=>{const walk=(ns,depth)=>{ns.forEach(n=>{if(rowCheck(n,ns,depth)&&badKind===null)badKind=k;walk(n.kids,depth+1);});};walk(FT[k]||[],1);});
+      if(badKind!==null){kfPills.select(badKind);fterr.hidden=false;fterr.textContent=t('Fix the highlighted folder names first.');ftree.querySelector('[aria-invalid="true"]')?.focus();return null;}
+      if(focusEl){focusEl.focus();return null;}
+      const payload={uploadMaxMb:+docs.querySelector('#s-max').value,docsRootId:rootPick.id||'',auditKeepDays:+docs.querySelector('#s-audit').value,
+        docsPublishedFolder:pub.value,docsInboxFolder:inb.value,
+        docsFolderTemplate:treeLines(FT['']).t,docsWritablePaths:treeLines(FT['']).w,
+        docsFolderTemplateByKind:{},docsWritablePathsByKind:{},
+        docsSkeletonOnBind:docs.querySelector('#s-onbind').checked,docsSkeletonRollover:docs.querySelector('#s-roll').checked,docsSkeletonScope:docs.querySelector('#s-scope').value,
+        portalLanding:docs.querySelector('#s-land').value};
+      FKinds.forEach(k=>{const l=treeLines(FT[k]||[]);payload.docsFolderTemplateByKind[k]=l.t;payload.docsWritablePathsByKind[k]=l.w;});
+      return payload;
+    });
     // FM-06 preview-first apply: Preview shows per-client counts; Apply runs
     // the identical preview first, confirms, then executes.
     const skeletonSum=(r,mode)=>{let n=0,o=0,f=0;(r||[]).forEach(x=>{n+=mode==='apply'?(x.created||0):(x.wouldCreate||0);o++;f+=(x.failed||x.conflicts||0);});return{n,o,f};};

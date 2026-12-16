@@ -665,15 +665,15 @@ class DocumentService
 	public function skeletonEnsure(int $orgId, string $mode): array
 	{
 		$apply = $mode === 'apply';
-		$paths = $this->expandedTemplatePaths();
+		$org = $this->orgs?->find($orgId);
+		if ($org === null) {
+			throw new NotFoundException();
+		}
+		$paths = $this->expandedTemplatePaths(null, (string)$org->getKind());
 		$counts = ['created' => 0, 'skipped' => 0, 'failed' => 0, 'flagged' => 0,
 			'flagSkipped' => 0, 'wouldCreate' => 0, 'alreadyPresent' => 0, 'conflicts' => 0];
 		if ($paths === []) {
 			return $counts; // empty template → no-op (NN-FT03)
-		}
-		$org = $this->orgs?->find($orgId);
-		if ($org === null) {
-			throw new NotFoundException();
 		}
 		if ($apply) {
 			$orgFolder = $this->orgFolder($orgId, (string)$org->getName(), $org->getFolderId(), $org->getFolderPath());
@@ -782,15 +782,57 @@ class DocumentService
 	}
 
 	/**
+	 * Template lines for an org kind: the kind-specific list wins when
+	 * non-empty, otherwise the global default (kind editors inherit).
+	 * @return list<string>
+	 */
+	public function templateLinesForKind(?string $kind): array
+	{
+		if ($kind !== null && $kind !== '') {
+			$own = DocsFolderRules::normalizeLines($this->settings->getList('docs_folder_template_' . $kind));
+			if ($own !== []) {
+				return $own;
+			}
+		}
+		return DocsFolderRules::normalizeLines($this->settings->getList('docs_folder_template'));
+	}
+
+	/** Same fallback for writable paths (template-level write flags). */
+	public function writableLinesForKind(?string $kind): array
+	{
+		if ($kind !== null && $kind !== '') {
+			$own = DocsFolderRules::normalizeLines($this->settings->getList('docs_writable_paths_' . $kind));
+			if ($own !== []) {
+				return $own;
+			}
+		}
+		return DocsFolderRules::normalizeLines($this->settings->getList('docs_writable_paths'));
+	}
+
+	/** Any template configured anywhere (global or a kind override). */
+	public function hasAnyTemplate(): bool
+	{
+		if ($this->templateLinesForKind(null) !== []) {
+			return true;
+		}
+		foreach (\OCA\KanzleiCheck\Service\OrgService::KINDS as $kind) {
+			if (DocsFolderRules::normalizeLines($this->settings->getList('docs_folder_template_' . $kind)) !== []) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Expanded, deduplicated template paths for the current calendar year.
 	 * @return list<list<string>>
 	 */
-	public function expandedTemplatePaths(?int $year = null): array
+	public function expandedTemplatePaths(?int $year = null, ?string $kind = null): array
 	{
 		$year = $year ?? (int)(new \DateTimeImmutable())->format('Y');
 		$out = [];
 		$seen = [];
-		foreach (DocsFolderRules::normalizeLines($this->settings->getList('docs_folder_template')) as $line) {
+		foreach ($this->templateLinesForKind($kind) as $line) {
 			$segs = DocsFolderRules::segments(DocsFolderRules::expandTokens($line, $year));
 			if ($segs === null || $segs === []) {
 				continue; // invalid template line — never a 500 (NN-FT04)
@@ -815,7 +857,7 @@ class DocumentService
 		if (!$this->settings->getBool('docs_skeleton_on_bind')) {
 			return;
 		}
-		if (DocsFolderRules::normalizeLines($this->settings->getList('docs_folder_template')) === []) {
+		if (!$this->hasAnyTemplate()) {
 			return;
 		}
 		$this->skeletonEnsure($orgId, 'apply');
@@ -825,7 +867,7 @@ class DocumentService
 	private function materializeWritablePaths(int $orgId, Folder $published): array
 	{
 		$out = ['flagged' => 0, 'flagSkipped' => 0];
-		$lines = DocsFolderRules::normalizeLines($this->settings->getList('docs_writable_paths'));
+		$lines = $this->writableLinesForKind((string)($this->orgs?->find($orgId)?->getKind() ?? ''));
 		if ($lines === []) {
 			return $out;
 		}
