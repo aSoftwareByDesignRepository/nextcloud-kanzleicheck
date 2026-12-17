@@ -17,8 +17,11 @@ class RequestStateFilterParityTest extends TestCase
 	public function testFilterOptionsExactlyMatchProducibleRequestStates(): void
 	{
 		$js = file_get_contents(dirname(__DIR__, 2) . '/js/pages/staff-app.js');
-		$needle = "+['" . implode("','", RequestService::STATES) . "'].map(s=>";
-		$this->assertStringContainsString($needle, $js, 'requests filter is not contractually tied to RequestService::STATES');
+		$stateOptions = implode(',', array_map(
+			static fn (string $s): string => "['{$s}',t('" . ucfirst($s) . "')]",
+			RequestService::STATES
+		));
+		$this->assertStringContainsString($stateOptions, $js, 'requests filter is not contractually tied to RequestService::STATES');
 		$this->assertStringNotContainsString("'cancelled'", $js, 'unproducible cancelled enum reintroduced in labels, filter or badge severity map');
 		$this->assertStringContainsString("const sv={open:'info',complete:'success',closed:'success'};", $js);
 	}
