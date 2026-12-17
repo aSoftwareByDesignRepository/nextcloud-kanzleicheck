@@ -397,6 +397,36 @@
 
 #app-content.kzc-app .kzc-table tbody tr:last-child td { border-bottom: none; }
 #app-content.kzc-app .kzc-table tbody tr:hover { background: var(--kzc-bg-soft); }
+
+/* §3.20 sortable header: real <button> inside <th>; aria-sort on the th is
+   the announced state, the glyph is a redundant cue (never colour alone).
+   ↕ = sortable but unsorted, ↑/↓ = active direction. */
+#app-content.kzc-app .kzc-table th .kzc-sort {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--kzc-space-1);
+	background: none;
+	border: none;
+	padding: var(--kzc-space-1) var(--kzc-space-2);
+	margin: calc(var(--kzc-space-1) * -1) calc(var(--kzc-space-2) * -1);
+	font: inherit;
+	font-weight: inherit;
+	color: inherit;
+	cursor: pointer;
+	border-radius: var(--kzc-radius-sm);
+	white-space: nowrap;
+}
+#app-content.kzc-app .kzc-table th .kzc-sort:hover { color: var(--kzc-text); }
+#app-content.kzc-app .kzc-table th .kzc-sort:focus-visible {
+	outline: 2px solid var(--kzc-focus);
+	outline-offset: 2px;
+}
+#app-content.kzc-app .kzc-table th .kzc-sort__dir { font-size: .75em; line-height: 1; opacity: .55; }
+#app-content.kzc-app .kzc-table th[aria-sort="ascending"] .kzc-sort__dir,
+#app-content.kzc-app .kzc-table th[aria-sort="descending"] .kzc-sort__dir { opacity: 1; }
+@media (forced-colors: active) {
+	#app-content.kzc-app .kzc-table th .kzc-sort__dir { opacity: 1; }
+}
 #app-content.kzc-app .kzc-table--compact td,
 #app-content.kzc-app .kzc-table--compact th {
 	padding: var(--kzc-space-2) var(--kzc-space-3);

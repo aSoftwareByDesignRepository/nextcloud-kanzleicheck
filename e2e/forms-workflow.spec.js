@@ -226,6 +226,35 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		await expect(rows).toHaveCount(Math.min(50, Math.max(0, total - 50)));
 	});
 
+	test('staff: sent list sorts remotely — §3.20 header, wire params, page resets', async ({ page }) => {
+		test.skip(!authed, 'no creds');
+		await login(page, creds());
+		// land deep in the list first — a sort click must reset to page 1
+		await page.goto(`${APP}/?view=forms&f_page=2`, { waitUntil: 'domcontentloaded' });
+		const clientTh = page.locator('#kzc-forms-table thead th', { hasText: 'Client' });
+		const clientBtn = clientTh.locator('button.kzc-sort');
+		await clientBtn.waitFor({ state: 'visible', timeout: 20000 });
+		await Promise.all([
+			page.waitForResponse((r) => r.url().includes('/api/portal/forms') && r.url().includes('sort=client') && r.url().includes('dir=asc') && r.url().includes('offset=0'), { timeout: 15000 }),
+			clientBtn.click(),
+		]);
+		await expect(clientTh).toHaveAttribute('aria-sort', 'ascending');
+		await expect(page).toHaveURL(/f_sort=client/);
+		// page 1 is the canonical URL — the pager drops the param, never f_page=2
+		expect(page.url()).not.toMatch(/f_page=[2-9]/);
+		// second click flips direction over the wire — the th button persists
+		// (only tbody repaints), so the same node takes the click
+		await Promise.all([
+			page.waitForResponse((r) => r.url().includes('/api/portal/forms') && r.url().includes('dir=desc'), { timeout: 15000 }),
+			clientBtn.click(),
+		]);
+		await expect(clientTh).toHaveAttribute('aria-sort', 'descending');
+		// deep link restores the sorted state on a fresh render
+		await page.goto(`${APP}/?view=forms&f_sort=submitted&f_dir=asc`, { waitUntil: 'domcontentloaded' });
+		const subTh = page.locator('#kzc-forms-table thead th', { hasText: 'Submitted' });
+		await expect(subTh).toHaveAttribute('aria-sort', 'ascending', { timeout: 20000 });
+	});
+
 	test('staff: template row actions — contextual send, locked edit, duplicate — no delete anywhere', async ({ page, request }) => {
 		test.skip(!authed, 'no creds');
 		const errors = [];

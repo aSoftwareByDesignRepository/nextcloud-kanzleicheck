@@ -20,6 +20,7 @@ final class FormListPaginationTest extends TestCase
 	private static string $auth;
 	private static array $skip = [];
 	private static int $orgId = 0;
+	private static int $orgId2 = 0;
 	private static int $tplId = 0;
 	private const SEED = 55;
 
@@ -95,8 +96,8 @@ final class FormListPaginationTest extends TestCase
 	public static function tearDownAfterClass(): void
 	{
 		if (self::$orgId > 0) {
-			self::db("DELETE FROM oc_kzc_form WHERE org_id=" . self::$orgId . ";");
-			self::db("DELETE FROM oc_kzc_org WHERE id=" . self::$orgId . ";");
+			self::db("DELETE FROM oc_kzc_form WHERE org_id IN (" . self::$orgId . ',' . self::$orgId2 . ");");
+			self::db("DELETE FROM oc_kzc_org WHERE id IN (" . self::$orgId . ',' . self::$orgId2 . ");");
 		}
 		if (self::$tplId > 0) {
 			self::db("DELETE FROM oc_kzc_form_tpl WHERE id=" . self::$tplId . ";");
@@ -111,17 +112,23 @@ final class FormListPaginationTest extends TestCase
 	public function testSeedFixtureData(): void
 	{
 		$this->need();
-		self::db("DELETE FROM oc_kzc_form WHERE org_id IN (SELECT id FROM oc_kzc_org WHERE ref='FPAGE-1');
-DELETE FROM oc_kzc_org WHERE ref='FPAGE-1';
+		self::db("DELETE FROM oc_kzc_form WHERE org_id IN (SELECT id FROM oc_kzc_org WHERE ref IN ('FPAGE-1','FPAGE-2'));
+DELETE FROM oc_kzc_org WHERE ref IN ('FPAGE-1','FPAGE-2');
 DELETE FROM oc_kzc_form_tpl WHERE name='FPAGE Fixture Tpl';
-INSERT INTO oc_kzc_org (name,ref,kind,state,app_on,created_by,created_at,updated_at) VALUES ('FormPage Fixture','FPAGE-1','company','active',1,'system:test',NOW(),NOW());
+INSERT INTO oc_kzc_org (name,ref,kind,state,app_on,created_by,created_at,updated_at) VALUES ('FormPage Fixture','FPAGE-1','company','active',1,'system:test',NOW(),NOW()),('Aardvark Fixture','FPAGE-2','company','active',1,'system:test',NOW(),NOW());
 INSERT INTO oc_kzc_form_tpl (name,fields_json,created_by,created_at) VALUES ('FPAGE Fixture Tpl','[{\"key\":\"k\",\"type\":\"short_text\",\"label\":\"L\",\"required\":false}]','system:test',NOW());");
 		self::$orgId = (int)self::db("SELECT id FROM oc_kzc_org WHERE ref='FPAGE-1'");
+		self::$orgId2 = (int)self::db("SELECT id FROM oc_kzc_org WHERE ref='FPAGE-2'");
 		self::$tplId = (int)self::db("SELECT id FROM oc_kzc_form_tpl WHERE name='FPAGE Fixture Tpl'");
 		$this->assertGreaterThan(0, self::$orgId);
+		$this->assertGreaterThan(0, self::$orgId2);
 		$this->assertGreaterThan(0, self::$tplId);
 		$vals = implode(',', array_fill(0, self::SEED,
 			'(' . self::$orgId . ',' . self::$tplId . ",NULL,'submitted','portal:fpage',NOW(),NOW())"));
+		// FPAGE-2: staggered submitted_at + one open (NULL) row — sort probes
+		$vals .= ',(' . self::$orgId2 . ',' . self::$tplId . ",NULL,'submitted','portal:fpage','2020-01-01 00:00:00',NOW())"
+			. ',(' . self::$orgId2 . ',' . self::$tplId . ",NULL,'submitted','portal:fpage','2020-06-01 00:00:00',NOW())"
+			. ',(' . self::$orgId2 . ',' . self::$tplId . ",NULL,'open',NULL,NULL,NOW())";
 		self::db("INSERT INTO oc_kzc_form (org_id,tpl_id,req_item_id,state,submitted_by,submitted_at,created_at) VALUES {$vals};");
 		$this->assertSame((string)self::SEED,
 			self::db("SELECT COUNT(*) FROM oc_kzc_form WHERE org_id=" . self::$orgId));
@@ -232,5 +239,71 @@ INSERT INTO oc_kzc_form_tpl (name,fields_json,created_by,created_at) VALUES ('FP
 		foreach ($r['json']['data']['forms'] as $f) {
 			$this->assertSame('open', $f['state']);
 		}
+	}
+
+	// ── ?sort=&dir= contract (Sent table sortable headers, §3.20) ──
+
+	/** @depends testSeedFixtureData */
+	public function testSortClientAscOrdersByOrgNameNotId(): void
+	{
+		$this->need();
+		// 'Aardvark Fixture' (FPAGE-2, the HIGHER org id) must precede
+		// 'FormPage Fixture' (FPAGE-1) — proving the join orders by NAME.
+		// A relative assertion stays deterministic no matter which stray
+		// orgs exist in the shared dev DB. The table exceeds one page, so
+		// collect the positions of both seeded orgs across all pages.
+		foreach (['asc', 'desc'] as $dir) {
+			[$pos1, $pos2] = [[], []];
+			for ($off = 0; $off < 2000; $off += 100) {
+				$r = self::http('GET', '/apps/kanzleicheck/api/portal/forms?sort=client&dir=' . $dir . '&limit=100&offset=' . $off);
+				$this->assertSame(200, $r['status'], $r['raw']);
+				foreach ($r['json']['data']['forms'] as $i => $f) {
+					if ((int)$f['orgId'] === self::$orgId) { $pos1[] = $off + $i; }
+					if ((int)$f['orgId'] === self::$orgId2) { $pos2[] = $off + $i; }
+				}
+				if (!($r['json']['data']['hasMore'] ?? false)) { break; }
+			}
+			$this->assertNotEmpty($pos1, 'FPAGE-1 rows must be reachable');
+			$this->assertNotEmpty($pos2, 'FPAGE-2 rows must be reachable');
+			[$first, $second] = $dir === 'asc' ? [$pos2, $pos1] : [$pos1, $pos2];
+			$this->assertLessThan(min($second), max($first),
+				"dir={$dir}: every 'Aardvark Fixture' row must precede every 'FormPage Fixture' row");
+		}
+	}
+
+	/** @depends testSeedFixtureData */
+	public function testSortSubmittedLeavesUndatedTrailing(): void
+	{
+		$this->need();
+		// FPAGE-2 has exactly 3 forms: two dated submissions + one open (NULL).
+		// open forms have no submitted_at — NULLs must trail, not lead.
+		$r = self::http('GET', '/apps/kanzleicheck/api/portal/forms?orgId=' . self::$orgId2 . '&sort=submitted&dir=asc&limit=100');
+		$this->assertSame(200, $r['status'], $r['raw']);
+		$forms = $r['json']['data']['forms'];
+		$this->assertCount(3, $forms);
+		$this->assertSame('2020-01-01', substr((string)$forms[0]['submittedAt'], 0, 10));
+		$this->assertSame('2020-06-01', substr((string)$forms[1]['submittedAt'], 0, 10));
+		$this->assertNull($forms[2]['submittedAt'], 'the undated open form must trail');
+	}
+
+	/** @depends testSeedFixtureData */
+	public function testSortSentAscOrdersByIdAscending(): void
+	{
+		$this->need();
+		$r = self::http('GET', '/apps/kanzleicheck/api/portal/forms?sort=sent&dir=asc&limit=100');
+		$this->assertSame(200, $r['status'], $r['raw']);
+		$ids = self::ids($r['json']);
+		$sorted = $ids;
+		sort($sorted);
+		$this->assertSame($sorted, $ids, 'sort=sent&dir=asc must order strictly by id asc');
+	}
+
+	/** @depends testSeedFixtureData */
+	public function testUnknownSortKeyIsFieldError(): void
+	{
+		$this->need();
+		$r = self::http('GET', '/apps/kanzleicheck/api/portal/forms?sort=bogus');
+		$this->assertNotSame(200, $r['status'], 'unknown sort keys must not be silently ignored');
+		$this->assertSame('VALIDATION_FAILED', $r['json']['error'] ?? '');
 	}
 }

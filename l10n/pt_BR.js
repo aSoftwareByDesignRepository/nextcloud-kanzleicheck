@@ -1117,11 +1117,11 @@ OC.L10N.register(
 	"Try different words, or check the other filters." : "Tente outras palavras ou verifique os outros filtros.",
 	"archived" : "arquivada",
 	"you can read the history, but replies are turned off." : "você pode ler o histórico, mas as respostas estão desativadas.",
-	"Archived — read only." : "Arquivada — somente leitura."
+	"Archived — read only." : "Arquivada — somente leitura.",
 	"Folder is now writable for read-only links." : "A pasta agora é gravável para links somente leitura.",
 	"Write access revoked." : "Acesso de escrita revogado.",
 	"Allow write" : "Permitir escrita",
 	"Revoke write" : "Revogar escrita",
-	"client writable" : "gravável pelo cliente",
+	"client writable" : "gravável pelo cliente"
 	}
 );

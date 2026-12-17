@@ -330,11 +330,12 @@
 			unanchorResults();
 		}
 
-		/* Inside a <dialog> the absolute dropdown is clipped by the dialog's
-		   own overflow + max-height — it can only be *scrolled* into view,
-		   never shown whole. Render it position:fixed against the viewport
-		   instead (top layer escapes every overflow ancestor), anchored to
-		   the picker's bottom edge; re-anchor while open on scroll/resize.
+		/* Inside a <dialog> — or any overflow-clipped ancestor like a
+		   kzc-filter-panel card — the absolute dropdown is cut off: it can
+		   only be *scrolled* into view, never shown whole. Render it
+		   position:fixed against the viewport instead (escapes every
+		   overflow ancestor), anchored to the picker's bottom edge;
+		   re-anchor while open on scroll/resize.
 		   The dialog ancestor is looked up LAZILY on every anchor: callers
 		   routinely init the picker while building the dialog body, before
 		   the body sits inside any <dialog> — a captured closest() is null
@@ -346,6 +347,29 @@
 		var dlgEl = null;
 		function inDialog() {
 			return !!(input.closest && input.closest('dialog'));
+		}
+		/* A <dialog> is not the only clipper: any ancestor with non-visible
+		   overflow (cards like kzc-filter-panel, scroll regions) cuts the
+		   absolute dropdown the same way. Only pay the fixed-position cost
+		   when the rendered list would actually overflow such an ancestor —
+		   a field sitting near a card's bottom edge is the real trigger
+		   (owner report 2026-12-17: filter-panel combobox clipped mid-list).
+		   Measured while still position:absolute, i.e. before first anchor. */
+		function needsAnchor() {
+			if (inDialog()) return true;
+			if (results.hidden || !results.parentElement) return false;
+			var rr = results.getBoundingClientRect();
+			var n = results.parentElement;
+			while (n && n !== document.body) {
+				var cs = getComputedStyle(n);
+				if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') {
+					var nr = n.getBoundingClientRect();
+					if (rr.bottom > nr.bottom + 1 || rr.top < nr.top - 1 ||
+						rr.right > nr.right + 1 || rr.left < nr.left - 1) return true;
+				}
+				n = n.parentElement;
+			}
+			return false;
 		}
 		/* Esc while the listbox is open inside a dialog also fires the
 		   dialog's native 'cancel' — a UA-level close that keydown
@@ -368,7 +392,8 @@
 			if (single) { var s = state.selected[0]; input.value = s ? s.label : ''; }
 		}
 		function anchorResults() {
-			if (!inDialog() || !results.parentElement) return;
+			if (!results.parentElement) return;
+			if (!anchored && !needsAnchor()) return;
 			var r = results.parentElement.getBoundingClientRect();
 			var below = window.innerHeight - r.bottom - 8;
 			var above = r.top - 8;
@@ -989,6 +1014,95 @@
 		return { apply: apply, reset: reset, params: readParams };
 	}
 
+	/* ---------- sortable table headers (DS §3.20) ----------
+	 * initTableSort({
+	 *   table,               // <table> with a thead row
+	 *   columns: {1:'client'},       // td index → sort key (only sortable cols)
+	 *   types:   {received:'date'},  // 'text' (default) | 'num' | 'date'
+	 *   mode: 'client',            // 'client' reorders rows in place;
+	 *                              // 'remote' only reports — the host refetches
+	 *                              // and re-renders with the new order
+	 *   initial: {key:'received', dir:'desc'},
+	 *   onSort(key, dir)           // remote: host refires the fetch;
+	 *                              // client: optional notify
+	 * })
+	 * Chrome: <button> inside <th>, aria-sort on the th (the announced state),
+	 * a redundant ↑/↓/↕ glyph — never colour alone. Click on the active column
+	 * flips direction; click on a new column starts ascending. Rows sort inside
+	 * their own tbody; tr carrying a [colspan] cell (group bands, empty states)
+	 * never moves. Cell value = td[data-sort-value] | td text. */
+	function initTableSort(cfg) {
+		var table = cfg && cfg.table;
+		if (!table || !table.tHead) return { sort: null, dir: 'asc' };
+		var cols = cfg.columns || {};
+		var types = cfg.types || {};
+		var mode = cfg.mode || 'client';
+		var cur = { key: cfg.initial && cfg.initial.key || null,
+			dir: (cfg.initial && cfg.initial.dir) === 'desc' ? 'desc' : 'asc' };
+		var thByKey = {};
+		Array.prototype.forEach.call(table.tHead.rows[0].cells, function (th, i) {
+			var key = cols[i];
+			if (!key) return;
+			thByKey[key] = th;
+			var label = th.textContent.trim();
+			var btn = el('button', { type: 'button', class: 'kzc-sort' });
+			while (th.firstChild) btn.appendChild(th.firstChild); // keep sr-only spans
+			var arrow = el('span', { class: 'kzc-sort__dir', 'aria-hidden': 'true' });
+			btn.appendChild(arrow);
+			th.appendChild(btn);
+			th.__sortKey = key;
+			th.__sortBtn = btn;
+			th.__sortArrow = arrow;
+			th.__sortLabel = label;
+			btn.addEventListener('click', function () { activate(key); });
+		});
+		function cellVal(tr, key) {
+			var idx = -1;
+			Object.keys(cols).forEach(function (i) { if (cols[i] === key) idx = +i; });
+			var tds = tr.querySelectorAll('td');
+			var td = tds[idx];
+			if (!td) return '';
+			var raw = td.getAttribute('data-sort-value') || td.textContent.trim();
+			if (types[key] === 'num') return parseFloat(raw.replace(/[^0-9.\-]/g, '')) || 0;
+			if (types[key] === 'date') { var ms = Date.parse(raw); return isNaN(ms) ? 0 : ms; }
+			return raw;
+		}
+		function paint() {
+			Object.keys(thByKey).forEach(function (key) {
+				var th = thByKey[key], active = cur.key === key;
+				th.setAttribute('aria-sort', active ? (cur.dir === 'desc' ? 'descending' : 'ascending') : 'none');
+				th.__sortArrow.textContent = !active ? '↕' : (cur.dir === 'desc' ? '↓' : '↑');
+				th.__sortBtn.setAttribute('aria-label', th.__sortLabel + ' — ' + (!active
+					? t('Not sorted — activate to sort')
+					: (cur.dir === 'desc' ? t('Sorted descending — activate to reverse') : t('Sorted ascending — activate to reverse'))));
+			});
+		}
+		function reorder() {
+			Array.prototype.forEach.call(table.tBodies, function (tb) {
+				var rows = Array.prototype.slice.call(tb.children).filter(function (tr) {
+					return tr.tagName === 'TR' && !tr.querySelector('[colspan]');
+				});
+				rows.sort(function (a, b) {
+					var va = cellVal(a, cur.key), vb = cellVal(b, cur.key);
+					var c = (typeof va === 'number' && typeof vb === 'number')
+						? va - vb : String(va).localeCompare(String(vb), undefined, { numeric: true });
+					return cur.dir === 'desc' ? -c : c;
+				});
+				rows.forEach(function (tr) { tb.appendChild(tr); });
+			});
+		}
+		function activate(key) {
+			cur = { key: key, dir: (cur.key === key && cur.dir === 'asc') ? 'desc' : 'asc' };
+			paint();
+			if (mode === 'client') reorder();
+			if (cfg.onSort) cfg.onSort(cur.key, cur.dir);
+		}
+		paint();
+		if (mode === 'client' && cur.key) reorder();
+		return { get sort() { return cur.key; }, get dir() { return cur.dir; },
+			setSort: function (key, dir) { if (thByKey[key]) { cur = { key: key, dir: dir === 'desc' ? 'desc' : 'asc' }; paint(); if (mode === 'client') reorder(); } } };
+	}
+
 
 	function applyAccessibilityPreferences() {
 		var prefs = (boot && boot.preferences) || {};
@@ -1035,6 +1149,7 @@
 		inputDialog: inputDialog,
 		pageActions: pageActions,
 		initFilterPanel: initFilterPanel,
+		initTableSort: initTableSort,
 		applyAccessibilityPreferences: applyAccessibilityPreferences,
 		markFieldError: markFieldError,
 		clearFieldError: clearFieldError

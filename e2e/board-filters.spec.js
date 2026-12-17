@@ -165,6 +165,24 @@ INSERT INTO oc_kzc_org (name,ref,kind,state,app_on,created_by,created_at,updated
 		await expect(page.locator('#kzc-bf-orgId')).toHaveValue('');
 	});
 
+	test('sort select drives the server ?sort=&dir= contract and survives rebuilds', async ({ page }) => {
+		const sort = page.locator('#kzc-bf-sort');
+		await sort.waitFor({ state: 'visible' });
+		// a sort choice refires the board fetch carrying the contract pair
+		await Promise.all([
+			page.waitForResponse((r) => r.url().includes('/api/portal/board') && r.url().includes('sort=title') && r.url().includes('dir=asc'), { timeout: 15000 }),
+			sort.selectOption('title:asc'),
+		]);
+		// BOARD_SORT persists across the quiet rebuild — the rebuilt select
+		// still shows the choice (fresh node, same id).
+		await expect(page.locator('#kzc-bf-sort')).toHaveValue('title:asc');
+		// clearing to the default order refires WITHOUT the sort params
+		await Promise.all([
+			page.waitForResponse((r) => r.url().includes('/api/portal/board') && !r.url().includes('sort='), { timeout: 15000 }),
+			page.locator('#kzc-bf-sort').selectOption(''),
+		]);
+	});
+
 	test('focus returns to the changed select after the quiet rebuild', async ({ page }) => {
 		const due = page.locator('#kzc-bf-due');
 		await due.waitFor({ state: 'visible' });

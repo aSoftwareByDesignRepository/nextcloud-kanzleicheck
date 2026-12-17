@@ -1117,11 +1117,11 @@ OC.L10N.register(
 	"Try different words, or check the other filters." : "Farklı kelimeler deneyin veya diğer filtreleri kontrol edin.",
 	"archived" : "arşivlendi",
 	"you can read the history, but replies are turned off." : "geçmişi okuyabilirsiniz ancak yanıtlar kapalıdır.",
-	"Archived — read only." : "Arşivlendi — salt okunur."
+	"Archived — read only." : "Arşivlendi — salt okunur.",
 	"Folder is now writable for read-only links." : "Klasör artık salt okunur bağlantılar için yazılabilir.",
 	"Write access revoked." : "Yazma erişimi geri alındı.",
 	"Allow write" : "Yazmaya izin ver",
 	"Revoke write" : "Yazma iznini geri al",
-	"client writable" : "istemci yazabilir",
+	"client writable" : "istemci yazabilir"
 	}
 );

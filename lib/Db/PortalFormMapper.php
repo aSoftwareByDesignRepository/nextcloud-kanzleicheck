@@ -77,16 +77,49 @@ class PortalFormMapper extends QBMapper
 	}
 
 	/** @return list<PortalForm> */
-	public function findByOrg(int $orgId, string $state = '', int $limit = 200, int $offset = 0): array
+	/** Sortable columns for the staff Sent table — whitelist keys are the
+	 *  API contract (?sort=), values the expression ordered on. 'client' and
+	 *  'form' need a join on the org/template name; the join is added lazily
+	 *  by applySort() only when that key is requested. */
+	private const SORT_MAP = [
+		'sent' => 'f.id', 'client' => 'o.name', 'form' => 'tp.name',
+		'state' => 'f.state', 'submitted' => 'f.submitted_at',
+	];
+
+	private function applySort(\OCP\DB\QueryBuilder\IQueryBuilder $qb, ?string $sort, string $dir): void
+	{
+		if ($sort === 'client') {
+			$qb->leftJoin('f', 'kzc_org', 'o', $qb->expr()->eq('o.id', 'f.org_id'));
+		} elseif ($sort === 'form') {
+			$qb->leftJoin('f', 'kzc_form_tpl', 'tp', $qb->expr()->eq('tp.id', 'f.tpl_id'));
+		}
+		$dirExpr = strtoupper($dir) === 'ASC' ? 'ASC' : 'DESC';
+		$nullCol = match ($sort) {
+			// open forms have no submitted_at; orphan rows have no joined
+			// name — keep NULLs trailing in either direction
+			'submitted' => 'submitted_at', 'client' => 'o.name', 'form' => 'tp.name',
+			default => null,
+		};
+		if ($nullCol !== null) {
+			$qb->orderBy($qb->createFunction("CASE WHEN {$nullCol} IS NULL THEN 1 ELSE 0 END"), 'ASC');
+		}
+		$qb->addOrderBy(self::SORT_MAP[$sort], $dirExpr)->addOrderBy('f.id', 'ASC');
+	}
+
+	public function findByOrg(int $orgId, string $state = '', int $limit = 200, int $offset = 0, ?string $sort = null, string $dir = 'desc'): array
 	{
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('*')->from($this->getTableName())
-			->where($qb->expr()->eq('org_id', $qb->createNamedParameter($orgId)))
-			->orderBy('id', 'DESC')
+		$qb->select('f.*')->from($this->getTableName(), 'f')
+			->where($qb->expr()->eq('f.org_id', $qb->createNamedParameter($orgId)))
 			->setMaxResults(max(1, $limit))
 			->setFirstResult(max(0, $offset));
+		if ($sort !== null && isset(self::SORT_MAP[$sort])) {
+			$this->applySort($qb, $sort, $dir);
+		} else {
+			$qb->orderBy('f.id', 'DESC');
+		}
 		if ($state !== '') {
-			$qb->andWhere($qb->expr()->eq('state', $qb->createNamedParameter($state)));
+			$qb->andWhere($qb->expr()->eq('f.state', $qb->createNamedParameter($state)));
 		}
 		return $this->findEntities($qb);
 	}
@@ -94,15 +127,19 @@ class PortalFormMapper extends QBMapper
 	/** Cross-org page of sent questionnaires, newest first — the staff list.
 	 *  One direct query; callers fetch limit+1 rows for a cheap hasMore flag.
 	 *  @return list<PortalForm> */
-	public function findAll(string $state = '', int $limit = 200, int $offset = 0): array
+	public function findAll(string $state = '', int $limit = 200, int $offset = 0, ?string $sort = null, string $dir = 'desc'): array
 	{
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('*')->from($this->getTableName())
-			->orderBy('id', 'DESC')
+		$qb->select('f.*')->from($this->getTableName(), 'f')
 			->setMaxResults(max(1, $limit))
 			->setFirstResult(max(0, $offset));
+		if ($sort !== null && isset(self::SORT_MAP[$sort])) {
+			$this->applySort($qb, $sort, $dir);
+		} else {
+			$qb->orderBy('f.id', 'DESC');
+		}
 		if ($state !== '') {
-			$qb->andWhere($qb->expr()->eq('state', $qb->createNamedParameter($state)));
+			$qb->andWhere($qb->expr()->eq('f.state', $qb->createNamedParameter($state)));
 		}
 		return $this->findEntities($qb);
 	}

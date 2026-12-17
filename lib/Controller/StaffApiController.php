@@ -1671,12 +1671,20 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		$limit = $this->strictId($this->request->getParam('limit')) ?? 25;
 		$limit = in_array($limit, [10, 25, 50, 100], true) ? $limit : 25;
 		$offset = max(0, $this->strictId($this->request->getParam('offset')) ?? 0);
+		// TW-01-style contract: ?sort=key&dir=asc|desc — an unknown sort key is
+		// a field error, never a silent default (same rule board() enforces).
+		$sort = $this->strParam('sort', '');
+		$sortKey = ['client', 'form', 'state', 'submitted', 'sent'];
+		if ($sort !== '' && !in_array($sort, $sortKey, true)) {
+			throw \OCA\KanzleiCheck\Exception\ValidationException::field('sort', $sort);
+		}
+		$dir = strtolower($this->strParam('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
 		if ($orgId !== null) {
 			$this->org($orgId);
-			$rows = $this->forms->findByOrg($orgId, $state, $limit, $offset);
+			$rows = $this->forms->findByOrg($orgId, $state, $limit, $offset, $sort !== '' ? $sort : null, $dir);
 			$total = $this->forms->count($orgId, $state);
 		} else {
-			$rows = $this->forms->findAll($state, $limit, $offset);
+			$rows = $this->forms->findAll($state, $limit, $offset, $sort !== '' ? $sort : null, $dir);
 			$total = $this->forms->count(null, $state);
 		}
 		$hasMore = $offset + count($rows) < $total;

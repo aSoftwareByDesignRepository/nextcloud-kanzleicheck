@@ -126,7 +126,7 @@ test.describe('craft web', () => {
 		await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded' });
 		await page.locator('#kzc-staff-view #kzc-body').waitFor({ state: 'visible', timeout: 20000 });
 		await page.locator('#app-navigation .kzc-nav__link[href*="view=intake"]').click();
-		await page.locator('#kzc-mine').waitFor({ state: 'visible', timeout: 20000 });
+		await page.locator('#kzc-f-mine').waitFor({ state: 'visible', timeout: 20000 });
 		// fragment-crash regression: the grouped table only exists if vRequests ran to completion
 		await page.locator('#kzc-body .kzc-table-wrap').waitFor({ state: 'attached', timeout: 15000 });
 		await page.locator('.kzc-btn--primary').first().click();
@@ -140,11 +140,11 @@ test.describe('craft web', () => {
 		await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded' });
 		await page.locator('#kzc-staff-view #kzc-body').waitFor({ state: 'visible', timeout: 20000 });
 		await page.locator('#app-navigation .kzc-nav__link[href*="view=intake"]').click();
-		const mine = page.locator('#kzc-mine');
+		const mine = page.locator('#kzc-f-mine');
 		await mine.waitFor({ state: 'visible', timeout: 20000 });
 		await page.locator('#kzc-body .kzc-table-wrap').waitFor({ state: 'attached', timeout: 15000 });
 		const refetch = page.waitForResponse((r) => r.url().includes('/api/portal/requests') && r.url().includes('mine='), { timeout: 15000 });
-		await mine.check();
+		await mine.selectOption('1');
 		// toggle must complete a real refetch — proven by the wire, not a sleep.
 		// Outcome is a table or an empty state; chrome() rebuilds #kzc-body so
 		// the match can only be the fresh render, never the stale node.

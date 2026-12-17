@@ -155,6 +155,47 @@ const dirPicker=(root,initial,path,onChange)=>KZC.initPicker({input:root.querySe
 function comboFieldEl(id,name,ph){
   return h('<div class="kzc-picker"><input id="'+esc(id)+'" class="kzc-input" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-autocomplete="list" aria-controls="'+esc(id)+'-results" placeholder="'+esc(ph||'')+'"><input type="hidden" id="'+esc(id)+'-v"'+(name?' name="'+esc(name)+'"':'')+'><ul id="'+esc(id)+'-results" class="kzc-picker__results" role="listbox" hidden></ul></div>').firstElementChild;
 }
+/* §3.6b recipe-A filter panel — ONE shell so every filtered view builds
+   byte-identical chrome (bare h2 + intro + role=search form + chips row +
+   Apply/Clear). Never hand-roll a variant. */
+function filterPanelShell(id,title,intro,formLabel){
+  const p=h('<section class="kzc-card kzc-filter-panel"><header class="kzc-filter-panel__head"><h2></h2><p class="kzc-filter-panel__intro"></p></header><div class="kzc-filter-panel__body"><form class="kzc-filter-panel__form" role="search" novalidate><div class="kzc-filter-grid" role="group"></div><div class="kzc-filter-summary" data-filter-summary hidden></div></form></div></section>').firstElementChild;
+  p.setAttribute('aria-labelledby',id);
+  const h2=p.querySelector('h2');h2.id=id;h2.textContent=title;
+  p.querySelector('.kzc-filter-panel__intro').textContent=intro;
+  p.querySelector('form').setAttribute('aria-label',formLabel);
+  p.querySelector('.kzc-filter-grid').setAttribute('aria-label',t('Filter options'));
+  return p;
+}
+function filterFieldEl(id,label){
+  const f=h('<div class="kzc-filter-field"><label class="kzc-filter-field__label"></label><div class="kzc-filter-field__control"></div></div>').firstElementChild;
+  const lb=f.querySelector('label');lb.setAttribute('for',id);lb.textContent=label;
+  return {f,control:f.querySelector('.kzc-filter-field__control')};
+}
+function filterSelectEl(id,name,label,opts){
+  const {f,control}=filterFieldEl(id,label);
+  const sel=document.createElement('select');sel.className='kzc-input';sel.id=id;if(name)sel.name=name;
+  (opts||[]).forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;sel.appendChild(o);});
+  control.appendChild(sel);
+  return {f,sel};
+}
+function filterActionsEl(){
+  const a=h('<div class="kzc-filter-field kzc-filter-field--actions"><button type="submit" class="kzc-btn kzc-btn--primary"></button><button type="button" class="kzc-btn kzc-btn--ghost" data-filter-clear></button></div>').firstElementChild;
+  a.querySelector('[type=submit]').textContent=t('Apply');
+  a.querySelector('[data-filter-clear]').textContent=t('Clear');
+  return a;
+}
+/* Labeled recipe-B pill bar — the quick-filters container requires a visible
+   label naming the group plus a radiogroup bar (pills alone fail WCAG name). */
+function pillBarEl(labelId,label){
+  const w=h('<div class="kzc-quick-filters"><span class="kzc-quick-filters__label"></span><div class="kzc-filter-bar" role="radiogroup"></div></div>').firstElementChild;
+  const l=w.querySelector('.kzc-quick-filters__label');l.id=labelId;l.textContent=label;
+  w.querySelector('.kzc-filter-bar').setAttribute('aria-labelledby',labelId);
+  return {wrap:w,bar:w.querySelector('.kzc-filter-bar')};
+}
+function pillEl(value,label,pressed){
+  return h('<button type="button" class="kzc-filter" data-value="'+esc(value)+'"'+(pressed?' aria-pressed="true"':'')+'>'+esc(label)+'</button>').firstElementChild;
+}
 /* Server-backed variant for pickers fed from the page-capped /orgs roster —
    typed terms must reach orgs beyond the 200-row cap (a capped endpoint
    consumed as a complete roster is a dead end). ORG_LABELS remembers picked
@@ -1059,10 +1100,13 @@ async function pullConv(gen){
 let BOARD_MOVE_IN_FLIGHT=false; // one CAS move at a time — drop/select during a write is ignored
 let BOARD_DRAG=null;            // card element mid-drag (may outlive its column if the board re-renders)
 let BOARD_FILTER={};
+let BOARD_SORT='';              // 'col:dir' — the ?sort=&dir= contract pair, encoded in one select value
 let BOARD_FILTER_FOCUS=null;    // id of the filter control last touched — refocused after each quiet rebuild
 async function vBoard(quiet){
   const seq=++VIEW_SEQ;
-  const qs=Object.entries(BOARD_FILTER).map(([k,v])=>'filter['+k+']='+encodeURIComponent(v)).join('&');
+  const [sortCol,sortDir]=(BOARD_SORT||'').split(':');
+  const qs=Object.entries(BOARD_FILTER).map(([k,v])=>'filter['+k+']='+encodeURIComponent(v))
+    .concat(sortCol?['sort='+sortCol,'dir='+(sortDir||'asc')]:[]).join('&');
   const r=await get('/api/portal/board'+(qs?'?'+qs:''));
   if(seq!==VIEW_SEQ)return; // superseded — never chrome() over a newer view
   const body=chrome('board',t('Tasks'),null,null,quiet);
@@ -1100,45 +1144,33 @@ async function vBoard(quiet){
   if(!window.__KZC_BOARD_ORGS){const or=await get('/api/portal/orgs').catch(()=>null);window.__KZC_BOARD_ORGS=(or&&or.success&&or.data&&or.data.orgs)||[];}
   if(seq!==VIEW_SEQ)return;
   const orgRows=window.__KZC_BOARD_ORGS;
-  const field=(id,label)=>{
-    const f=h('<div class="kzc-filter-field"><label class="kzc-filter-field__label"></label><div class="kzc-filter-field__control"><select class="kzc-input"></select></div></div>').firstElementChild;
-    const lb=f.querySelector('label'),sel=f.querySelector('select');
-    lb.setAttribute('for',id);lb.textContent=label;sel.id=id;sel.name=id.replace('kzc-bf-','');
-    return {f,sel};
-  };
-  const opt=(sel,v,label)=>{const o=document.createElement('option');o.value=v;o.textContent=label;sel.appendChild(o);};
-  const panel=h('<section class="kzc-card kzc-filter-panel" aria-labelledby="kzc-board-filter-title"><header class="kzc-filter-panel__head"><h2 id="kzc-board-filter-title"></h2><p class="kzc-filter-panel__intro"></p></header><div class="kzc-filter-panel__body"><form class="kzc-filter-panel__form" role="search" novalidate><div class="kzc-filter-grid" role="group"></div><div class="kzc-filter-summary" data-filter-summary hidden></div></form></div></section>').firstElementChild;
-  panel.querySelector('#kzc-board-filter-title').textContent=t('Filters');
-  panel.querySelector('.kzc-filter-panel__intro').textContent=t('Narrow the board — it updates as you choose.');
-  panel.querySelector('form').setAttribute('aria-label',t('Filter tasks'));
-  panel.querySelector('.kzc-filter-grid').setAttribute('aria-label',t('Filter options'));
+  const panel=filterPanelShell('kzc-board-filter-title',t('Filters'),t('Narrow the board — it updates as you choose.'),t('Filter tasks'));
   const grid=panel.querySelector('.kzc-filter-grid');
-  const clientF=h('<div class="kzc-filter-field"><label class="kzc-filter-field__label" for="kzc-bf-orgId"></label><div class="kzc-filter-field__control"></div></div>').firstElementChild;
-  clientF.querySelector('label').textContent=t('Client');
-  clientF.querySelector('.kzc-filter-field__control').appendChild(comboFieldEl('kzc-bf-orgId','orgId',t('All clients')));
+  const clientF=filterFieldEl('kzc-bf-orgId',t('Client'));
+  clientF.control.appendChild(comboFieldEl('kzc-bf-orgId','orgId',t('All clients')));
   if(BOARD_FILTER.orgId&&!(await orgKnown(BOARD_FILTER.orgId,orgRows))){delete BOARD_FILTER.orgId;vBoard(true);return;} // selected client vanished — refire unfiltered once
-  grid.appendChild(clientF);
-  orgCombo(clientF.querySelector('.kzc-picker'),orgRows,BOARD_FILTER.orgId,null,true);
-  const due=field('kzc-bf-due',t('Due'));
-  [['',t('Any due date')],['overdue',t('Overdue')],['7d',t('Due in 7 days')],['30d',t('Due in 30 days')],['none',t('No due date')]].forEach(([v,l])=>opt(due.sel,v,l));
+  grid.appendChild(clientF.f);
+  orgCombo(clientF.f.querySelector('.kzc-picker'),orgRows,BOARD_FILTER.orgId,null,true);
+  const due=filterSelectEl('kzc-bf-due','due',t('Due'),[['',t('Any due date')],['overdue',t('Overdue')],['7d',t('Due in 7 days')],['30d',t('Due in 30 days')],['none',t('No due date')]]);
   due.sel.value=BOARD_FILTER.due||'';
   grid.appendChild(due.f);
-  const prio=field('kzc-bf-priority',t('Priority'));
-  [['',t('Any priority')],['low',t('Low')],['normal',t('Normal')],['high',t('High')],['urgent',t('Urgent')]].forEach(([v,l])=>opt(prio.sel,v,l));
+  const prio=filterSelectEl('kzc-bf-priority','priority',t('Priority'),[['',t('Any priority')],['low',t('Low')],['normal',t('Normal')],['high',t('High')],['urgent',t('Urgent')]]);
   prio.sel.value=BOARD_FILTER.priority||'';
   grid.appendChild(prio.f);
-  const who=field('kzc-bf-assignee',t('Assignee'));
-  [['',t('Anyone')],['mine',t('Assigned to me')]].forEach(([v,l])=>opt(who.sel,v,l));
+  const who=filterSelectEl('kzc-bf-assignee','assignee',t('Assignee'),[['',t('Anyone')],['mine',t('Assigned to me')]]);
   who.sel.value=BOARD_FILTER.assignee||'';
   grid.appendChild(who.f);
-  const kind=field('kzc-bf-series',t('Task type'));
-  [['',t('All tasks')],['1',t('Recurring only')]].forEach(([v,l])=>opt(kind.sel,v,l));
+  const kind=filterSelectEl('kzc-bf-series','series',t('Task type'),[['',t('All tasks')],['1',t('Recurring only')]]);
   kind.sel.value=BOARD_FILTER.series||'';
   grid.appendChild(kind.f);
-  const acts=h('<div class="kzc-filter-field kzc-filter-field--actions"><button type="submit" class="kzc-btn kzc-btn--primary"></button><button type="button" class="kzc-btn kzc-btn--ghost" data-filter-clear></button></div>').firstElementChild;
-  acts.querySelector('[type=submit]').textContent=t('Apply');
-  acts.querySelector('[data-filter-clear]').textContent=t('Clear');
-  grid.appendChild(acts);
+  /* Sort shares the panel chrome — one select encoding the natural direction
+     per column (server ?sort=&dir= contract, TW-01). 'status' is excluded:
+     the kanban IS the status grouping, sorting by it inside a column is a
+     no-op for the eye. */
+  const srt=filterSelectEl('kzc-bf-sort','sort',t('Sort'),[['',t('Default order')],['due:asc',t('Due date — soonest first')],['priority:asc',t('Priority — most urgent first')],['title:asc',t('Title A–Z')],['created:desc',t('Newest first')]]);
+  srt.sel.value=BOARD_SORT||'';
+  grid.appendChild(srt.f);
+  grid.appendChild(filterActionsEl());
   // Remember which control fired so the rebuilt panel can hand focus back —
   // selects are swapped wholesale on every quiet reload (same pattern as
   // the requests filter; CheckFocusPreservation is the backstop).
@@ -1147,7 +1179,8 @@ async function vBoard(quiet){
   KZC.initFilterPanel({form:panel.querySelector('form'),deepLink:false,onApply:params=>{
     const next={};
     ['orgId','due','priority','assignee','series'].forEach(k=>{const v=params.get(k);if(v)next[k]=v;});
-    if(JSON.stringify(next)!==JSON.stringify(BOARD_FILTER)){BOARD_FILTER=next;vBoard(true);}
+    const sv=params.get('sort')||'';
+    if(JSON.stringify(next)!==JSON.stringify(BOARD_FILTER)||sv!==BOARD_SORT){BOARD_FILTER=next;BOARD_SORT=sv;vBoard(true);}
   }});
   const totalCards=Object.values(cols).reduce((a,c)=>a+c.cards.length,0);
   if(totalCards===0&&Object.keys(BOARD_FILTER).length){
@@ -1597,18 +1630,15 @@ async function vIntake(tab){
   // extra params (?client=, ?request=) ride along for the tab body.
   const p=new URLSearchParams(location.search);
   const next=new URLSearchParams();next.set('view','intake');next.set('tab',tab);
-  ['client','request','mine','f_page','f_per_page'].forEach(k=>{if(p.get(k))next.set(k,p.get(k));});
+  ['client','request','mine','f_page','f_per_page','f_sort','f_dir'].forEach(k=>{if(p.get(k))next.set(k,p.get(k));});
   if(location.search!=='?'+next.toString())history.replaceState({},'',INDEX_PATH+'?'+next);
   const body=chrome('intake',t('Intake'),t('Everything inbound — document requests, held mail and questionnaires.'));
-  const chipBar=h('<div class="kzc-quick-filters" role="group"></div>').firstElementChild;
-  chipBar.setAttribute('aria-label',t('Intake sections'));
-  [['requests',t('Requests'),'file-check'],['holds',t('Mail review'),'file-warning'],['forms',t('Questionnaires'),'clipboard-check']].forEach(([v,l])=>{
-    const b=document.createElement('button');b.type='button';b.className='kzc-filter';
-    b.textContent=l;b.setAttribute('aria-pressed',v===tab?'true':'false');
-    b.addEventListener('click',()=>{if(v!==tab)vIntake(v);});
-    chipBar.appendChild(b);
-  });
+  // Section switcher — same labeled pill-bar chrome as the other quick filters;
+  // pillGroup adds roving tabindex + Arrow/Home/End across tabs.
+  const {wrap:chipBar,bar:tabBar}=pillBarEl('kzc-intake-sec',t('Section'));
+  [['requests',t('Requests')],['holds',t('Mail review')],['forms',t('Questionnaires')]].forEach(([v,l])=>tabBar.appendChild(pillEl(v,l,v===tab)));
   body.appendChild(chipBar);
+  window.CheckViewComponents.pillGroup(tabBar,v=>{if(v!==tab)vIntake(v);});
   const slot=document.createElement('div');
   body.appendChild(slot);
   EMBED={tab,slot};
@@ -1643,28 +1673,38 @@ async function vRequests(F){
     const r=await post('/api/portal/requests',{orgId:+f.orgId,title:f.title,deadline:f.deadline||null,items});
     r.success?ok(t('Created.')):err(r.message||t('Error'));if(r.success)vRequests();
   }}]);
-  const flt=h('<div class="kzc-filter-grid kzc-req-filters"><div class="kzc-field"><label class="kzc-label" for="kzc-f-client">'+esc(t('Client'))+'</label><span id="kzc-f-client-host"></span></div><div class="kzc-field"><label class="kzc-label" for="kzc-f-state">'+esc(t('State'))+'</label><select class="kzc-input" id="kzc-f-state"><option value="">'+esc(t('All states'))+'</option>'+['open','complete','closed'].map(s=>'<option value="'+s+'">'+esc(t(s))+'</option>').join('')+'</select></div><div class="kzc-field"><span class="kzc-label" aria-hidden="true">&nbsp;</span><label class="kzc-checkbox-row"><input type="checkbox" id="kzc-mine"> '+esc(t('Only my clients'))+'</label></div></div>').firstElementChild;
-  const stateSel=flt.querySelector('#kzc-f-state');
-  stateSel.value=F.state||'';
-  flt.querySelector('#kzc-mine').checked=!!F.mine;
-  // Rebuilding the view swaps the DOM — keep keyboard users on the control
-  // they just touched (a11y): change events record the id, refocus post-render.
-  const refire=e=>{
-    if(e.target.id==='kzc-mine')F.mine=e.target.checked;
-    else F.state=e.target.value;
-    F.lastFocus=e.target.id;vRequests(F);
-  };
-  [stateSel,flt.querySelector('#kzc-mine')].forEach(c=>{c.onchange=refire;});
-  body.appendChild(flt);
+  /* §3.6b recipe-A panel — same chrome as the board filter (chips, live-apply,
+     Clear). 'mine' is a select, not a checkbox: a chip reading "Scope: Only my
+     clients" beats "mine: on". */
+  const panel=filterPanelShell('kzc-req-filter-title',t('Filters'),t('Narrow the list — it updates as you choose.'),t('Filter requests'));
+  const grid=panel.querySelector('.kzc-filter-grid');
+  const clientF=filterFieldEl('kzc-f-client',t('Client'));
+  grid.appendChild(clientF.f);
+  const stateF=filterSelectEl('kzc-f-state','state',t('State'),[['',t('All states')],['open',t('Open')],['complete',t('Complete')],['closed',t('Closed')]]);
+  stateF.sel.value=F.state||'';
+  grid.appendChild(stateF.f);
+  const scopeF=filterSelectEl('kzc-f-mine','mine',t('Scope'),[['',t('All clients')],['1',t('Only my clients')]]);
+  scopeF.sel.value=F.mine?'1':'';
+  grid.appendChild(scopeF.f);
+  grid.appendChild(filterActionsEl());
   const qs=new URLSearchParams();
   if(F.mine)qs.set('mine','1');if(F.orgId)qs.set('orgId',F.orgId);if(F.state)qs.set('state',F.state);
   const [r,orr]=await Promise.all([get('/api/portal/requests'+(qs.toString()?'?'+qs:'')),get('/api/portal/orgs')]);
   if(seq!==VIEW_SEQ)return; // superseded — a newer view owns the canvas
   const orgRows=orr.success?((orr.data&&orr.data.orgs)||[]):[];
   if(F.orgId&&!(await orgKnown(F.orgId,orgRows))){F.orgId='';vRequests(F);return;} // selected org vanished — refire unfiltered once
-  const host=flt.querySelector('#kzc-f-client-host');
-  host.appendChild(comboFieldEl('kzc-f-client',null,t('All clients')));
-  orgCombo(host.querySelector('.kzc-picker'),orgRows,F.orgId,item=>{F.orgId=item?String(item.id):'';F.lastFocus='kzc-f-client';vRequests(F);},true);
+  clientF.control.appendChild(comboFieldEl('kzc-f-client','orgId',t('All clients')));
+  orgCombo(clientF.f.querySelector('.kzc-picker'),orgRows,F.orgId,null,true);
+  // append only once the combobox exists — a half-painted panel reads as a
+  // broken field and pops a layout shift when the roster lands
+  body.appendChild(panel);
+  // Rebuilding the view swaps the DOM — keep keyboard users on the control
+  // they just touched (a11y): change events record the id, refocus post-render.
+  panel.querySelector('form').addEventListener('change',e=>{if(e.target&&e.target.id)F.lastFocus=e.target.id;});
+  KZC.initFilterPanel({form:panel.querySelector('form'),deepLink:false,onApply:params=>{
+    const nf={orgId:params.get('orgId')||'',state:params.get('state')||'',mine:params.get('mine')==='1',lastFocus:F.lastFocus,target:F.target||0};
+    if(nf.orgId!==(F.orgId||'')||nf.state!==(F.state||'')||nf.mine!==!!F.mine){F=nf;vRequests(F);}
+  }});
   if(F.lastFocus){const foc=document.getElementById(F.lastFocus);if(foc)foc.focus();}
   if(!r.success){body.appendChild(emptyErr(t('Could not load the requests.'),r.message||t('Please try again.')));return;}
   const reqs=r.data.requests||[];
@@ -2377,12 +2417,14 @@ function renderSyncSection(orgId,body,data){
 }
 
 /* ── Uploads ── */
+let UPLOAD_SORT={key:'received',dir:'desc'}; // persists across state-pill reloads
 async function vUploads(){
   VIEW_SEQ++;
   const body=chrome('uploads',t('Uploads'),t('Files clients or upload-link visitors sent you — review, file or share.'));
-  const flt=h('<div class="kzc-quick-filters"><span class="kzc-quick-filters__label">'+esc(t('Show'))+'</span>'
-    +'<button type="button" class="kzc-filter" data-value="open">'+esc(t('Open'))+'</button>'
-    +'<button type="button" class="kzc-filter" data-value="abgelegt">'+esc(t('Done'))+'</button></div>').firstElementChild;
+  // recipe-B labeled pill bar — identical chrome to inbox/people quick filters
+  const {wrap:flt,bar:upBar}=pillBarEl('kzc-uploads-show',t('Show'));
+  upBar.appendChild(pillEl('open',t('Open'),true));
+  upBar.appendChild(pillEl('abgelegt',t('Done'),false));
   body.appendChild(flt);
   const host=document.createElement('div');
   body.appendChild(host);
@@ -2415,13 +2457,18 @@ async function vUploads(){
     const reviewedCell=u=>'<div class="kzc-cell-meta">'+esc((u.reviewedBy||'')+(u.reviewedAt?' · '+new Date(u.reviewedAt).toLocaleString():''))+'</div>';
     const rowsHtml=ups.map((u,i)=>{
       const fileCell='<td data-cell="'+esc(t('File'))+'"><a class="kzc-upfile" href="'+esc(base+'/api/portal/uploads/'+u.id+'/file')+'" data-fid="'+u.id+'">'+esc(u.fileName)+'</a></td>';
-      const common='<td data-cell="'+esc(t('Client'))+'">'+esc(u.orgName)+'</td><td data-cell="'+esc(t('From'))+'">'+esc(u.uploader+' · '+sourceLabel(u.source))+'</td><td data-cell="'+esc(t('Received'))+'">'+esc(new Date(u.createdAt).toLocaleString())+'</td>';
+      const common='<td data-cell="'+esc(t('Client'))+'">'+esc(u.orgName)+'</td><td data-cell="'+esc(t('From'))+'">'+esc(u.uploader+' · '+sourceLabel(u.source))+'</td><td data-cell="'+esc(t('Received'))+'" data-sort-value="'+esc(u.createdAt)+'">'+esc(new Date(u.createdAt).toLocaleString())+'</td>';
       const dup=u.duplicate?badge('warn',t('DUPLICATE')):'';
       if(isDone)return '<tr data-i="'+i+'">'+fileCell+common+'<td data-cell="'+esc(t('Processed'))+'">'+stateCell(u)+dup+reviewedCell(u)+'</td></tr>';
       return '<tr data-i="'+i+'">'+fileCell+common+'<td data-cell="'+esc(t('State'))+'">'+stateCell(u)+dup+(u.state==='eingesehen'?reviewedCell(u):'')+'</td><td class="kzc-table-actions-col"><div class="kzc-table-actions" data-i="'+i+'"></div></td></tr>';
     }).join('');
     const heads=isDone?[t('File'),t('Client'),t('From'),t('Received'),t('Processed')]:[t('File'),t('Client'),t('From'),t('Received'),t('State'),t('Actions')];
     const tw=tbl(heads,rowsHtml,'kzc-table--uploads');
+    /* §3.20 sortable headers — client-side, the state slice is fully loaded
+       (≤500 rows). Received defaults newest-first matching the API order. */
+    KZC.initTableSort({table:tw.querySelector('table'),columns:{0:'file',1:'client',3:'received'},types:{received:'date'},
+      initial:{key:UPLOAD_SORT.key||'received',dir:UPLOAD_SORT.dir||'desc'},
+      onSort:(k,d)=>{UPLOAD_SORT={key:k,dir:d};}});
     host.appendChild(tw);
     tw.addEventListener('click',e=>{
       const a=e.target.closest('a.kzc-upfile');
@@ -2437,7 +2484,8 @@ async function vUploads(){
       act.appendChild(btn(t('Done'),()=>review(u,'abgelegt'),{variant:'primary',sm:true,icon:'check-circle'}));
     });
   };
-  window.CheckViewComponents.pillGroup(flt,v=>{state=v;load();});
+  window.CheckViewComponents.pillGroup(upBar,v=>{if(v!==state){state=v;load();}});
+  load(); // pillGroup only reports changes — the open slice must self-start
 }
 
 /* ── Settings — one URL per topic (/settings/{section}). General is three
@@ -2942,9 +2990,17 @@ async function vForms(){
   const urlP=new URLSearchParams(location.search);
   let pageSize=pagerApi?pagerApi.perPage(urlP.get('f_per_page')):100;
   let pageNo=/^[1-9]\d*$/.test(urlP.get('f_page')||'')?Number(urlP.get('f_page')):1;
+  /* §3.20 remote sort — deep-linked like the pager params (f_sort/f_dir),
+     validated server-side; unknown keys are a field error, never silent.
+     sortQs() is a function: header clicks update the URL and refire through
+     the pager without a view rebuild. */
+  const fSort=['client','form','state','submitted','sent'].includes(urlP.get('f_sort'))?urlP.get('f_sort'):'';
+  const fDir=urlP.get('f_dir')==='asc'?'asc':'desc';
+  const sortQs=()=>{const p=new URLSearchParams(location.search);const s=p.get('f_sort');return s?'&sort='+encodeURIComponent(s)+'&dir='+(p.get('f_dir')==='asc'?'asc':'desc'):'';};
+  let formPager=null;
   const [tr,fr,orr]=await Promise.all([
     get('/api/portal/form-templates'),
-    get('/api/portal/forms?limit='+pageSize+'&offset='+((pageNo-1)*pageSize)),
+    get('/api/portal/forms?limit='+pageSize+'&offset='+((pageNo-1)*pageSize)+sortQs()),
     get('/api/portal/orgs')]);
   if(seq!==VIEW_SEQ)return; // superseded — a newer view owns the canvas
   const tpls=(tr.data&&tr.data.templates)||[];
@@ -3050,6 +3106,18 @@ async function vForms(){
     };
     const paintRows=list=>tb.replaceChildren(...list.map(rowFor));
     paintRows(forms);
+    /* Remote sort: the header row persists while the pager repaints tbody —
+       aria-sort stays correct across page changes. Sorting resets to page 1
+       (a mid-list page under a new order reads as random rows). */
+    KZC.initTableSort({table:tw.querySelector('table'),mode:'remote',
+      columns:{0:'client',1:'form',2:'state',3:'submitted'},
+      initial:fSort?{key:fSort,dir:fDir}:null,
+      onSort:(k,d)=>{
+        const p=new URLSearchParams(location.search);
+        p.set('f_sort',k);p.set('f_dir',d);p.set('f_page','1');
+        history.replaceState({},'',INDEX_PATH+'?'+p);
+        if(formPager&&formPager.__goTo)formPager.__goTo(1,null);else vForms();
+      }});
     body.appendChild(tw);
     if(pagerApi){
       const tableEl=tw.querySelector('table');tableEl.id='kzc-forms-table';
@@ -3062,13 +3130,14 @@ async function vForms(){
         texts:{total:t('Total %s'),pageOf:t('Page %1$s of %2$s'),page:t('Page %s'),
           prev:t('Previous'),next:t('Next'),perPage:t('Entries per page'),perPageOption:t('%s/page')},
       });
+      formPager=nav;
       let loading=false;
       nav.__goTo=async(p,size)=>{
         if(loading)return;
         loading=true;
         if(size)pageSize=pagerApi.perPage(size);
         pageNo=Math.max(1,Number(p)||1);
-        const rr=await get('/api/portal/forms?limit='+pageSize+'&offset='+((pageNo-1)*pageSize));
+        const rr=await get('/api/portal/forms?limit='+pageSize+'&offset='+((pageNo-1)*pageSize)+sortQs());
         loading=false;
         if(seq!==VIEW_SEQ)return; // superseded — a newer view owns the canvas
         if(!rr.success){err(rr.message||t('Error'));return;}

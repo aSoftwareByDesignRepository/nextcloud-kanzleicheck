@@ -108,6 +108,31 @@ test.describe('uploads queue', () => {
 		expect(m.links).toBeGreaterThan(0); // files stay downloadable from the archive
 	});
 
+	test('sortable headers: §3.20 button-in-th, aria-sort, both directions reorder', async ({ page }) => {
+		await page.goto(UPLOADS, { waitUntil: 'domcontentloaded' });
+		await page.locator('#kzc-body table tbody tr').first().waitFor({ state: 'visible', timeout: 20000 });
+		const names = () => page.$$eval('#kzc-body tbody td:first-child a.kzc-upfile', (as) => as.map((a) => a.textContent.trim()));
+		// initial state: Received desc (matches the API order)
+		const recvTh = page.locator('thead th', { hasText: 'Received' });
+		await expect(recvTh).toHaveAttribute('aria-sort', 'descending');
+		const fileTh = page.locator('thead th', { hasText: 'File' });
+		await expect(fileTh).toHaveAttribute('aria-sort', 'none');
+		const fileBtn = fileTh.locator('button.kzc-sort');
+		await fileBtn.click();
+		await expect(fileTh).toHaveAttribute('aria-sort', 'ascending');
+		await expect(recvTh).toHaveAttribute('aria-sort', 'none'); // one active column at a time
+		const asc = await names();
+		expect(asc).toEqual([...asc].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
+		await fileBtn.click();
+		await expect(fileTh).toHaveAttribute('aria-sort', 'descending');
+		expect(await names()).toEqual([...asc].reverse());
+		// keyboard path: focus the Received header button and press Enter
+		const recvBtn = recvTh.locator('button.kzc-sort');
+		await recvBtn.focus();
+		await page.keyboard.press('Enter');
+		await expect(recvTh).toHaveAttribute('aria-sort', 'ascending');
+	});
+
 	test('share with client asks for confirmation and explains the destination', async ({ page }) => {
 		await page.goto(UPLOADS, { waitUntil: 'domcontentloaded' });
 		await page.locator('#kzc-body table tbody tr').first().waitFor({ state: 'visible', timeout: 20000 });

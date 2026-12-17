@@ -1117,11 +1117,11 @@ OC.L10N.register(
 	"Try different words, or check the other filters." : "，。",
 	"archived" : "",
 	"you can read the history, but replies are turned off." : "，。",
-	"Archived — read only." : " — 。"
+	"Archived — read only." : " — 。",
 	"Folder is now writable for read-only links." : "此資料夾現在對唯讀連結可寫入。",
 	"Write access revoked." : "已撤銷寫入權限。",
 	"Allow write" : "允許寫入",
 	"Revoke write" : "撤銷寫入",
-	"client writable" : "客戶端可寫入",
+	"client writable" : "客戶端可寫入"
 	}
 );

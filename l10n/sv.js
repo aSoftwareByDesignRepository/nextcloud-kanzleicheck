@@ -1117,11 +1117,11 @@ OC.L10N.register(
 	"Try different words, or check the other filters." : "Prova andra ord eller kontrollera de andra filtren.",
 	"archived" : "arkiverad",
 	"you can read the history, but replies are turned off." : "du kan läsa historiken men svar är avstängda.",
-	"Archived — read only." : "Arkiverad — skrivskyddad."
+	"Archived — read only." : "Arkiverad — skrivskyddad.",
 	"Folder is now writable for read-only links." : "Mappen är nu skrivbar för skrivskyddade länkar.",
 	"Write access revoked." : "Skrivåtkomst återkallad.",
 	"Allow write" : "Tillåt skrivning",
 	"Revoke write" : "Återkalla skrivning",
-	"client writable" : "skrivbar för klient",
+	"client writable" : "skrivbar för klient"
 	}
 );

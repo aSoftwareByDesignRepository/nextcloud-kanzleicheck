@@ -101,8 +101,21 @@ class TaskMapper extends QBMapper
 			$qb->andWhere($qb->expr()->isNull('due_date'));
 		}
 		if ($sort !== null && isset(self::SORT_MAP[$sort])) {
-			$qb->orderBy(self::SORT_MAP[$sort], strtoupper($dir) === 'DESC' ? 'DESC' : 'ASC')
-				->addOrderBy('id', 'ASC');
+			$dirExpr = strtoupper($dir) === 'DESC' ? 'DESC' : 'ASC';
+			if ($sort === 'priority') {
+				// the column holds words — alphabetical order (high,low,normal,
+				// urgent) is NOT the semantic rank; CASE it explicitly so ASC
+				// means most-urgent-first.
+				$qb->orderBy($qb->createFunction("CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END"), $dirExpr)
+					->addOrderBy('id', 'ASC');
+			} elseif ($sort === 'due') {
+				// undated tasks always trail — NULLs first would bury the
+				// real deadlines behind "nothing scheduled".
+				$qb->orderBy($qb->createFunction('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END'), 'ASC')
+					->addOrderBy('due_date', $dirExpr)->addOrderBy('id', 'ASC');
+			} else {
+				$qb->orderBy(self::SORT_MAP[$sort], $dirExpr)->addOrderBy('id', 'ASC');
+			}
 		} else {
 			$qb->orderBy($qb->createFunction('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END'), 'ASC')
 				->addOrderBy('due_date', 'ASC')->addOrderBy('id', 'ASC');

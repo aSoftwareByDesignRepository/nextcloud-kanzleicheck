@@ -1117,11 +1117,11 @@ OC.L10N.register(
 	"Try different words, or check the other filters." : "Probeer andere woorden of controleer de andere filters.",
 	"archived" : "gearchiveerd",
 	"you can read the history, but replies are turned off." : "u kunt de geschiedenis lezen, maar antwoorden zijn uitgeschakeld.",
-	"Archived — read only." : "Gearchiveerd — alleen-lezen."
+	"Archived — read only." : "Gearchiveerd — alleen-lezen.",
 	"Folder is now writable for read-only links." : "De map is nu schrijfbaar voor alleen-lezen koppelingen.",
 	"Write access revoked." : "Schrijftoegang ingetrokken.",
 	"Allow write" : "Schrijven toestaan",
 	"Revoke write" : "Schrijven intrekken",
-	"client writable" : "schrijfbaar voor cliënt",
+	"client writable" : "schrijfbaar voor cliënt"
 	}
 );

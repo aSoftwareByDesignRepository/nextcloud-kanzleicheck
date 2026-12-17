@@ -218,4 +218,38 @@ INSERT INTO oc_kzc_org (name,ref,kind,state,app_on,created_by,created_at,updated
 		$this->assertNotSame(200, $r['status'], 'unknown filter keys must not be silently ignored');
 		$this->assertSame('VALIDATION_FAILED', $r['json']['error'] ?? '');
 	}
+
+	public function testSortTitleAscOrdersCards(): void
+	{
+		$this->need();
+		$ids = self::cardIds(self::board('filter%5BorgId%5D=' . self::$orgId . '&sort=title&dir=asc'));
+		// 'BfltMine' < 'BfltPlain' alphabetically — asc puts Mine first
+		$this->assertLessThan(array_search(self::$plainId, $ids, true), array_search(self::$mineId, $ids, true));
+	}
+
+	public function testSortDueAscLeavesUndatedLast(): void
+	{
+		$this->need();
+		$ids = self::cardIds(self::board('filter%5BorgId%5D=' . self::$orgId . '&sort=due&dir=asc'));
+		// dated before undated — NULLs must never lead "soonest first"
+		$this->assertLessThan(array_search(self::$plainId, $ids, true), array_search(self::$mineId, $ids, true));
+	}
+
+	public function testSortPriorityRanksUrgentFirst(): void
+	{
+		$this->need();
+		// alphabetical order of the word column (high,low,normal,urgent) would
+		// put 'normal' before 'urgent' — the CASE rank must win: ASC = most
+		// urgent first.
+		$ids = self::cardIds(self::board('filter%5BorgId%5D=' . self::$orgId . '&sort=priority&dir=asc'));
+		$this->assertLessThan(array_search(self::$plainId, $ids, true), array_search(self::$mineId, $ids, true));
+	}
+
+	public function testUnknownSortKeyIsFieldError(): void
+	{
+		$this->need();
+		$r = self::board('sort=bogus');
+		$this->assertNotSame(200, $r['status'], 'unknown sort keys must not be silently ignored');
+		$this->assertSame('VALIDATION_FAILED', $r['json']['error'] ?? '');
+	}
 }
