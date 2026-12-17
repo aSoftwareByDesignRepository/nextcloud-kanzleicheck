@@ -199,6 +199,11 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 	 */
 	private function page(string $pageId, string $title, string $icon, array $opt = []): TemplateResponse
 	{
+		// Draft-formatting paint mirror for the chat composer — app-owned,
+		// must precede pages/staff-app (registrar itself is a synced pack).
+		if (is_file(__DIR__ . '/../../js/chat-paint.js')) {
+			Util::addScript(Application::APP_ID, 'chat-paint');
+		}
 		AssetRegistrar::register($opt['pageScript'] ?? 'staff-app');
 		Util::addHeader('link', [
 			'rel' => 'icon',

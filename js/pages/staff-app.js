@@ -728,6 +728,7 @@ function fmtToolbar(ta){
   const wrap=(pre,post)=>()=>{
     const s=ta.selectionStart,e=ta.selectionEnd,v=ta.value,sel=v.slice(s,e);
     ta.value=v.slice(0,s)+pre+sel+post+v.slice(e);
+    ta.dispatchEvent(new Event('input'));
     ta.focus();
     ta.setSelectionRange(sel?s+pre.length:s+pre.length,sel?s+pre.length+sel.length:s+pre.length);
   };
@@ -741,6 +742,7 @@ function fmtToolbar(ta){
     if(!/^https?:\/\//i.test(u)){err(t('Links must start with http:// or https://'));return;}
     const s=ta.selectionStart,v=ta.value;
     ta.value=v.slice(0,s)+u+v.slice(ta.selectionEnd);
+    ta.dispatchEvent(new Event('input'));
     ta.focus();ta.setSelectionRange(s+u.length,s+u.length);
   });
   return bar;
@@ -785,6 +787,7 @@ async function pickOrgTask(orgId,ta){
   cards.forEach(({cd,label})=>list.appendChild(rowEl({icon:'clipboard-list',title:cd.title,sub:label,ariaLabel:cd.title,onClick:()=>{
     const s=ta.selectionStart,v=ta.value;
     ta.value=v.slice(0,s)+'task:'+cd.id+' '+v.slice(ta.selectionEnd);
+    ta.dispatchEvent(new Event('input'));
     ta.focus();dlg.close('');dlg.remove();
   }})));
   dlg.addEventListener('close',()=>dlg.remove());
@@ -811,7 +814,7 @@ function sMsgRow(orgId,m){
   const mine=m.kind==='staff';
   const row=h('<div class="kzc-msg'+(mine?' kzc-msg--mine':'')+(m.kind==='system'?' kzc-msg--system':'')+(m.pinned?' kzc-msg--pinned':'')+'"><div class="kzc-msg__quote" hidden></div><div class="kzc-msg__body"></div><div class="kzc-msg__meta"></div></div>').firstElementChild;
   row.dataset.msgId=m.id;
-  if(m.reply_to){const q=row.querySelector('.kzc-msg__quote');q.hidden=false;q.textContent=(m.reply_to.authorKind==='staff'?t('Office'):t('Client'))+': '+(m.reply_to.preview||'');}
+  if(m.reply_to){const q=row.querySelector('.kzc-msg__quote');q.hidden=false;const who=(m.reply_to.authorKind==='staff'?t('Office'):t('Client'))+': ';if(window.KZCChatPaint){q.innerHTML=esc(who)+KZCChatPaint.render(m.reply_to.preview||'');}else{q.textContent=who+(m.reply_to.preview||'');}}
   const bb=row.querySelector('.kzc-msg__body');
   if(m.bodyHtml){bb.innerHTML=m.bodyHtml;/* server whitelist render (TW-07) */}else{bb.textContent=m.body||'';}
   if(m.uploadId||m.fileId)bb.appendChild(sAttachCard(orgId,m));
@@ -927,12 +930,13 @@ async function openConv(orgId,name){
   c.body.appendChild(atChip);
   c.body.appendChild(replyChip);
   body.appendChild(c.card);
+  if(window.KZCChatPaint)KZCChatPaint.attach(ta); // draft paints like the sent message (TW-07)
   const chipX=(box,cleanup)=>{const x=btn(t('Remove'),null,{iconOnly:true,variant:'ghost',sm:true});x.innerHTML=icon('x');x.classList.add('kzc-chip__x');x.addEventListener('click',()=>{if(cleanup)cleanup();box.hidden=true;box.innerHTML='';});return x;};
   const setReplyTo=m=>{
     if(!m){window.__KZC_CONV_REPLY=null;replyChip.hidden=true;return;}
     window.__KZC_CONV_REPLY={id:m.id};
     replyChip.innerHTML='<span class="kzc-replyto__text"></span>';
-    replyChip.querySelector('.kzc-replyto__text').textContent=t('Reply to')+': '+(m.preview||'');
+    const rtxt=replyChip.querySelector('.kzc-replyto__text');if(window.KZCChatPaint){rtxt.innerHTML=esc(t('Reply to')+': ')+KZCChatPaint.render(m.preview||'');}else{rtxt.textContent=t('Reply to')+': '+(m.preview||'');}
     replyChip.appendChild(chipX(replyChip,()=>{window.__KZC_CONV_REPLY=null;}));replyChip.hidden=false;
   };
   window.__KZC_SET_REPLY=setReplyTo; // reply buttons paint in pullConv — mount-scoped hook
@@ -999,7 +1003,7 @@ async function openConv(orgId,name){
     sendBusy.end();
     // send triggers the pending poll EARLY on the same chain — clear the
     // armed timer first, never invoke a second self-rescheduling chain.
-    if(r.success){if(inp.value===draft)inp.value='';if(pendingFile===attachment)setAttach(null);if(gen!==CONV_GEN)return;if(window.__KZC_CONV_REPLY===reply)setReplyTo(null);if(CONV_TIMER){clearTimeout(CONV_TIMER);CONV_TIMER=null;}pullConv(gen);}else err(r.message||t('Error'));
+    if(r.success){if(inp.value===draft){inp.value='';inp.dispatchEvent(new Event('input'));}if(pendingFile===attachment)setAttach(null);if(gen!==CONV_GEN)return;if(window.__KZC_CONV_REPLY===reply)setReplyTo(null);if(CONV_TIMER){clearTimeout(CONV_TIMER);CONV_TIMER=null;}pullConv(gen);}else err(r.message||t('Error'));
   });
   pullConv(gen);
 }

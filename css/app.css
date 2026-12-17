@@ -1262,6 +1262,22 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 .kzc-fmt__btn:hover{background:color-mix(in srgb,var(--color-main-text) 10%,transparent);color:var(--color-main-text);}
 .kzc-fmt__btn:focus-visible{outline:2px solid var(--color-primary);outline-offset:1px;}
 .kzc-fmt__btn .kzc-icon{width:16px;height:16px;}
+/* TW-07 paint layer (js/chat-paint.js): the textarea keeps sole edit
+   ownership — transparent ink, visible caret, native selection — while an
+   aria-hidden mirror underneath renders the ChatRender whitelist, so the
+   draft looks like the message it becomes. Styled spans must stay
+   advance-width-neutral (no font-weight/size/inline-padding) or the caret
+   drifts: bold is a text-shadow, code a tint, chips/links color+decor. */
+.kzc-cm-stack{position:relative;flex:1;min-width:0;background:var(--kzc-form-bg);border-radius:var(--kzc-form-radius);}
+:is(#content.app-kanzleicheck #app-content, .kzc-dialog, #kzc-app.kzc-portal) .kzc-cm-stack>.kzc-textarea{position:relative;z-index:1;width:100%;color:transparent;caret-color:var(--kzc-form-fg);background-color:transparent;}
+.kzc-cm-stack>.kzc-textarea::placeholder{color:var(--color-text-maxcontrast);opacity:1;}
+.kzc-cm-paint{position:absolute;inset:0;box-sizing:border-box;overflow:hidden;pointer-events:none;white-space:pre-wrap;overflow-wrap:break-word;color:var(--kzc-form-fg);}
+.kzc-cm-paint .kzc-cm-mark{color:var(--color-text-maxcontrast);}
+.kzc-cm-paint .kzc-cm-b{text-shadow:.04em 0 0 currentColor,-.04em 0 0 currentColor;}
+.kzc-cm-paint .kzc-cm-i{font-style:italic;}
+.kzc-cm-paint .kzc-cm-code{font:inherit;background:color-mix(in srgb,var(--color-main-text) 9%,var(--color-main-background));border-radius:var(--kzc-radius-sm,8px);}
+.kzc-cm-paint .kzc-cm-url{color:var(--color-primary);text-decoration:underline;}
+.kzc-cm-paint .kzc-cm-chip{background:color-mix(in srgb,var(--color-primary) 14%,var(--color-main-background));border-radius:var(--kzc-radius-pill,999px);}
 /* Pending-context chips (reply-to / attachment): one labeled pill + ×. */
 .kzc-replyto,.kzc-atchip{display:flex;align-items:center;gap:var(--kzc-space-2,8px);margin:0;padding:var(--kzc-space-1,4px) var(--kzc-space-3,12px);border-radius:var(--kzc-radius-sm,8px);background:color-mix(in srgb,var(--color-primary) 10%,var(--color-main-background));border-inline-start:3px solid var(--color-primary);font-size:var(--kzc-fs-sm,.875rem);}
 /* Empty thread placeholder + archived notice sit inside the message area /

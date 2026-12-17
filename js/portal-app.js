@@ -616,6 +616,7 @@ function fmtToolbar(ta){
   const wrap=(pre,post)=>()=>{
     const s=ta.selectionStart,e=ta.selectionEnd,v=ta.value,sel=v.slice(s,e);
     ta.value=v.slice(0,s)+pre+sel+post+v.slice(e);
+    ta.dispatchEvent(new Event('input'));
     ta.focus();
     ta.setSelectionRange(s+pre.length,s+pre.length+sel.length);
   };
@@ -629,6 +630,7 @@ function fmtToolbar(ta){
     if(!/^https?:\/\//i.test(url)){reportError(t('Links must start with http:// or https://'));return;}
     const s=ta.selectionStart,v=ta.value;
     ta.value=v.slice(0,s)+url+v.slice(ta.selectionEnd);
+    ta.dispatchEvent(new Event('input'));
     ta.focus();ta.setSelectionRange(s+url.length,s+url.length);
   });
   return bar;
@@ -681,7 +683,7 @@ function msgRow(org,m,opts){
   opts=opts||{};
   const row=h('<div class="kzc-msg'+(m.mine?' kzc-msg--mine':'')+(m.kind==='system'?' kzc-msg--system':'')+(m.pinned?' kzc-msg--pinned':'')+'"><div class="kzc-msg__quote" hidden></div><div class="kzc-msg__body"></div><div class="kzc-msg__meta"></div></div>').firstElementChild;
   row.dataset.msgId=m.id;
-  if(m.reply_to){const q=row.querySelector('.kzc-msg__quote');q.hidden=false;q.textContent=(m.reply_to.authorKind==='staff'?t('Your provider'):t('You'))+': '+(m.reply_to.preview||'');}
+  if(m.reply_to){const q=row.querySelector('.kzc-msg__quote');q.hidden=false;const who=(m.reply_to.authorKind==='staff'?t('Your provider'):t('You'))+': ';if(window.KZCChatPaint){q.innerHTML=esc(who)+KZCChatPaint.render(m.reply_to.preview||'');}else{q.textContent=who+(m.reply_to.preview||'');}}
   const bb=row.querySelector('.kzc-msg__body');
   if(m.bodyHtml){bb.innerHTML=m.bodyHtml;/* TW-07: server-rendered whitelist only */}else{bb.textContent=m.body||'';}
   bb.querySelectorAll('.kzc-task-chip').forEach(chip=>{
@@ -849,14 +851,15 @@ async function viewChat(){
     const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
     if(f)attachFile(f);
   });
+  if(window.KZCChatPaint)KZCChatPaint.attach(ta); // draft paints like the sent message (TW-07)
   tools.appendChild(fmtToolbar(ta));
   const atBtn=document.createElement('button');atBtn.type='button';atBtn.className='kzc-fmt__btn kzc-composer__attach';atBtn.innerHTML=icon('paperclip');atBtn.title=t('Attach a file');atBtn.setAttribute('aria-label',t('Attach a file'));
   tools.appendChild(atBtn);
   const rtChip=form.querySelector('#kzc-replyto'),atChip=form.querySelector('#kzc-atchip');
   /* Removable pending chips (reply-to, attachment): label + × that also
      drops the payload so a cancelled chip can never send stale context. */
-  const showChip=(box,labelText,onClear)=>{box.innerHTML='<span class="kzc-chip__label"></span>';box.querySelector('.kzc-chip__label').textContent=labelText;const x=btn(t('Remove'),()=>{onClear();box.hidden=true;box.innerHTML='';},true);x.innerHTML=icon('x');x.classList.add('kzc-chip__x');box.appendChild(x);box.hidden=false;};
-  const setReply=m=>{REPLY_TO=m;rtChip.hidden=!m;rtChip.innerHTML='';if(m)showChip(rtChip,t('Reply to')+': '+m.preview,()=>{REPLY_TO=null;});};
+  const showChip=(box,labelText,onClear,labelHtml)=>{box.innerHTML='<span class="kzc-chip__label"></span>';const lab=box.querySelector('.kzc-chip__label');if(labelHtml){lab.innerHTML=labelText;}else{lab.textContent=labelText;}const x=btn(t('Remove'),()=>{onClear();box.hidden=true;box.innerHTML='';},true);x.innerHTML=icon('x');x.classList.add('kzc-chip__x');box.appendChild(x);box.hidden=false;};
+  const setReply=m=>{REPLY_TO=m;rtChip.hidden=!m;rtChip.innerHTML='';if(m)showChip(rtChip,esc(t('Reply to')+': ')+(window.KZCChatPaint?KZCChatPaint.render(m.preview||''):esc(m.preview||'')),()=>{REPLY_TO=null;},true);};
   let pendingUpload=null; // {uploadId,name,placement} — consumed on send
   const setAttach=a=>{pendingUpload=a;if(!a){atChip.hidden=true;atChip.innerHTML='';return;}showChip(atChip,t('Attachment')+': '+a.name,()=>{pendingUpload=null;});};
   if(SHARE_DOC){showChip(atChip,t('Attachment')+': '+SHARE_DOC.name,()=>{SHARE_DOC=null;});}
@@ -894,7 +897,7 @@ async function viewChat(){
     REPLY_TO=null;SHARE_DOC=null;pendingUpload=null;rtChip.hidden=true;atChip.hidden=true;
     const r=await post('/portal/api/orgs/'+org+'/messages',payload);
     // trigger the pending poll early on the SAME chain — never fork a second
-    if(r.success){inp.value='';if(POLL){clearTimeout(POLL);POLL=null;}pullMessages(gen);}else status(r.message||t('Error'));
+    if(r.success){inp.value='';inp.dispatchEvent(new Event('input'));if(POLL){clearTimeout(POLL);POLL=null;}pullMessages(gen);}else status(r.message||t('Error'));
   });
   await pullMessages(gen);
 }
