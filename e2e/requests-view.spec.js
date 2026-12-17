@@ -68,12 +68,14 @@ test.describe('requests grouped table', () => {
 	test('client + state filters fire the right query params', async ({ page }) => {
 		await page.goto('/index.php/apps/kanzleicheck/?view=requests', { waitUntil: 'domcontentloaded' });
 		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
-		const seen = [];
-		page.on('request', r => { if (/\/api\/portal\/requests(\?|$)/.test(r.url())) seen.push(r.url()); });
-		// state filter → ?state=open
-		await page.selectOption('#kzc-f-state', 'open');
-		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
-		expect(seen.some(u => /[?&]state=open/.test(u))).toBe(true);
+		// quiet refresh keeps the old table painted while the refetch runs —
+		// a DOM wait resolves early and races the request event; wait on the wire
+		const reqsHit = (re) => page.waitForResponse(r => /\/api\/portal\/requests(\?|$)/.test(r.url()) && re.test(r.url()), { timeout: 20000 });
+		// state filter → ?state=closed ('open' is already the default — a
+		// no-op choice correctly refires nothing, so pick a real change)
+		let hit = reqsHit(/[?&]state=closed/);
+		await page.selectOption('#kzc-f-state', 'closed');
+		await hit;
 		// client combobox → ?orgId=<picked org id>
 		const cinp = page.locator('#kzc-f-client');
 		await cinp.click(); // focus browses the roster
@@ -81,13 +83,16 @@ test.describe('requests grouped table', () => {
 		await cres.waitFor({ state: 'visible' });
 		const firstOpt = cres.locator('li[role="option"][data-id]').first();
 		const firstOrg = await firstOpt.getAttribute('data-id');
+		hit = reqsHit(new RegExp('[?&]orgId=' + firstOrg + '([&#]|$)'));
 		await firstOpt.click();
-		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
-		expect(seen.some(u => new RegExp('[?&]orgId=' + firstOrg + '([&#]|$)').test(u))).toBe(true);
-		// mine checkbox → ?mine=1
-		await page.check('#kzc-mine');
-		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
-		expect(seen.some(u => /[?&]mine=1/.test(u))).toBe(true);
+		await hit;
+		// mine scope select → ?mine=1
+		hit = reqsHit(/[?&]mine=1/);
+		await page.selectOption('#kzc-f-mine', '1');
+		await hit;
+		// the wire resolves before the rebuilt panel re-attaches — wait for
+		// the fresh select node, not a stale query
+		await page.locator('#kzc-f-state').waitFor({ state: 'attached' });
 		// values carry the raw enum; labels are real (non-empty) text
 		const pairs = await page.evaluate(() => [...document.querySelectorAll('#kzc-f-state option')].map(o => [o.value, o.textContent.trim()]));
 		expect(pairs.map(p => p[0])).toEqual(['', 'open', 'complete', 'closed']);
@@ -106,54 +111,54 @@ test.describe('requests grouped table', () => {
 		expect(await page.evaluate(() => document.querySelector('#kzc-f-state').value)).toBe('open');
 		const groups0 = await page.evaluate(() => [...document.querySelectorAll('.kzc-req-group__badges .kzc-badge__label')].map(b => b.textContent.trim()));
 		expect(groups0.every(s => !/^(complete|closed|abgeschlossen|geschlossen)$/i.test(s))).toBe(true);
-		// every terminal enum option must still work
+		// every terminal enum option must still work — wire waits, same
+		// quiet-refresh race as the filter test above
 		for (const state of ['complete', 'closed']) {
+			const hit = page.waitForResponse(r => /\/api\/portal\/requests(\?|$)/.test(r.url()) && new RegExp('[?&]state=' + state + '([&#]|$)').test(r.url()), { timeout: 20000 });
 			await page.selectOption('#kzc-f-state', state);
-			await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
-			expect(seen.some(u => new RegExp('[?&]state=' + state + '([&#]|$)').test(u))).toBe(true);
+			await hit;
 		}
 		// and "All states" lifts the filter entirely
+		const unfiltered = page.waitForResponse(r => /\/api\/portal\/requests(\?|$)/.test(r.url()), { timeout: 20000 });
 		await page.selectOption('#kzc-f-state', '');
-		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
-		const last = seen[seen.length - 1];
-		expect(last).not.toMatch(/[?&]state=/);
+		expect((await unfiltered).url()).not.toMatch(/[?&]state=/);
 	});
 
-	test('header lead sits under the title, filter stays bare', async ({ page }) => {
+	test('header lead sits under the title, filter is a recipe-A panel', async ({ page }) => {
 		await page.goto('/index.php/apps/kanzleicheck/?view=requests', { waitUntil: 'domcontentloaded' });
 		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
 		// UX-11: requests is a tab under the Intake chrome — the page lead is
 		// the intake lead now; the old per-view lead no longer owns the header.
 		await expect(page.locator('.kzc-page-header__lead')).toHaveText(/inbound/i);
+		// §3.6b recipe-A — the same panel chrome as the board filter
 		const fltOk = await page.evaluate(() => {
-			const f = document.querySelector('.kzc-req-filters');
-			return !!f && !!f.closest('#kzc-body') && !f.closest('.kzc-page-header');
+			const f = document.querySelector('.kzc-filter-panel');
+			return !!f && !!f.querySelector('form[role="search"]') && !!f.closest('#kzc-body') && !f.closest('.kzc-page-header');
 		});
 		expect(fltOk).toBe(true);
 	});
 
-	test('filter labels sit above fields, mine checkbox is not a chip, upload kind badge hidden', async ({ page }) => {
+	test('filter labels sit above fields, scope select is not a chip, upload kind badge hidden', async ({ page }) => {
 		await page.goto('/index.php/apps/kanzleicheck/?view=requests', { waitUntil: 'domcontentloaded' });
 		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
 		const m = await page.evaluate(() => {
 			const lbl = document.querySelector('label[for="kzc-f-client"]');
 			const sel = document.querySelector('#kzc-f-client');
-			const mine = document.querySelector('#kzc-mine').closest('label');
-			const cs = getComputedStyle(mine);
+			const mine = document.querySelector('#kzc-f-mine');
 			const badges = [...document.querySelectorAll('.kzc-req-item__kind .kzc-badge')].map(b => b.textContent.trim());
 			return {
 				labelAbove: lbl.getBoundingClientRect().bottom <= sel.getBoundingClientRect().top + 1,
 				labelFor: lbl.getAttribute('for'),
-				mineCls: [...mine.classList],
-				mineBorder: cs.borderTopWidth,
+				mineTag: mine && mine.tagName,
+				mineCls: mine ? [...mine.classList] : [],
 				uploadBadges: badges.filter(b => /upload|hochladen/i.test(b)),
 			};
 		});
 		expect(m.labelFor).toBe('kzc-f-client'); // explicit for → a11y
 		expect(m.labelAbove).toBe(true);
-		expect(m.mineCls).toContain('kzc-checkbox-row');
+		expect(m.mineTag).toBe('SELECT'); // a select, not a checkbox — chips read "Scope: Only my clients"
+		expect(m.mineCls).toContain('kzc-input');
 		expect(m.mineCls).not.toContain('kzc-check'); // no chip outline
-		expect(parseFloat(m.mineBorder)).toBe(0);
 		expect(m.uploadBadges).toEqual([]); // upload is the default — only confirm/form earn a badge
 	});
 
