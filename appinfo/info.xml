@@ -368,7 +368,7 @@ Tamamen Nextcloud'unuzun içinde yaşayan müvekkil portalı: dış müvekkiller
 - MySQL／MariaDB、PostgreSQL 或 SQLite
 - Nextcloud 已設定可用的外寄郵件（用於客戶登入驗證碼）
 ]]></description>
-	<version>0.5.0</version>
+	<version>0.5.1</version>
 	<licence>agpl</licence>
 	<author>Alexander Mäule</author>
 	<namespace>KanzleiCheck</namespace>

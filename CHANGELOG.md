@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.5.1 - 2026-12-17
+
+### Fixed
+
+- make first-time org folder creation race-safe
+- message-meta flex row + muted color instead of opacity
+- staff face repairs + orphan upload rows
+
+### Added
+
+- consistent filter chrome + sortable tables across staff views
+- render draft formatting live instead of raw markers
+- staff attachments, task mentions, and composer UX parity
+- visual folder-tree editor + per-kind templates
+
+### Changed
+
+- sync pending worktree changes
+- wait on the wire for requests filter refetches
+- commit regenerated locale files
+- commit pending kanzleicheck worktree changes
+
 ## Unreleased
 
 ### Added

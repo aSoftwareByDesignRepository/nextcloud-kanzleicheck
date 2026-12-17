@@ -1,14 +1,14 @@
 {
-  "name": "kanzleicheck",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Client portal for Nextcloud — passwordless client access, chat, documents, requests and approvals",
-  "scripts": {
-    "e2e": "playwright test",
-    "e2e:install": "playwright install --with-deps chromium"
-  },
-  "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
-    "@playwright/test": "1.59.1"
-  }
+    "name": "kanzleicheck",
+    "version": "0.5.1",
+    "private": true,
+    "description": "Client portal for Nextcloud — passwordless client access, chat, documents, requests and approvals",
+    "scripts": {
+        "e2e": "playwright test",
+        "e2e:install": "playwright install --with-deps chromium"
+    },
+    "devDependencies": {
+        "@axe-core/playwright": "^4.14.0",
+        "@playwright/test": "1.59.1"
+    }
 }
