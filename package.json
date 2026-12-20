@@ -1,6 +1,6 @@
 {
     "name": "kanzleicheck",
-    "version": "0.5.1",
+    "version": "0.5.2",
     "private": true,
     "description": "Client portal for Nextcloud — passwordless client access, chat, documents, requests and approvals",
     "scripts": {
