@@ -602,8 +602,9 @@ body:has(.kzc-portal--app) .kzc-skip-link:focus{transform:none;}
 	box-sizing:border-box;
 }
 /* Chat fills the window under the 20px stripe. The page itself does not
-   scroll: view → card → body → message wrap flex down, and only .kzc-msgs
-   scrolls. The composer stays a flex sibling under that wrap. */
+   scroll: view → thread → message wrap flex down, and only .kzc-msgs
+   scrolls. The composer stays a flex sibling under that wrap. There is
+   no card: the thread is the page column. */
 #body-login:has(.kzc-portal--chat){
 	height:100dvh;
 	max-height:100dvh;
@@ -638,30 +639,25 @@ body:has(.kzc-portal--app) .kzc-skip-link:focus{transform:none;}
 }
 .kzc-portal--chat .kzc-view > h1,
 .kzc-portal--chat .kzc-view > .kzc-status{flex:0 0 auto;}
-.kzc-card--chat{
+.kzc-portal--chat .kzc-thread{
 	width:100%;
-	max-width:56rem;
+	max-width:none;
 	display:flex;
 	flex-direction:column;
 	flex:1 1 auto;
 	min-height:0;
 	min-width:0;
 	overflow:hidden;
-	margin-bottom:0;
+	margin:0;
+	padding:0;
+	background:transparent;
+	border:0;
+	box-shadow:none;
 }
-.kzc-card--chat .kzc-card__header,
-.kzc-card--chat .kzc-pinbanner__host,
-.kzc-card--chat .kzc-msgsearch,
-.kzc-card--chat .kzc-composer{flex:0 0 auto;}
-.kzc-card--chat .kzc-card__body{
-	flex:1 1 auto;
-	min-height:0;
-	min-width:0;
-	display:flex;
-	flex-direction:column;
-	overflow:hidden;
-}
-.kzc-card--chat .kzc-msgs__wrap{
+.kzc-portal--chat .kzc-thread .kzc-pinbanner__host,
+.kzc-portal--chat .kzc-thread .kzc-msgsearch,
+.kzc-portal--chat .kzc-thread .kzc-composer{flex:0 0 auto;}
+.kzc-portal--chat .kzc-thread .kzc-msgs__wrap{
 	position:relative;
 	flex:1 1 auto;
 	min-height:0;
@@ -670,15 +666,15 @@ body:has(.kzc-portal--app) .kzc-skip-link:focus{transform:none;}
 	flex-direction:column;
 	overflow:hidden;
 }
-.kzc-card--chat .kzc-msgs{
+.kzc-portal--chat .kzc-thread .kzc-msgs{
 	flex:1 1 auto;
 	min-height:0;
 	max-height:none;
 	overflow-x:hidden;
 	overflow-y:auto;
 }
-.kzc-card--chat .kzc-msg{min-width:0;overflow-wrap:anywhere;}
-.kzc-card--chat .kzc-msg__body{min-width:0;max-width:100%;overflow-wrap:anywhere;}
+.kzc-portal--chat .kzc-thread .kzc-msg{min-width:0;overflow-wrap:anywhere;}
+.kzc-portal--chat .kzc-thread .kzc-msg__body{min-width:0;max-width:100%;overflow-wrap:anywhere;}
 .kzc-nav-toggle{
 	display:none;
 	box-sizing:border-box;
@@ -830,6 +826,6 @@ body:has(.kzc-portal--app) .kzc-skip-link:focus{transform:none;}
 .kzc-hit { display:flex; flex-direction:column; gap:2px; width:100%; padding:var(--kzc-space-2,8px); border:0; border-bottom:1px solid var(--color-border); background:transparent; font:inherit; text-align:start; cursor:pointer; }
 .kzc-hit:hover { background:var(--color-background-hover); }
 .kzc-hit__who { font-size:var(--kzc-fs-sm,.875rem); color:var(--color-text-maxcontrast); }
-.kzc-card--drop { outline:2px dashed var(--kzc-primary, var(--color-primary-element)); outline-offset:-4px; }
+.kzc-thread--drop { outline:2px dashed var(--kzc-primary, var(--color-primary-element)); outline-offset:-4px; }
 .kzc-msg .kzc-kebab__host { margin-inline-start:auto; }
 .kzc-msg:hover .kzc-kebab, .kzc-msg:focus-within .kzc-kebab { opacity:1; }

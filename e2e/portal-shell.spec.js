@@ -188,7 +188,7 @@ test.describe('client portal shell', () => {
 		overflows.forEach((overflow) => expect(overflow).toBeLessThanOrEqual(1));
 	});
 
-	test('chat keeps the reply box on screen and scrolls messages inside the card', async ({ page }) => {
+	test('chat has no card wrapper and keeps the reply box on screen', async ({ page }) => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		const messages = Array.from({ length: 40 }, (_, i) => ({
 			id: i + 1,
@@ -219,34 +219,42 @@ test.describe('client portal shell', () => {
 		const composer = page.locator('#kzc-cf');
 		const list = page.locator('#kzc-msgs');
 		await expect(composer).toBeVisible();
+		await expect(page.locator('#kzc-view .kzc-card')).toHaveCount(0);
+		await expect(page.locator('#kzc-view .kzc-card__header')).toHaveCount(0);
+		await expect(page.locator('#kzc-view')).not.toContainText('Your conversation with the office');
 		await expect(list.locator('.kzc-msg')).toHaveCount(40);
 		const fit = await page.evaluate(() => {
 			const composer = document.querySelector('#kzc-cf');
-			const card = document.querySelector('.kzc-card--chat');
+			const thread = document.querySelector('.kzc-thread');
 			const list = document.querySelector('#kzc-msgs');
 			const bubble = list.querySelector('.kzc-msg');
 			const cr = composer.getBoundingClientRect();
-			const cardr = card.getBoundingClientRect();
+			const tr = thread.getBoundingClientRect();
 			const lr = list.getBoundingClientRect();
 			const br = bubble.getBoundingClientRect();
+			const ts = getComputedStyle(thread);
 			return {
 				composerBottom: cr.bottom,
 				composerTop: cr.top,
 				viewH: window.innerHeight,
 				pageScroll: document.documentElement.scrollHeight - window.innerHeight,
 				listScrolls: list.scrollHeight > list.clientHeight + 8,
-				bubblePastCard: br.right - cardr.right,
-				listPastCard: lr.bottom - cardr.bottom,
-				composerPastCard: cr.bottom - cardr.bottom,
+				bubblePastThread: br.right - tr.right,
+				listPastThread: lr.bottom - tr.bottom,
+				composerPastThread: cr.bottom - tr.bottom,
+				threadBorder: ts.borderTopWidth,
+				threadBackground: ts.backgroundColor,
 			};
 		});
 		expect(fit.composerBottom).toBeLessThanOrEqual(fit.viewH + 1);
 		expect(fit.composerTop).toBeGreaterThan(200);
 		expect(fit.pageScroll).toBeLessThanOrEqual(1);
 		expect(fit.listScrolls).toBe(true);
-		expect(fit.bubblePastCard).toBeLessThanOrEqual(1);
-		expect(fit.listPastCard).toBeLessThanOrEqual(1);
-		expect(fit.composerPastCard).toBeLessThanOrEqual(1);
+		expect(fit.bubblePastThread).toBeLessThanOrEqual(1);
+		expect(fit.listPastThread).toBeLessThanOrEqual(1);
+		expect(fit.composerPastThread).toBeLessThanOrEqual(1);
+		expect(fit.threadBorder).toBe('0px');
+		expect(fit.threadBackground === 'rgba(0, 0, 0, 0)' || fit.threadBackground === 'transparent').toBe(true);
 	});
 
 	test('a failed to-do load is not shown as all done', async ({ page }) => {

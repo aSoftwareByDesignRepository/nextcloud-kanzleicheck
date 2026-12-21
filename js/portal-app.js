@@ -776,26 +776,24 @@ async function viewChat(){
   CHAT_STATE={day:'',unreadDone:false,lastRead:0,windowed:false,pinnedCount:0,latestPinned:null,onPinChange:()=>{pullMessages(POLL_GEN);}};
   const gen=++POLL_GEN,org=ORG;
   el.innerHTML='<h1>'+esc(t('Chat'))+'</h1><div id="kzc-live" role="status" aria-live="polite" class="kzc-status"></div>';
-  const orgRow=ORGS.find(o=>o.id===org);
-  /* Same shell as the staff thread: a card with a header (who you are
-     talking to + why it is live) containing the canvas and composer. */
-  const c=card('chat',(orgRow&&orgRow.name)||t('Chat'),t('Your conversation with the office — new replies appear automatically.'));
-  c.card.classList.add('kzc-card--chat');
-  c.body.appendChild(h('<div id="kzc-pinbanner" class="kzc-pinbanner__host"></div>'));
+  /* No card and no org banner: the client already knows who they are,
+     and a bordered card inside the page was a box in a box. */
+  const thread=h('<div class="kzc-thread"></div>').firstElementChild;
+  thread.appendChild(h('<div id="kzc-pinbanner" class="kzc-pinbanner__host"></div>'));
   /* UX-06 in-chat search: form submits ?q=, hits open the same
      ?around jump as the pinned list. */
   const sform=h('<form id="kzc-msgsearch" class="kzc-msgsearch" role="search"><label class="kzc-sr-only" for="kzc-msgq">'+esc(t('Search messages'))+'</label><input id="kzc-msgq" class="kzc-input" type="search" minlength="2" placeholder="'+esc(t('Search messages'))+'"><button class="kzc-btn kzc-btn--flat">'+esc(t('Search'))+'</button></form>').firstElementChild;
-  c.body.appendChild(sform);
-  c.body.appendChild(h('<div class="kzc-msgs__wrap"><div id="kzc-msgs" class="kzc-msgs"></div><button id="kzc-latest" type="button" class="kzc-latest" hidden>'+esc(t('↓ Latest'))+'</button></div>'));
+  thread.appendChild(sform);
+  thread.appendChild(h('<div class="kzc-msgs__wrap"><div id="kzc-msgs" class="kzc-msgs"></div><button id="kzc-latest" type="button" class="kzc-latest" hidden>'+esc(t('↓ Latest'))+'</button></div>'));
   const form=h('<form id="kzc-cf" class="kzc-composer"><div class="kzc-composer__tools"></div><p id="kzc-replyto" class="kzc-replyto" hidden></p><p id="kzc-atchip" class="kzc-atchip" hidden></p><div class="kzc-composer__row"><label class="kzc-sr-only" for="kzc-cm">'+esc(t('Write a message…'))+'</label><textarea id="kzc-cm" class="kzc-textarea" rows="4" maxlength="4000" autocomplete="off" placeholder="'+esc(t('Write a message…'))+'"></textarea><button class="kzc-btn kzc-btn--primary">'+esc(t('Send'))+'</button></div></form>').firstElementChild;
-  c.body.appendChild(form);
-  el.appendChild(c.card);
+  thread.appendChild(form);
+  el.appendChild(thread);
   const ta=form.querySelector('#kzc-cm'),tools=form.querySelector('.kzc-composer__tools');
-  const msgsBox=c.body.querySelector('#kzc-msgs');
+  const msgsBox=thread.querySelector('#kzc-msgs');
   /* ↓latest pill: while an ?around window is showing, return to the live
      tail (LAST refetches gap — jumped ids stay deduped by paint guard). */
-  c.body.querySelector('#kzc-latest').addEventListener('click',()=>{
-    const pill=c.body.querySelector('#kzc-latest');pill.hidden=true;
+  thread.querySelector('#kzc-latest').addEventListener('click',()=>{
+    const pill=thread.querySelector('#kzc-latest');pill.hidden=true;
     CHAT_STATE.windowed=false;LAST=0;msgsBox.innerHTML='';CHAT_STATE.day='';CHAT_STATE.unreadDone=false;
     pullMessages(gen);
   });
@@ -844,10 +842,10 @@ async function viewChat(){
       attachFile(named);return;
     }}
   });
-  c.card.addEventListener('dragover',e=>{e.preventDefault();c.card.classList.add('kzc-card--drop');});
-  c.card.addEventListener('dragleave',e=>{if(!c.card.contains(e.relatedTarget))c.card.classList.remove('kzc-card--drop');});
-  c.card.addEventListener('drop',e=>{
-    e.preventDefault();c.card.classList.remove('kzc-card--drop');
+  thread.addEventListener('dragover',e=>{e.preventDefault();thread.classList.add('kzc-thread--drop');});
+  thread.addEventListener('dragleave',e=>{if(!thread.contains(e.relatedTarget))thread.classList.remove('kzc-thread--drop');});
+  thread.addEventListener('drop',e=>{
+    e.preventDefault();thread.classList.remove('kzc-thread--drop');
     const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
     if(f)attachFile(f);
   });
