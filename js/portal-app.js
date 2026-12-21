@@ -815,13 +815,15 @@ function msgRow(org,m,opts){
   }
   if(m.kind==='system'||m.pending)return row;
   const doReply=()=>{if(window.__KZC_SET_REPLY)window.__KZC_SET_REPLY({id:m.id,preview:(m.body||'').slice(0,80)});const ta=document.getElementById('kzc-cm');if(ta)ta.focus();};
-  const kb=window.CheckViewComponents.kebabMenu({
-    className:'kzc-kebab',
-    label:t('Message actions'),
-    items:[
-      {id:'reply',label:t('Reply'),onPick:doReply},
-      {id:'copy',label:t('Copy text'),onPick:async()=>{try{await navigator.clipboard.writeText(m.body||'');status(t('Copied'));}catch(e){status(t('Could not copy — select the text and copy it yourself.'));}}},
-      {id:'pin',label:m.pinned?t('Unpin'):t('Pin'),onPick:async()=>{
+  const msgItems=[
+    {id:'reply',label:t('Reply'),onPick:doReply},
+    {id:'copy',label:t('Copy text'),onPick:async()=>{try{await navigator.clipboard.writeText(m.body||'');status(t('Copied'));}catch(e){status(t('Could not copy — select the text and copy it yourself.'));}}},
+  ];
+  if(m.uploadId||m.fileId){
+    const fileUrl=base+'/portal/api/orgs/'+org+'/chat/files/'+m.id;
+    msgItems.push({id:'download',label:t('Download'),onPick:()=>{const a=document.createElement('a');a.href=fileUrl;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();}});
+  }
+  msgItems.push({id:'pin',label:m.pinned?t('Unpin'):t('Pin'),onPick:async()=>{
         const r=await put('/portal/api/orgs/'+org+'/messages/'+m.id+'/pin',{pinned:m.pinned?0:1}).catch(()=>({success:false}));
         if(!r.success){status(t('Could not save — try again.'));return;}
         m.pinned=!m.pinned;
@@ -835,8 +837,11 @@ function msgRow(org,m,opts){
         const kept={onPinChange:opts.onPinChange,grouped:row.classList.contains('kzc-msg--cont'),showName:!!row.querySelector('.kzc-msg__who'),tail:!time||!time.hidden};
         row.replaceWith(msgRow(org,m,kept));
         if(opts.onPinChange)opts.onPinChange();
-      }},
-    ]});
+      }});
+  const kb=window.CheckViewComponents.kebabMenu({
+    className:'kzc-kebab',
+    label:t('Message actions'),
+    items:msgItems});
   kb.el.querySelector('button').addEventListener('click',()=>{
     const menu=kb.el.querySelector('.kzc-kebab-menu');
     if(!menu||menu.hidden)return;

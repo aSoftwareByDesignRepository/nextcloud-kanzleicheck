@@ -1,8 +1,8 @@
 // @ts-check
 /**
- * Staff conversation composer layout — full-width textarea inside a light-grey
- * composer tray, ≥3 rows that scrolls beyond, Enter sends, Shift+Enter
- * newlines without sending.
+ * Staff conversation uses the guest column: one-line field in a 12px pill,
+ * circular send, search collapsed until opened, composer docked to the
+ * viewport. Enter sends, Shift+Enter adds a newline.
  */
 const { test, expect } = require('@playwright/test');
 const { login, hasCreds, creds } = require('../tests/e2e/helpers/auth.js');
@@ -39,7 +39,7 @@ test.describe('staff conversation composer', () => {
 		if (orgId > 0) await api(request)('POST', `/api/portal/orgs/${orgId}/offboard`, {});
 	});
 
-	test('textarea spans the grey composer tray, ≥3 rows, scrolls beyond', async ({ page }) => {
+	test('the field is a 12px pill, search stays closed, and the composer stays on screen', async ({ page }) => {
 		test.skip(!authed, 'no creds');
 		await login(page, creds());
 		await page.goto(`${APP}/?view=inbox&org=${orgId}`, { waitUntil: 'domcontentloaded' });
@@ -49,9 +49,20 @@ test.describe('staff conversation composer', () => {
 		await cm.waitFor({ state: 'visible', timeout: 15000 });
 
 		await expect(cm).toHaveJSProperty('tagName', 'TEXTAREA');
-		await expect(cm).toHaveAttribute('rows', '3');
+		await expect(cm).toHaveAttribute('rows', '1');
 		await expect(page.locator('#kzc-page-actions').getByRole('button', { name: 'All messages' })).toBeVisible();
-		await expect(page.locator('.kzc-card--chat .kzc-card__header')).toHaveCount(0);
+		await expect(page.locator('#kzc-page-title')).toHaveText(/Chat - Composer Mandat/);
+		await expect(page.locator('.kzc-staffchat .kzc-chathead__title')).toHaveCount(0);
+		await expect(page.locator('#kzc-download')).toHaveAttribute('href', /\/orgs\/\d+\/transcript$/);
+		const sameTools = await Promise.all([
+			page.locator('#kzc-download').boundingBox(),
+			page.locator('#kzc-search-toggle').boundingBox(),
+			page.locator('#kzc-page-actions').getByRole('button', { name: 'All messages' }).boundingBox(),
+		]).then(([a, b, c]) => !!(a && b && c && a.y < c.y + c.height && c.y < a.y + a.height && b.y < c.y + c.height && c.y < b.y + b.height));
+		expect(sameTools).toBe(true);
+		expect(await cm.evaluate((el) => getComputedStyle(el).resize)).toBe('none');
+		await expect(page.locator('#kzc-msgsearch')).toBeHidden();
+		await page.locator('#kzc-search-toggle').click();
 		const search = page.locator('#kzc-msgsearch');
 		const msgs = page.locator('#kzc-msgs');
 		await expect(search).toBeVisible();
@@ -63,32 +74,19 @@ test.describe('staff conversation composer', () => {
 		if (!dock || !viewport) throw new Error('composer box missing');
 		expect(dock.y + dock.height).toBeLessThanOrEqual(viewport.height + 1);
 		expect(await msgs.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
-		const [cmBox, cfBox, btnBox] = await Promise.all([cm.boundingBox(), cf.boundingBox(), btn.boundingBox()]);
-		if (!cmBox || !cfBox || !btnBox) throw new Error('composer box missing');
-		// ≥3 rows visible from the start (rows="3" → ~3 lines + padding)
-		expect(cmBox.height).toBeGreaterThanOrEqual(60);
-		// field spans the tray: starts at the left padding, button is the only
-		// thing right of it (button + gaps + padding stay under ~20%)
-		expect(cmBox.x - cfBox.x).toBeLessThanOrEqual(16);
-		expect(cmBox.width / cfBox.width).toBeGreaterThan(0.80);
+		const pill = page.locator('.kzc-fieldpill');
+		const [cmBox, cfBox, btnBox, pillBox] = await Promise.all([cm.boundingBox(), cf.boundingBox(), btn.boundingBox(), pill.boundingBox()]);
+		if (!cmBox || !cfBox || !btnBox || !pillBox) throw new Error('composer box missing');
+		expect(cmBox.height).toBeGreaterThanOrEqual(48);
+		expect(cmBox.height).toBeLessThan(80);
+		expect(pillBox.x - cfBox.x).toBeLessThanOrEqual(8);
 		expect(cfBox.x + cfBox.width - (btnBox.x + btnBox.width)).toBeLessThan(16);
+		const radius = await pill.evaluate((el) => parseFloat(getComputedStyle(el).borderRadius));
+		const bubble = await page.locator('#kzc-msgs .kzc-msg').first().evaluate((el) => parseFloat(getComputedStyle(el).borderRadius));
+		expect(Math.abs(radius - bubble)).toBeLessThanOrEqual(1);
+		const sendRadius = await btn.evaluate((el) => parseFloat(getComputedStyle(el).borderRadius));
+		expect(sendRadius).toBeGreaterThanOrEqual(20);
 
-		// composer tray carries a light-grey surface (theme-safe color-mix tint,
-		// near-equal channels, clearly lighter than ink). Chromium serializes
-		// color-mix() as `color(srgb r g b / a)` with 0..1 channels; accept the
-		// legacy rgb() form too.
-		const bg = await cf.evaluate((el) => getComputedStyle(el).backgroundColor);
-		let ch, alpha;
-		const srgb = bg.match(/color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)/);
-		const rgb = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
-		if (srgb) { ch = [+srgb[1], +srgb[2], +srgb[3]]; alpha = srgb[4]; }
-		else if (rgb) { ch = [+rgb[1] / 255, +rgb[2] / 255, +rgb[3] / 255]; alpha = rgb[4]; }
-		else throw new Error(`composer bg not a color: ${bg}`);
-		expect(alpha === undefined || +alpha > 0).toBe(true);
-		expect(Math.max(...ch) - Math.min(...ch)).toBeLessThan(0.05);
-		expect(Math.min(...ch)).toBeGreaterThan(0.75);
-
-		// scrollable past the visible rows
 		await cm.fill(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7', 'l8'].join('\n'));
 		expect(await cm.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
 	});
@@ -99,6 +97,39 @@ test.describe('staff conversation composer', () => {
 		await page.goto(`${APP}/?view=inbox&org=${orgId}`, { waitUntil: 'domcontentloaded' });
 		const cm = page.locator('#kzc-cm');
 		await cm.waitFor({ state: 'visible', timeout: 15000 });
+		const title = page.locator('#kzc-page-title');
+		await expect(title).toBeVisible();
+		await expect(title).toHaveText(/^Chat - /);
+		const back = page.locator('#kzc-page-actions .kzc-btn');
+		const sameRow = await Promise.all([title.boundingBox(), back.boundingBox()]).then(([a, b]) => {
+			if (!a || !b) return false;
+			return a.y < b.y + b.height && b.y < a.y + a.height;
+		});
+		expect(sameRow).toBe(true);
+		await expect(page.locator('.kzc-fmt [data-fmt="link"]')).toHaveCount(0);
+		await cm.focus();
+		const focus = await cm.evaluate((el) => {
+			const field = getComputedStyle(el);
+			const pill = getComputedStyle(el.closest('.kzc-fieldpill'));
+			const probe = document.createElement('div');
+			probe.style.color = 'var(--color-primary-element)';
+			document.body.appendChild(probe);
+			const primary = getComputedStyle(probe).color;
+			probe.remove();
+			return {
+				outline: field.outlineStyle,
+				shadow: field.boxShadow,
+				fieldBorder: field.borderTopWidth,
+				pill: pill.borderTopColor,
+				pillWidth: pill.borderTopWidth,
+				primary,
+			};
+		});
+		expect(focus.outline).toBe('none');
+		expect(focus.shadow).toBe('none');
+		expect(focus.fieldBorder).toBe('0px');
+		expect(parseFloat(focus.pillWidth)).toBeGreaterThan(0);
+		expect(focus.pill).toBe(focus.primary);
 
 		await cm.fill('zeile eins\nzeile zwei');
 		await cm.press('Enter');
@@ -111,5 +142,19 @@ test.describe('staff conversation composer', () => {
 		await expect(cm).toHaveValue('draft\n');
 		await page.waitForTimeout(800);
 		expect(await page.locator('.kzc-msg').count()).toBe(before);
+	});
+
+	test('the page crumb is gone and Menu stays on a narrow screen', async ({ page }) => {
+		test.skip(!authed, 'no creds');
+		await login(page, creds());
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto(`${APP}/?view=inbox`, { waitUntil: 'domcontentloaded' });
+		await page.locator('#kzc-page-title').waitFor({ state: 'visible', timeout: 15000 });
+		await expect(page.locator('.kzc-breadcrumb')).toBeHidden();
+		await expect(page.locator('.kzc-page-header__top')).toBeHidden();
+		await page.setViewportSize({ width: 390, height: 800 });
+		await expect(page.locator('.kzc-breadcrumb')).toBeHidden();
+		await expect(page.locator('#kzc-nav-toggle')).toBeVisible();
+		await expect(page.locator('#kzc-page-title')).toBeVisible();
 	});
 });

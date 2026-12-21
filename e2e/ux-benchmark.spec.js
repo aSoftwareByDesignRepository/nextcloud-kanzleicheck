@@ -10,12 +10,10 @@
  * default dev password when the box diverges from nextcloud_password.
  */
 const { test, expect } = require('@playwright/test');
-const path = require('path');
 const { spawnSync } = require('child_process');
 const { login, hasCreds, creds } = require('../tests/e2e/helpers/auth.js');
 
 const APP = '/index.php/apps/kanzleicheck';
-const COMPOSE_ROOT = path.resolve(__dirname, '../..');
 const authed = hasCreds();
 const TAG = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const REF = 'UXB-E2E-' + TAG;
@@ -26,10 +24,10 @@ let convId = 0;
 let taskId = 0;
 
 function db(sql) {
-	const r = spawnSync('docker', ['compose', 'exec', '-T', 'mariadb', 'mariadb',
+	const r = spawnSync('docker', ['exec', '-i', 'nextcloud-mariadb', 'mariadb',
 		'-unextcloud', '-p' + (process.env.KZC_DB_PASSWORD || 'nextcloud_password'),
 		'nextcloud', '-N', '-e', sql],
-	{ cwd: COMPOSE_ROOT, encoding: 'utf8', timeout: 60_000 });
+	{ encoding: 'utf8', timeout: 60_000 });
 	return (r.stdout || '').trim();
 }
 
@@ -100,31 +98,25 @@ DELETE FROM oc_kzc_org WHERE id=${orgId};`);
 		// kebab reveals on hover (pointer:fine); keyboard users get it via Tab
 		await msg.hover();
 		await msg.locator('.kzc-kebab').click();
-		await msg.locator('.kzc-kebab-menu__item', { hasText: /pin|anpinn/i }).click();
-		await page.locator('#kzc-pinbanner .kzc-pinbanner').waitFor({ state: 'visible', timeout: 15000 });
-		// banner opens the pinned list dialog
-		await page.locator('#kzc-pinbanner .kzc-pinbanner').click();
-		const dlg = page.locator('dialog[open]');
-		await dlg.waitFor({ state: 'visible', timeout: 5000 });
-		await dlg.locator('.kzc-dialog__close').click();
-		await dlg.waitFor({ state: 'detached', timeout: 5000 });
-		// unpin through the same kebab — banner must disappear (idempotent flag, not a dup row)
-		const pinnedMsg = page.locator('#kzc-msgs .kzc-msg').first();
-		await pinnedMsg.hover();
-		await pinnedMsg.locator('.kzc-kebab').click();
-		await pinnedMsg.locator('.kzc-kebab-menu__item', { hasText: /unpin|lös/i }).click();
-		await expect(page.locator('#kzc-pinbanner .kzc-pinbanner')).toHaveCount(0);
+		await msg.locator('.kzc-kebab-menu__item', { hasText: /^pin$|^anpinnen$/i }).click();
+		const pinRow = page.locator('#kzc-pinbar .kzc-pinbar__row');
+		await pinRow.waitFor({ state: 'visible', timeout: 15000 });
+		await pinRow.locator('.kzc-pinbar__unpin').click();
+		await expect(page.locator('#kzc-pinbar .kzc-pinbar__row')).toHaveCount(0);
 	});
 
 	test('chat: in-conversation search finds a hit and jumps to it', async ({ page }) => {
 		test.skip(!authed, 'no creds');
 		await login(page, creds());
 		await openConv(page);
+		await page.locator('#kzc-search-toggle').click();
 		await page.locator('#kzc-msgq').fill(NEEDLE);
-		await page.locator('#kzc-msgsearch button').last().click();
-		const hit = page.locator('#kzc-msgs .kzc-hit').first();
+		await page.locator('#kzc-msgq').press('Enter');
+		const hit = page.locator('#kzc-hits .kzc-hit').first();
 		await hit.waitFor({ state: 'visible', timeout: 15000 });
 		await expect(hit).toContainText(NEEDLE.slice(0, 12));
+		const before = await page.locator('#kzc-msgs .kzc-msg').count();
+		expect(before).toBeGreaterThan(0);
 		await hit.click();
 		// jump lands in a windowed view: ↓latest pill offers the way back to the tail
 		await page.locator('#kzc-latest').waitFor({ state: 'visible', timeout: 15000 });

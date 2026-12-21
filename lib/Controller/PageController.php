@@ -217,6 +217,10 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 		if (is_file(__DIR__ . '/../../js/chat-paint.js')) {
 			Util::addScript(Application::APP_ID, 'chat-paint');
 		}
+		// Grouping, tail, and “can this send?” — same module the guest portal uses.
+		if (is_file(__DIR__ . '/../../js/chat-transcript.js')) {
+			Util::addScript(Application::APP_ID, 'chat-transcript');
+		}
 		if (is_file(__DIR__ . '/../../js/staff-directory.js')) {
 			Util::addScript(Application::APP_ID, 'staff-directory');
 		}

@@ -47,6 +47,7 @@ use OCA\KanzleiCheck\Service\UploadService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
+use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\StreamResponse;
 use OCP\IGroupManager;
@@ -235,8 +236,81 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		$p = $this->chat->pinnedForConv($convId);
 		return $this->ok(['messages' => $msgs, 'state' => $conv->getState(),
 			'pinnedCount' => $p['count'], 'latestPinned' => $p['latest'] !== null ? $dto($p['latest']) : null,
+			'pinned' => array_map(static fn ($m): array => [
+				'id' => (int)$m->getId(),
+				'body' => \OCA\KanzleiCheck\Service\ChatRender::preview((string)$m->getBody()),
+			], $p['list']),
 			'lastRead' => $this->chat->lastReadFor($convId, $this->staffUid),
 			'counterpartRead' => $this->chat->counterpartRead($convId, $this->staffUid)]);
+	}
+
+	/** Whole conversation as plain text. Staff session, same formatter as the guest export. */
+	#[NoAdminRequired] #[NoCSRFRequired]
+	public function transcript(int $orgId): DataDownloadResponse {
+		$this->org($orgId);
+		$org = $this->orgs->find($orgId);
+		if ($org === null) {
+			throw new NotFoundException();
+		}
+		$conv = $this->chat->convForOrg($orgId);
+		if ($conv === null) {
+			throw new NotFoundException();
+		}
+		$l = \OCP\Server::get(\OCP\L10N\IFactory::class)->get('kanzleicheck');
+		$you = $l->t('You');
+		$office = $l->t('The office');
+		$guest = $l->t('Client');
+		$viewer = $this->staffUid;
+		$rows = [];
+		$after = 0;
+		$cap = 2000;
+		while (count($rows) < $cap) {
+			$batch = $this->messages->listAfter((int)$conv->getId(), $after, 100);
+			if ($batch === []) {
+				break;
+			}
+			foreach ($batch as $m) {
+				$after = (int)$m->getId();
+				$dto = $this->chat->messageDto($m);
+				$name = isset($dto['attach']['name']) ? str_replace('%', '%%', (string)$dto['attach']['name']) : null;
+				$file = $name !== null && $name !== '' ? (string)$l->t('Attachment: %s', [$name]) : null;
+				$rows[] = [
+					'at' => $m->getCreatedAt()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i') . ' UTC',
+					'who' => \OCA\KanzleiCheck\Service\ChatTranscript::who(
+						(string)$m->getAuthor(),
+						(string)$m->getAuthorKind(),
+						$viewer,
+						$this->actors->displayName($m->getAuthor()),
+						$you,
+						$office,
+						$guest,
+					),
+					'body' => (string)$m->getBody(),
+					'file' => $file,
+				];
+				if (count($rows) >= $cap) {
+					break;
+				}
+			}
+			if (count($batch) < 100) {
+				break;
+			}
+		}
+		$tail = null;
+		if (count($rows) >= $cap && $this->messages->listAfter((int)$conv->getId(), $after, 1) !== []) {
+			$tail = (string)$l->t('This file stops after 2000 messages.');
+		}
+		$text = \OCA\KanzleiCheck\Service\ChatTranscript::text(
+			(string)$l->t('Conversation'),
+			(string)$l->t('Exported: %s', [(new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i') . ' UTC']),
+			$rows,
+			$tail,
+		);
+		$name = \OCA\KanzleiCheck\Service\SafeFilenameService::sanitizeForContentDisposition($org->getName() . '-conversation.txt');
+		if (!str_ends_with(strtolower($name), '.txt')) {
+			$name = 'conversation.txt';
+		}
+		return new DataDownloadResponse($text, $name, 'text/plain');
 	}
 
 	/** UX-01 pin/unpin — idempotent flag set, audit chat.pin/chat.unpin. */

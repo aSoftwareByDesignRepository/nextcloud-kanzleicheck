@@ -12,6 +12,7 @@ return [
 		['name' => 'staffApi#overview', 'url' => '/api/portal/overview', 'verb' => 'GET'],
 		['name' => 'staffApi#inbox', 'url' => '/api/portal/inbox', 'verb' => 'GET'],
 		['name' => 'staffApi#messages', 'url' => '/api/portal/orgs/{orgId}/messages', 'verb' => 'GET', 'requirements' => ['orgId' => '\d+']],
+		['name' => 'staffApi#transcript', 'url' => '/api/portal/orgs/{orgId}/transcript', 'verb' => 'GET', 'requirements' => ['orgId' => '\d+']],
 		['name' => 'staffApi#sendMessage', 'url' => '/api/portal/orgs/{orgId}/messages', 'verb' => 'POST', 'requirements' => ['orgId' => '\d+']],
 		['name' => 'staffApi#pinMessage', 'url' => '/api/portal/orgs/{orgId}/messages/{msgId}/pin', 'verb' => 'PUT', 'requirements' => ['orgId' => '\d+', 'msgId' => '\d+']],
 		['name' => 'staffApi#globalSearch', 'url' => '/api/staff/search', 'verb' => 'GET'],

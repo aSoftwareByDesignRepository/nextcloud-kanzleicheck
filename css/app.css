@@ -1752,3 +1752,239 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 		grid-column: auto;
 	}
 }
+
+/* Staff conversation uses the guest thread. The page heading
+   ("Chat - client") shares the header row with All messages. The
+   icon stays out so that row is just the title and the button. */
+#app-content.kzc-staff--chat .kzc-page-header__icon{display:none;}
+#app-content.kzc-staff--chat .kzc-page-header__main{
+	display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;
+	gap:var(--kzc-space-3,12px);min-height:0;
+}
+#app-content.kzc-staff--chat .kzc-page-header__text{flex:1 1 auto;min-width:0;}
+#app-content.kzc-staff--chat .kzc-page-header__text h1{
+	overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#app-content.kzc-staff--chat .kzc-page-header__actions{
+	flex:0 0 auto;grid-column:auto;justify-content:flex-end;
+}
+#app-content.kzc-staff--chat .kzc-page-header{margin-bottom:var(--kzc-space-2,8px);}
+#app-content.kzc-app .kzc-staffchat{
+	flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;
+	border:0;background:transparent;box-shadow:none;padding:0;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-thread{
+	flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-chathead,
+#app-content.kzc-app .kzc-staffchat .kzc-msgsearch,
+#app-content.kzc-app .kzc-staffchat .kzc-hits,
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar,
+#app-content.kzc-app .kzc-staffchat .kzc-composer,
+#app-content.kzc-app .kzc-staffchat .kzc-conv-archived{flex:0 0 auto;}
+#app-content.kzc-app .kzc-staffchat .kzc-msgs{gap:2px;}
+#app-content.kzc-app .kzc-staffchat .kzc-msg{position:relative;}
+#app-content.kzc-app .kzc-staffchat .kzc-msg--run{margin-top:6px;}
+#app-content.kzc-app .kzc-staffchat .kzc-msg--run:first-child{margin-top:0;}
+#app-content.kzc-app .kzc-staffchat .kzc-msg__who{display:block;font-weight:700;font-size:var(--kzc-fs-sm,.875rem);margin-bottom:2px;}
+#app-content.kzc-app .kzc-staffchat .kzc-msg__meta{min-height:0;justify-content:flex-end;margin-top:2px;}
+#app-content.kzc-app .kzc-staffchat .kzc-msg__meta:not(:has(> :not([hidden]))){display:none;}
+#app-content.kzc-app .kzc-staffchat .kzc-msg__time{font-size:.75rem;color:var(--color-text-maxcontrast);}
+#app-content.kzc-app .kzc-staffchat .kzc-msg:hover .kzc-kebab,
+#app-content.kzc-app .kzc-staffchat .kzc-msg:focus-within .kzc-kebab{opacity:1;}
+#app-content.kzc-app .kzc-staffchat .kzc-msg .kzc-kebab__host{
+	position:absolute;top:0;inset-inline-end:0;z-index:2;margin:0;pointer-events:none;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-msg--mine .kzc-kebab__host{inset-inline-end:auto;inset-inline-start:0;}
+#app-content.kzc-app .kzc-staffchat .kzc-msg:hover .kzc-kebab__host,
+#app-content.kzc-app .kzc-staffchat .kzc-msg:focus-within .kzc-kebab__host{pointer-events:auto;}
+#app-content.kzc-app .kzc-staffchat .kzc-msg:focus-within{z-index:4;}
+#app-content.kzc-app .kzc-staffchat .kzc-msg .kzc-kebab,
+#app-content.kzc-app .kzc-staffchat .kzc-msg .kzc-kebab:hover,
+#app-content.kzc-app .kzc-staffchat .kzc-msg .kzc-kebab:focus,
+#app-content.kzc-app .kzc-staffchat .kzc-msg .kzc-kebab:active{
+	background:var(--color-main-background) !important;
+	color:var(--color-main-text) !important;
+	border:1px solid var(--color-border) !important;
+	margin:0 !important;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-msg .kzc-kebab-menu{background:var(--color-main-background);color:var(--color-main-text);}
+#app-content.kzc-app .kzc-staffchat .kzc-msg .kzc-kebab-menu.kzc-kebab-menu--up{top:auto;bottom:100%;}
+#app-content.kzc-app .kzc-staffchat .kzc-msg .kzc-kebab-menu__item,
+#app-content.kzc-app .kzc-staffchat .kzc-msg .kzc-kebab-menu__item:hover,
+#app-content.kzc-app .kzc-staffchat .kzc-msg .kzc-kebab-menu__item:focus,
+#app-content.kzc-app .kzc-staffchat .kzc-msg .kzc-kebab-menu__item:active{
+	background:transparent !important;
+	color:var(--color-main-text) !important;
+	border:0 !important;
+	margin:0 !important;
+	font-weight:400 !important;
+	height:auto !important;
+	min-height:44px !important;
+	text-align:start !important;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-msg .kzc-kebab-menu__item:hover,
+#app-content.kzc-app .kzc-staffchat .kzc-msg .kzc-kebab-menu__item:focus-visible{
+	background:color-mix(in srgb,var(--color-main-text) 8%,transparent) !important;
+}
+#app-content.kzc-staff--chat .kzc-chathead{display:flex;align-items:center;justify-content:flex-end;gap:var(--kzc-space-3,12px);min-width:0;padding:0 0 var(--kzc-space-2,8px);}
+#app-content.kzc-app .kzc-staffchat .kzc-chathead__id{flex:1 1 auto;min-width:0;}
+#app-content.kzc-app .kzc-staffchat .kzc-chathead__title{margin:0;font-size:var(--kzc-fs-md,1rem);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#app-content.kzc-app .kzc-staffchat .kzc-chathead__actions{display:flex;gap:var(--kzc-space-1,4px);flex:0 0 auto;align-items:center;}
+#app-content.kzc-staff--chat .kzc-chathead__icon{
+	position:relative;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;
+	display:inline-flex;align-items:center;justify-content:center;gap:6px;
+	border:0;border-radius:var(--kzc-radius-md,12px);background:transparent;color:var(--color-main-text);
+	cursor:pointer;text-decoration:none;font:inherit;
+}
+#app-content.kzc-staff--chat .kzc-chathead__label{font-size:var(--kzc-fs-sm,.875rem);font-weight:600;}
+#app-content.kzc-staff--chat .kzc-chathead__icon:focus-visible{outline:2px solid var(--color-primary-element);outline-offset:2px;}
+#app-content.kzc-staff--chat .kzc-chathead__icon,
+#app-content.kzc-staff--chat .kzc-chathead__icon:hover,
+#app-content.kzc-staff--chat .kzc-chathead__icon:focus,
+#app-content.kzc-staff--chat .kzc-chathead__icon:active{
+	background:transparent !important;color:var(--color-main-text) !important;border:0 !important;margin:0 !important;
+	box-shadow:none !important;height:44px !important;min-height:44px !important;width:44px !important;min-width:44px !important;padding:0 !important;
+}
+#app-content.kzc-staff--chat .kzc-chathead__icon:hover,
+#app-content.kzc-staff--chat .kzc-chathead__icon:focus-visible{background:color-mix(in srgb,var(--color-main-text) 8%,transparent) !important;}
+#app-content.kzc-app .kzc-staffchat .kzc-msgsearch[hidden],
+#app-content.kzc-app .kzc-staffchat .kzc-hits[hidden],
+#app-content.kzc-app .kzc-staffchat #kzc-pinbar[hidden],
+#app-content.kzc-app .kzc-staffchat .kzc-replyto[hidden],
+#app-content.kzc-app .kzc-staffchat .kzc-atchip[hidden],
+#app-content.kzc-app .kzc-staffchat .kzc-latest[hidden],
+#app-content.kzc-app .kzc-staffchat .kzc-msg__receipt[hidden]{display:none !important;}
+#app-content.kzc-app .kzc-staffchat .kzc-msgsearch{
+	align-items:center;min-height:44px;margin:0 0 var(--kzc-space-2,8px);padding:0 var(--kzc-space-3,12px);
+	border:1px solid var(--color-border);border-radius:999px;
+	background:color-mix(in srgb,var(--color-main-text) 4%,var(--color-main-background));
+}
+#app-content.kzc-app .kzc-staffchat .kzc-msgsearch__icon{display:inline-flex;flex:0 0 auto;color:var(--color-text-maxcontrast);}
+#app-content.kzc-app .kzc-staffchat .kzc-msgsearch:focus-within{border-color:var(--color-primary-element);outline:2px solid var(--color-primary-element);outline-offset:-2px;}
+#app-content.kzc-app .kzc-staffchat .kzc-msgsearch .kzc-input{border:0;background:transparent;margin:0;box-shadow:none;min-height:44px;}
+#app-content.kzc-app .kzc-staffchat .kzc-msgsearch .kzc-input:focus,
+#app-content.kzc-app .kzc-staffchat .kzc-msgsearch .kzc-input:focus-visible{outline:none !important;box-shadow:none !important;border:0 !important;}
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar{display:flex;flex-direction:column;gap:0;width:100%;max-height:min(16rem,40vh);overflow:auto;margin:0 0 var(--kzc-space-2,8px);padding:0;border:0;background:transparent;}
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar:has(.kzc-pinbar__row + .kzc-pinbar__row){gap:var(--kzc-space-2,8px);}
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__row{
+	display:flex;align-items:center;flex:0 0 auto;gap:var(--kzc-space-1,4px);width:100%;min-height:48px;padding:0 4px 0 0;
+	border:0;border-inline-start:3px solid var(--color-primary-element);
+	background:color-mix(in srgb,var(--color-primary-element) 14%,var(--color-main-background));
+	color:var(--color-main-text);box-sizing:border-box;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__jump{
+	display:flex;align-items:center;flex:1 1 auto;gap:var(--kzc-space-2,8px);min-width:0;min-height:44px;
+	padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);border:0;background:transparent;color:inherit;
+	font:inherit;font-weight:400;line-height:1.4;text-align:start;cursor:pointer;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__unpin{
+	display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:44px;height:44px;min-width:44px;min-height:44px;
+	padding:0;border:0;border-radius:var(--kzc-radius-sm,8px);background:transparent;color:var(--color-main-text);cursor:pointer;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__txt{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__ic{display:inline-flex;flex:0 0 auto;color:var(--color-primary-element);}
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__jump,
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__jump:hover,
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__jump:focus,
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__jump:active,
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__unpin,
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__unpin:hover,
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__unpin:focus,
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__unpin:active{
+	background:transparent !important;color:var(--color-main-text) !important;border:0 !important;margin:0 !important;
+	box-shadow:none !important;font-weight:400 !important;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__jump{height:auto !important;min-height:44px !important;padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px) !important;}
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__unpin{width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;padding:0 !important;}
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__jump:hover,
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__jump:focus-visible,
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__unpin:hover,
+#app-content.kzc-app .kzc-staffchat .kzc-pinbar__unpin:focus-visible{background:color-mix(in srgb,var(--color-main-text) 8%,transparent) !important;}
+#app-content.kzc-app .kzc-staffchat .kzc-msg__pinned{display:flex;align-items:center;gap:4px;margin:0 0 4px;font-size:var(--kzc-fs-sm,.875rem);font-weight:700;color:var(--color-primary-element);}
+#app-content.kzc-app .kzc-staffchat .kzc-msg__photo{display:block;width:100%;margin:0 0 8px;padding:0;border:0;border-radius:var(--kzc-radius-md,12px);background:transparent;cursor:pointer;}
+#app-content.kzc-app .kzc-staffchat .kzc-msg__photo img{display:block;width:100%;max-height:200px;object-fit:contain;border-radius:inherit;background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));}
+#app-content.kzc-app .kzc-staffchat .kzc-composer{background:transparent;padding:0;border-radius:0;margin:0;}
+#app-content.kzc-app .kzc-staffchat .kzc-fieldpill{
+	flex:1 1 auto;min-width:0;display:flex;flex-direction:column;
+	border:1px solid var(--kzc-control-border,var(--color-border-maxcontrast));
+	border-radius:var(--kzc-radius-md,12px);background:var(--color-main-background);overflow:visible;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-fieldpill:focus-within{border-color:var(--color-primary-element);outline:none;}
+#app-content.kzc-app .kzc-staffchat .kzc-fieldpill .kzc-cm-stack,
+#app-content.kzc-app .kzc-staffchat .kzc-fieldpill .kzc-textarea{
+	border:0 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;outline:none !important;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-fieldpill .kzc-cm-stack>.kzc-textarea{box-sizing:border-box;min-height:48px;padding:13px 14px;line-height:22px;caret-color:var(--color-main-text);resize:none !important;}
+#app-content.kzc-app .kzc-staffchat .kzc-fieldpill .kzc-fmt{border-top:1px solid var(--color-border);padding:0 4px;}
+#app-content.kzc-app .kzc-staffchat .kzc-fieldpill .kzc-cm-stack:focus-within,
+#app-content.kzc-app .kzc-staffchat .kzc-composer .kzc-cm-stack:focus-within{border-color:transparent;outline:none;}
+/* The shared form ring paints a second line around this textarea.
+   The guest field only recolors the pill border, so this one does too. */
+#app-content.kzc-app .kzc-staffchat .kzc-composer .kzc-cm-stack>.kzc-textarea:focus,
+#app-content.kzc-app .kzc-staffchat .kzc-composer .kzc-cm-stack>.kzc-textarea:focus-visible{
+	outline:none !important;outline-offset:0 !important;box-shadow:none !important;border:0 !important;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-composer__send,
+#app-content.kzc-app .kzc-staffchat .kzc-composer__attach{
+	flex:0 0 auto;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;
+	display:inline-flex;align-items:center;justify-content:center;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-composer__send,
+#app-content.kzc-app .kzc-staffchat .kzc-composer__send:hover,
+#app-content.kzc-app .kzc-staffchat .kzc-composer__send:focus,
+#app-content.kzc-app .kzc-staffchat .kzc-composer__send:active{
+	border-radius:50% !important;width:48px !important;height:48px !important;min-width:48px !important;min-height:48px !important;
+	padding:0 !important;margin:0 !important;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-composer__send:disabled{opacity:.45;}
+#app-content.kzc-app .kzc-staffchat .kzc-composer__attach,
+#app-content.kzc-app .kzc-staffchat .kzc-composer__attach:hover,
+#app-content.kzc-app .kzc-staffchat .kzc-composer__attach:focus,
+#app-content.kzc-app .kzc-staffchat .kzc-composer__attach:active{
+	border:0 !important;border-radius:var(--kzc-radius-sm,8px) !important;background:transparent !important;
+	color:var(--color-main-text) !important;margin:0 !important;width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-fmt__btn,
+#app-content.kzc-app .kzc-staffchat .kzc-fmt__btn:hover,
+#app-content.kzc-app .kzc-staffchat .kzc-fmt__btn:focus,
+#app-content.kzc-app .kzc-staffchat .kzc-fmt__btn:active{
+	background:transparent !important;border:0 !important;margin:0 !important;color:var(--color-main-text) !important;
+	box-shadow:none !important;min-width:44px !important;min-height:44px !important;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-fmt__btn:hover,
+#app-content.kzc-app .kzc-staffchat .kzc-fmt__btn:focus-visible{background:color-mix(in srgb,var(--color-main-text) 8%,transparent) !important;}
+#app-content.kzc-app .kzc-staffchat .kzc-composer__attachmenu{position:relative;flex:0 0 auto;}
+#app-content.kzc-app .kzc-staffchat .kzc-composer__attachmenu .kzc-kebab{opacity:1;}
+#app-content.kzc-app .kzc-staffchat .kzc-atchip{
+	background:color-mix(in srgb,var(--color-main-text) 8%,var(--color-main-background));
+	border-inline-start-color:var(--color-border-maxcontrast);
+}
+#app-content.kzc-app .kzc-staffchat .kzc-hits{max-height:12rem;overflow:auto;border:1px solid var(--color-border);border-radius:var(--kzc-radius-md,12px);margin:0 0 var(--kzc-space-2,8px);background:var(--color-main-background);}
+#app-content.kzc-app .kzc-staffchat .kzc-hits .kzc-hit{min-height:44px;}
+.kzc-photo__img{display:block;width:100%;max-height:70vh;object-fit:contain;}
+@media (hover:none){
+	#app-content.kzc-app .kzc-staffchat .kzc-msg .kzc-kebab__host{pointer-events:auto;}
+}
+#app-content.kzc-app .kzc-staffchat .kzc-composer__attachmenu .kzc-kebab-menu{top:auto;bottom:100%;inset-inline-start:0;inset-inline-end:auto;width:max-content;max-width:min(20rem,calc(100vw - 24px));background:var(--color-main-background);color:var(--color-main-text);z-index:40;}
+#app-content.kzc-app .kzc-staffchat .kzc-composer__attachmenu .kzc-kebab-menu__item,
+#app-content.kzc-app .kzc-staffchat .kzc-composer__attachmenu .kzc-kebab-menu__item:hover,
+#app-content.kzc-app .kzc-staffchat .kzc-composer__attachmenu .kzc-kebab-menu__item:focus,
+#app-content.kzc-app .kzc-staffchat .kzc-composer__attachmenu .kzc-kebab-menu__item:active{
+	background:transparent !important;color:var(--color-main-text) !important;border:0 !important;margin:0 !important;
+	min-height:44px !important;font-weight:400 !important;white-space:normal;text-align:start !important;height:auto !important;
+}
+#app-content.kzc-app .kzc-staffchat .kzc-msg__photo,
+#app-content.kzc-app .kzc-staffchat .kzc-msg__photo:hover,
+#app-content.kzc-app .kzc-staffchat .kzc-msg__photo:focus,
+#app-content.kzc-app .kzc-staffchat .kzc-msg__photo:active{
+	background:transparent !important;border:0 !important;margin:0 0 8px !important;padding:0 !important;
+	width:100% !important;height:auto !important;min-height:0 !important;box-shadow:none !important;
+}
+/* The page crumb only ever said the app name and the current page.
+   The heading already says the page name. Menu stays in this strip
+   below 1024px, which is where the sidebar toggle appears. */
+#app-content.kzc-app .kzc-breadcrumb{display:none;}
+@media (min-width: 1024px){
+	#app-content.kzc-app .kzc-page-header__top{display:none;}
+}
