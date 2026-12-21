@@ -114,7 +114,7 @@ final class ChunkedInQueryTest extends TestCase
 		$svc = new ChatService($this->createMock(ConversationMapper::class), $messages, $reads, $db);
 		$out = $svc->inboxForStaff('staff', range(1, 1100));
 		$this->assertSame([1000, 100], array_map('count', $this->chunks));
-		// merged then re-sorted by last_message_at DESC across chunk boundaries
+		// merged across chunks, then newest activity first when unread is equal
 		$this->assertSame([3, 5], array_column($out, 'convId'));
 	}
 

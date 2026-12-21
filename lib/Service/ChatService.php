@@ -319,8 +319,8 @@ class ChatService
 		if ($orgIds === []) {
 			return [];
 		}
-		// NC rejects >1000-expression IN lists for Oracle portability —
-		// chunk and merge, then re-sort by last activity.
+		// NC rejects >1000-expression IN lists for Oracle portability.
+		// Chunk and merge, then sort once unread counts are known.
 		$rows = [];
 		foreach (array_chunk(array_map('intval', $orgIds), 1000) as $chunk) {
 			$qb = $this->db->getQueryBuilder();
@@ -330,7 +330,6 @@ class ChatService
 				->orderBy('c.last_message_at', 'DESC');
 			$rows = array_merge($rows, $qb->executeQuery()->fetchAll() ?: []);
 		}
-		usort($rows, static fn ($a, $b) => strcmp((string)($b['last_message_at'] ?? ''), (string)($a['last_message_at'] ?? '')));
 		$out = [];
 		foreach ($rows as $r) {
 			$convId = (int)$r['id'];
@@ -345,6 +344,19 @@ class ChatService
 				'unread' => $this->unreadCount($convId, $actor),
 			];
 		}
+		// Unread stays above read. Inside each group, newest activity first.
+		// A staff reply that clears the badge must not bury a still-unread chat.
+		usort($out, static function (array $a, array $b): int {
+			$byUnread = ((int)$b['unread'] > 0) <=> ((int)$a['unread'] > 0);
+			if ($byUnread !== 0) {
+				return $byUnread;
+			}
+			$byActivity = strcmp((string)($b['lastMessageAt'] ?? ''), (string)($a['lastMessageAt'] ?? ''));
+			if ($byActivity !== 0) {
+				return $byActivity;
+			}
+			return ((int)$b['convId']) <=> ((int)$a['convId']);
+		});
 		return $out;
 	}
 

@@ -142,7 +142,8 @@ class MailChatRequestMutationTest extends TestCase
 	public function testInboxForStaffSortsAndMaps(): void
 	{
 		$rows = [
-			['id' => 2, 'org_id' => 5, 'state' => 'open', 'last_message_at' => '2026-06-02 10:00:00'],
+			['id' => 2, 'org_id' => 5, 'state' => 'open', 'last_message_at' => '2026-06-01 10:00:00'],
+			['id' => 3, 'org_id' => 5, 'state' => 'open', 'last_message_at' => '2026-06-10 10:00:00'],
 			['id' => 1, 'org_id' => 5, 'state' => 'open', 'last_message_at' => '2026-06-09 10:00:00'],
 		];
 		$db = $this->chatQb($rows);
@@ -150,21 +151,28 @@ class MailChatRequestMutationTest extends TestCase
 		$messages->method('listPage')->willReturnMap([
 			[1, 1, [$this->msg(9, str_repeat('x', 130), 'client')]],
 			[2, 1, []],
+			[3, 1, [$this->msg(11, 'read reply', 'staff')]],
 		]);
-		$messages->method('countAfter')->willReturnMap([[1, 0, 'me', 4], [2, 0, 'me', 0]]);
+		$messages->method('countAfter')->willReturnMap([
+			[1, 0, 'me', 4],
+			[2, 0, 'me', 2],
+			[3, 0, 'me', 0],
+		]);
 		$reads = $this->createMock(ReadMarkerMapper::class);
 		$reads->method('get')->willReturn(0);
 		$svc = new ChatService($this->createMock(ConversationMapper::class), $messages, $reads, $db);
 		$out = $svc->inboxForStaff('me', [5]);
-		$this->assertCount(2, $out);
-		// re-sorted by last_message_at DESC — conv 1 first despite row order
-		$this->assertSame(1, $out[0]['convId']);
+		$this->assertCount(3, $out);
+		// Unread first, then last activity. Conv 3 is newest but already read.
+		$this->assertSame([1, 2, 3], array_column($out, 'convId'));
 		$this->assertSame(5, $out[0]['orgId']);
 		$this->assertSame(120, mb_strlen($out[0]['lastPreview'])); // truncated at 120
 		$this->assertSame('client', $out[0]['lastAuthor']);
 		$this->assertSame(4, $out[0]['unread']);
+		$this->assertSame(2, $out[1]['unread']);
 		$this->assertNull($out[1]['lastPreview']); // no messages → null fields
 		$this->assertNull($out[1]['lastAuthor']);
+		$this->assertSame(0, $out[2]['unread']);
 	}
 
 	// ── IntakeMailService MIME traversal ──
