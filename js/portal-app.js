@@ -12,7 +12,7 @@ const LANDING=(()=>{const v=root?root.getAttribute('data-kzc-landing'):'';return
 /* t(text, vars): like the staff app's — an array of vars replaces %s in
    order (OC.L10N only interpolates {named} placeholders, not positional). */
 const t=(s,vars)=>{
-  let out=(window.OC&&OC.L10N&&OC.L10N.translate)?OC.L10N.translate('kanzleicheck',s):s;
+  let out=(window.OC&&OC.L10N&&OC.L10N.translate)?OC.L10N.translate('kanzleicheck',s,Array.isArray(vars)?undefined:vars):s;
   if(Array.isArray(vars)){let i=0;out=out.replace(/%s/g,()=>String(vars[i++]));}
   return out;
 };

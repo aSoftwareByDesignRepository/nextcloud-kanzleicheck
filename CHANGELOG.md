@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+
+- staff and portal translations rendered raw `{named}` placeholders (the per-face `t()` helper dropped its vars argument)
+
 ## 0.5.2 - 2026-12-20
 
 ### Fixed

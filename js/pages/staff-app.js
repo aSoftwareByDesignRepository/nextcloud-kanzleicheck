@@ -8,7 +8,14 @@ const el=document.getElementById('kzc-staff-view'),base=location.pathname.split(
 /* Pathname of the index route (the SPA host) — sidebar ?view= links resolve
  * client-side only while we are on it; elsewhere they navigate normally. */
 const INDEX_PATH=(()=>{const a=document.querySelector('#app-navigation .kzc-nav__link[href*="view="]');try{return a?new URL(a.href,location.origin).pathname:location.pathname;}catch(e){return location.pathname;}})();
-const t=s=>(window.OC&&OC.L10N&&OC.L10N.translate)?OC.L10N.translate('kanzleicheck',s):s;
+const t=(s,vars)=>{
+  // OC.L10N interpolates {named} placeholders from vars; positional %s is
+  // ours (the catalog carries %s for ordered values). Pass vars through or
+  // every parameterized string renders raw "{shown} of {total}".
+  let out=(window.OC&&OC.L10N&&OC.L10N.translate)?OC.L10N.translate('kanzleicheck',s,Array.isArray(vars)?undefined:vars):s;
+  if(Array.isArray(vars)){let i=0;out=out.replace(/%s/g,()=>String(vars[i++]));}
+  return out;
+};
 const n=(sg,pl,c)=>{const x=Number.isFinite(Number(c))?Number(c):0;return(typeof window.n==='function')?window.n('kanzleicheck',sg,pl,x):String(x===1?sg:pl).replace('%n',String(x));};
 const api=async(u,o)=>{let r;try{r=await fetch(base+u,Object.assign({headers:{'Content-Type':'application/json'}},o||{}));}catch(e){return{success:false};}if(r.status===204)return{success:true};return r.json().catch(()=>({success:false}));};
 const get=u=>api(u),post=(u,b)=>api(u,{method:'POST',body:JSON.stringify(b||{})}),put=(u,b)=>api(u,{method:'PUT',body:JSON.stringify(b||{})}),del=u=>api(u,{method:'DELETE'});
