@@ -5,49 +5,38 @@
  * newlines without sending.
  */
 const { test, expect } = require('@playwright/test');
-const path = require('path');
-const { spawnSync } = require('child_process');
 const { login, hasCreds, creds } = require('../tests/e2e/helpers/auth.js');
 
 const APP = '/index.php/apps/kanzleicheck';
-const COMPOSE_ROOT = path.resolve(__dirname, '../..');
+const BASE = (process.env.NC_BASE_URL || 'http://localhost:8081').replace(/\/$/, '');
 const authed = hasCreds();
-// Unique per run — two concurrent suites on the shared dev DB must not
-// delete each other's fixture rows via the same ref (farm runs overlap).
-const TAG = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const REF = 'COMPOSER-E2E-1-' + TAG;
-const ORG_NAME = 'Composer Mandat E2E ' + TAG;
 let orgId = 0;
-let convId = 0;
 
-function db(sql) {
-	const r = spawnSync('docker', ['compose', 'exec', '-T', 'mariadb', 'mariadb',
-		'-unextcloud', '-p' + (process.env.KZC_DB_PASSWORD || 'nextcloud_password'), 'nextcloud', '-N', '-e', sql],
-	{ cwd: COMPOSE_ROOT, encoding: 'utf8', timeout: 60_000 });
-	return (r.stdout || '').trim();
+function api(request) {
+	const { username, password } = creds();
+	const auth = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
+	return (method, u, data) => request.fetch(`${BASE}${APP}${u}`, {
+		method, data, headers: { Authorization: auth },
+	}).then(async (r) => {
+		const body = await r.text();
+		return body ? JSON.parse(body) : { success: r.ok };
+	});
 }
 
 test.describe('staff conversation composer', () => {
-	test.beforeAll(() => {
-		db(`DELETE FROM oc_kzc_message WHERE conv_id IN (SELECT id FROM oc_kzc_conv WHERE org_id IN (SELECT id FROM oc_kzc_org WHERE ref='${REF}'));
-DELETE FROM oc_kzc_read WHERE conv_id IN (SELECT id FROM oc_kzc_conv WHERE org_id IN (SELECT id FROM oc_kzc_org WHERE ref='${REF}'));
-DELETE FROM oc_kzc_conv WHERE org_id IN (SELECT id FROM oc_kzc_org WHERE ref='${REF}');
-DELETE FROM oc_kzc_org WHERE ref='${REF}';
-INSERT INTO oc_kzc_org (name,ref,kind,state,app_on,created_by,created_at,updated_at) VALUES ('${ORG_NAME}','${REF}','company','active',0,'system:test',NOW(),NOW());
-INSERT INTO oc_kzc_conv (org_id,state,last_message_at,created_at) SELECT id,'open',NOW(),NOW() FROM oc_kzc_org WHERE ref='${REF}';`);
-		orgId = parseInt(db(`SELECT id FROM oc_kzc_org WHERE ref='${REF}'`), 10);
-		convId = parseInt(db(`SELECT id FROM oc_kzc_conv WHERE org_id=${orgId}`), 10);
-		test.skip(!(orgId > 0 && convId > 0), 'seed failed');
-		db(`INSERT INTO oc_kzc_message (conv_id,author,author_kind,body,created_at) VALUES (${convId},'composer-e2e@t.invalid','client','eingang',NOW())`);
+	test.beforeAll(async ({ request }) => {
+		test.skip(!authed, 'no creds');
+		const call = api(request);
+		const tag = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+		const created = await call('POST', '/api/portal/orgs', { name: `Composer Mandat ${tag}`, ref: `COMP-${tag}`, kind: 'company' });
+		orgId = created && created.data && created.data.org ? created.data.org.id : 0;
+		test.skip(!(orgId > 0), 'seed failed');
+		const seed = await call('POST', `/api/portal/orgs/${orgId}/messages`, { body: 'eingang', clientUuid: crypto.randomUUID() });
+		expect(seed.data.message.id).toBeGreaterThan(0);
 	});
 
-	test.afterAll(() => {
-		if (convId > 0) {
-			db(`DELETE FROM oc_kzc_message WHERE conv_id=${convId};
-DELETE FROM oc_kzc_read WHERE conv_id=${convId};
-DELETE FROM oc_kzc_conv WHERE id=${convId};`);
-		}
-		if (orgId > 0) db(`DELETE FROM oc_kzc_org WHERE id=${orgId}`);
+	test.afterAll(async ({ request }) => {
+		if (orgId > 0) await api(request)('POST', `/api/portal/orgs/${orgId}/offboard`, {});
 	});
 
 	test('textarea spans the grey composer tray, ≥3 rows, scrolls beyond', async ({ page }) => {
@@ -61,6 +50,19 @@ DELETE FROM oc_kzc_conv WHERE id=${convId};`);
 
 		await expect(cm).toHaveJSProperty('tagName', 'TEXTAREA');
 		await expect(cm).toHaveAttribute('rows', '3');
+		await expect(page.locator('#kzc-page-actions').getByRole('button', { name: 'All messages' })).toBeVisible();
+		await expect(page.locator('.kzc-card--chat .kzc-card__header')).toHaveCount(0);
+		const search = page.locator('#kzc-msgsearch');
+		const msgs = page.locator('#kzc-msgs');
+		await expect(search).toBeVisible();
+		const [searchBox, msgsBox] = await Promise.all([search.boundingBox(), msgs.boundingBox()]);
+		if (!searchBox || !msgsBox) throw new Error('chat column missing');
+		expect(searchBox.y).toBeLessThan(msgsBox.y);
+		const viewport = page.viewportSize();
+		const dock = await cf.boundingBox();
+		if (!dock || !viewport) throw new Error('composer box missing');
+		expect(dock.y + dock.height).toBeLessThanOrEqual(viewport.height + 1);
+		expect(await msgs.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
 		const [cmBox, cfBox, btnBox] = await Promise.all([cm.boundingBox(), cf.boundingBox(), btn.boundingBox()]);
 		if (!cmBox || !cfBox || !btnBox) throw new Error('composer box missing');
 		// ≥3 rows visible from the start (rows="3" → ~3 lines + padding)

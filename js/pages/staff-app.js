@@ -941,13 +941,16 @@ async function openConv(orgId,name){
   SCONV_STATE.day='';SCONV_STATE.unreadDone=false;SCONV_STATE.lastRead=0;SCONV_STATE.windowed=false;SCONV_STATE.pinnedCount=0;SCONV_STATE.latestPinned=null;SCONV_STATE.archived=false;
   const gen=++CONV_GEN;
   const body=chrome('inbox',t('Chat')+' — '+name);
-  // the client name already lives in the page H1 + breadcrumb — a third
-  // repetition as card title is clutter, header keeps navigation only
+  // Back lives in the page-header actions slot (top right on desktop),
+  // same place as the other views' primary buttons. The card has no
+  // header: that grey band only held this button.
+  pa([{label:t('All messages'),icon:'arrow-left',onClick:()=>{history.pushState({},'',INDEX_PATH+'?view=inbox');VIEWS.inbox();}}]);
   const c=card(null,null);
-  c.actions.appendChild(backBtn(t('All messages'),'inbox'));
-  c.body.appendChild(h('<div id="kzc-pinbanner" class="kzc-pinbanner__host"></div>'));
-  /* UX-06 in-chat search (staff face) — same ?q= → hits → ?around flow. */
+  c.card.classList.add('kzc-card--chat');
+  c.card.querySelector('.kzc-card__header')?.remove();
+  /* UX-06 in-chat search sits where the grey header band was. */
   c.body.appendChild(h('<form id="kzc-msgsearch" class="kzc-msgsearch" role="search"><label class="kzc-sr-only" for="kzc-msgq">'+esc(t('Search messages'))+'</label><input id="kzc-msgq" class="kzc-input" type="search" minlength="2" placeholder="'+esc(t('Search messages'))+'"><button class="kzc-btn kzc-btn--flat">'+esc(t('Search'))+'</button></form>').firstElementChild);
+  c.body.appendChild(h('<div id="kzc-pinbanner" class="kzc-pinbanner__host"></div>'));
   c.body.appendChild(h('<div class="kzc-msgs__wrap"><div id="kzc-msgs" class="kzc-msgs"></div><button id="kzc-latest" type="button" class="kzc-latest" hidden>'+esc(t('↓ Latest'))+'</button></div>').firstElementChild);
   const form=h('<form id="kzc-cf" class="kzc-composer"><div class="kzc-composer__tools"></div><div class="kzc-composer__row"><label class="kzc-sr-only" for="kzc-cm">'+esc(t('Write a reply…'))+'</label><textarea id="kzc-cm" class="kzc-textarea" rows="3" maxlength="4000" autocomplete="off" placeholder="'+esc(t('Write a reply…'))+'"></textarea><button class="kzc-btn kzc-btn--primary">'+esc(t('Send'))+'</button></div></form>').firstElementChild;
   const ta=form.querySelector('#kzc-cm'),tools=form.querySelector('.kzc-composer__tools');
@@ -967,9 +970,10 @@ async function openConv(orgId,name){
   tools.appendChild(attachMenu.el);
   const replyChip=h('<p id="kzc-replyto" class="kzc-replyto" hidden></p>').firstElementChild;
   const atChip=h('<p id="kzc-atchip" class="kzc-atchip" hidden></p>').firstElementChild;
+  const row=form.querySelector('.kzc-composer__row');
+  form.insertBefore(atChip, row);
+  form.insertBefore(replyChip, row);
   c.body.appendChild(form);
-  c.body.appendChild(atChip);
-  c.body.appendChild(replyChip);
   body.appendChild(c.card);
   if(window.KZCChatPaint)KZCChatPaint.attach(ta); // draft paints like the sent message (TW-07)
   const chipX=(box,cleanup)=>{const x=btn(t('Remove'),null,{iconOnly:true,variant:'ghost',sm:true});x.innerHTML=icon('x');x.classList.add('kzc-chip__x');x.addEventListener('click',()=>{if(cleanup)cleanup();box.hidden=true;box.innerHTML='';});return x;};

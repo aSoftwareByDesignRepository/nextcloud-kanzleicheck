@@ -1233,6 +1233,23 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 .kzc-msgsearch{display:flex;gap:var(--kzc-space-2,8px);margin:0 0 var(--kzc-space-2,8px);}
 .kzc-msgsearch .kzc-input{flex:1 1 auto;}
 .kzc-msgs{display:flex;flex-direction:column;gap:var(--kzc-space-2,8px);max-height:50vh;overflow-y:auto;padding:var(--kzc-space-2,8px) 0;}
+/* Staff conversation fills the scrollport. The shell wrapper normally
+   grows with the page; here it locks to the viewport so the message list
+   scrolls and the composer stays at the bottom without a page scroll.
+   Scoped to the open chat so other views keep the space-7 bottom gap. */
+#app-content.kzc-app:has(.kzc-card--chat){height:100%;min-height:0;overflow:hidden;}
+#app-content.kzc-app:has(.kzc-card--chat) #app-content-wrapper.kzc-shell{flex:1 1 auto;height:100%;min-height:0;max-height:100%;overflow:hidden;}
+#app-content.kzc-app:has(.kzc-card--chat) #kzc-main-content.kzc-main{flex:1 1 auto;min-height:0;overflow:hidden;}
+#app-content.kzc-app:has(.kzc-card--chat) #kzc-staff{flex:1 1 auto;min-height:0;max-height:100%;overflow:hidden;}
+#app-content.kzc-app:has(.kzc-card--chat) #kzc-staff-view{flex:1 1 auto;min-height:0;min-width:0;max-height:100%;overflow:hidden;display:flex;flex-direction:column;}
+#app-content.kzc-app:has(.kzc-card--chat) #kzc-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}
+#app-content.kzc-app .kzc-card--chat{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;}
+#app-content.kzc-app .kzc-card--chat .kzc-card__body{flex:1 1 auto;min-height:0;overflow:hidden;}
+#app-content.kzc-app .kzc-card--chat .kzc-msgsearch{flex:0 0 auto;margin:0;}
+#app-content.kzc-app .kzc-card--chat .kzc-msgs__wrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;}
+#app-content.kzc-app .kzc-card--chat .kzc-msgs{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;}
+#app-content.kzc-app .kzc-card--chat .kzc-composer,
+#app-content.kzc-app .kzc-card--chat .kzc-conv-archived{flex:0 0 auto;margin-top:0;}
 .kzc-msg{background:color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background));border-radius:var(--kzc-radius-md,12px);border-start-start-radius:4px;padding:var(--kzc-space-3,12px) var(--kzc-space-4,16px);max-width:75%;align-self:flex-start;}
 .kzc-msg--mine{background:color-mix(in srgb,var(--color-primary-element,var(--color-primary)) 15%,var(--color-main-background));color:var(--color-main-text);align-self:flex-end;border-start-start-radius:var(--kzc-radius-md,12px);border-start-end-radius:4px;}
 .kzc-msg__meta{display:flex;align-items:center;gap:var(--kzc-space-1,4px);font-size:var(--kzc-fs-xs,.75rem);color:var(--color-text-maxcontrast);margin-top:var(--kzc-space-1,4px);min-height:44px;}
