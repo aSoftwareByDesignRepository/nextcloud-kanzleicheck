@@ -43,11 +43,15 @@ class PortalSectionCatalogTest extends TestCase
 		self::assertStringContainsString('PortalSectionCatalog::sections()', $tpl);
 		self::assertStringContainsString('data-kzc-sections', $tpl);
 		self::assertStringContainsString("script(\$appId, 'portal-nav');", $tpl);
+		self::assertStringContainsString("script(\$appId, 'portal-tasks');", $tpl);
 		$nav = strpos($tpl, "script(\$appId, 'portal-nav');");
+		$tasks = strpos($tpl, "script(\$appId, 'portal-tasks');");
 		$app = strpos($tpl, "script(\$appId, 'portal-app');");
 		self::assertIsInt($nav);
+		self::assertIsInt($tasks);
 		self::assertIsInt($app);
 		self::assertLessThan($app, $nav, 'portal-nav.js must load before portal-app.js');
+		self::assertLessThan($app, $tasks, 'portal-tasks.js must load before portal-app.js');
 		self::assertStringNotContainsString('kzc-tabbar', $tpl);
 		self::assertStringNotContainsString('data-view="more"', $tpl);
 		self::assertStringNotContainsString("t('More')", $tpl);
@@ -70,6 +74,8 @@ class PortalSectionCatalogTest extends TestCase
 		self::assertStringContainsString("t('Tasks')", $js);
 		self::assertStringContainsString("t('Settings')", $js);
 		self::assertStringContainsString('/tasks', $js);
+		self::assertStringContainsString('KzcPortalTasks.arrange', $js);
+		self::assertStringNotContainsString('boardOrder', $js);
 		self::assertStringNotContainsString("api('/portal/api/orgs/'+org+'/tasks')", $this->settingsBody($js));
 	}
 

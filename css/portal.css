@@ -258,19 +258,27 @@ body:has(.kzc-portal) .kzc-toasts button.kzc-toast__close{
 .kzc-more{padding-top:var(--kzc-space-3,12px);}
 .kzc-btn--block{width:100%;justify-content:center;}
 .kzc-dev{display:flex;justify-content:space-between;align-items:center;gap:var(--kzc-space-2,8px);padding:var(--kzc-space-3,12px) 0;border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 10%,transparent));}
-.kzc-task{display:flex;flex-direction:column;gap:var(--kzc-space-1,4px);padding:var(--kzc-space-3,12px) 0;border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 10%,transparent));}
-.kzc-tasksec .kzc-task:last-child{border-bottom:0;}
+.kzc-tasklist{list-style:none;margin:0;padding:0;}
+.kzc-task{display:flex;flex-direction:column;gap:var(--kzc-space-1,4px);padding:var(--kzc-space-3,12px) 0;border-bottom:1px solid var(--kzc-border,color-mix(in srgb,var(--color-main-text) 10%,transparent));border-inline-start:4px solid transparent;}
+.kzc-tasklist > .kzc-task:last-child{border-bottom:0;}
+/* Attention is a rail plus a word. Colour never carries the meaning alone. */
+.kzc-task--danger,
+.kzc-task--warning{margin-block:var(--kzc-space-1,4px);padding-inline:var(--kzc-space-3,12px);border-bottom-color:transparent;border-radius:var(--kzc-radius-sm,8px);}
+.kzc-task--danger{border-inline-start-color:var(--color-element-error,#e9322d);background:color-mix(in srgb,var(--color-element-error,#e9322d) 8%,var(--color-main-background));}
+.kzc-task--warning{border-inline-start-color:var(--color-warning,#eca700);background:color-mix(in srgb,var(--color-warning,#eca700) 14%,var(--color-main-background));}
+.kzc-task__title,.kzc-task__note{overflow-wrap:anywhere;}
 .kzc-task__title{font-weight:600;}
 .kzc-task__note{margin:0;font-size:var(--kzc-fs-sm,.875rem);line-height:var(--kzc-line-base,1.45);}
 .kzc-task__meta{display:flex;flex-wrap:wrap;gap:var(--kzc-space-2,8px);align-items:center;font-size:var(--kzc-fs-sm,.875rem);}
-.kzc-task__hint{margin:0;font-size:var(--kzc-fs-sm,.875rem);white-space:nowrap;}
+.kzc-task__stage,.kzc-task__when{color:var(--color-text-maxcontrast);}
+.kzc-task__hint{margin:0;font-size:var(--kzc-fs-sm,.875rem);white-space:normal;}
 .kzc-task__hint a{color:var(--color-primary-element,#0082c9);text-decoration:underline;cursor:pointer;}
 /* Page head: h1 left, the one action right (same slot a card header uses). */
-.kzc-pagehead{display:flex;justify-content:space-between;align-items:baseline;gap:var(--kzc-space-3,12px);}
+.kzc-pagehead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:var(--kzc-space-3,12px);}
 .kzc-pagehead h1{flex:1;min-width:0;}
-/* Status bands — same fill as the Start table's request group headers. */
-.kzc-tasksec + .kzc-tasksec{margin-top:var(--kzc-space-5,24px);}
-.kzc-taskgroup{margin:0;padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);background:color-mix(in srgb,var(--color-main-text) 3%,var(--color-main-background));border-radius:var(--kzc-radius-sm,8px);font-size:var(--kzc-fs-sm,.875rem);font-weight:700;color:var(--color-text-maxcontrast);}
+/* Finished work is one quiet group under the open list, not a fourth equal band. */
+.kzc-tasksec--done{margin-top:var(--kzc-space-6,32px);}
+.kzc-taskgroup{margin:0 0 var(--kzc-space-2,8px);padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);background:color-mix(in srgb,var(--color-main-text) 3%,var(--color-main-background));border-radius:var(--kzc-radius-sm,8px);font-size:var(--kzc-fs-sm,.875rem);font-weight:700;color:var(--color-main-text);}
 .kzc-dev:last-child{border-bottom:0;}
 /* 44px touch floor — the portal is a phone-first surface; 36px row actions
  * are unusable on touchscreens (WCAG target-size guidance, family a11y floor). */
@@ -744,12 +752,20 @@ body:has(.kzc-portal--app) .kzc-skip-link:focus{transform:none;}
 	/* Still visibly "in flight" without motion: a filled bar, not a loop. */
 	.kzc-progress::after{animation:none;width:100%;}
 }
+@media (prefers-contrast:more){
+	.kzc-task--danger,
+	.kzc-task--warning{border-inline-start-width:6px;}
+}
 @media (forced-colors:active){
 	.kzc-portal--app .kzc-nav,
 	.kzc-nav-toggle{border:1px solid CanvasText;}
 	.kzc-portal--app button.kzc-nav__link[aria-current="page"]{outline:2px solid CanvasText;box-shadow:none;}
 	.kzc-progress{border:1px solid CanvasText;}
 	.kzc-progress::after{background:Highlight;}
+	.kzc-task--danger,
+	.kzc-task--warning{border-inline-start-color:Highlight;background:Canvas;}
+	.kzc-task,
+	.kzc-taskgroup{border-color:CanvasText;}
 }
 
 /* ── Guest sign-in gate ──

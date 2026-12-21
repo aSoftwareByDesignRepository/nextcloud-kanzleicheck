@@ -19,6 +19,7 @@ script($appId, 'common/check-dates');
 script($appId, 'common/dates');
 script($appId, 'portal-nav');
 script($appId, 'portal-docs');
+script($appId, 'portal-tasks');
 script($appId, 'chat-paint');
 script($appId, 'portal-app');
 

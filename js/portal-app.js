@@ -1156,23 +1156,69 @@ async function viewDocs(){
 }
 
 /* ── Tasks (own section; used to live under More) ── */
-/* Office progress, not the client's homework: rows stay read-only, grouped
-   by the board's column order, and the only action offered is the chat. */
-function taskRow(it){
-  const row=h('<div class="kzc-task"><span class="kzc-task__title"></span></div>').firstElementChild;
-  row.querySelector('.kzc-task__title').textContent=it.title;
-  if(it.note){const n=document.createElement('p');n.className='kzc-task__note kzc-muted';n.textContent=it.note;row.appendChild(n);}
-  const meta=h('<div class="kzc-task__meta"></div>').firstElementChild;
-  if(it.priority==='high'||it.priority==='urgent')meta.appendChild(h(badge(it.priority==='urgent'?'danger':'warning',t(it.priority.charAt(0).toUpperCase()+it.priority.slice(1)))));
-  if(it.doneAt){
-    meta.appendChild(h(badge('success',t('Done')+' · '+it.doneAt)));
-  }else if(it.dueDate){
-    const overdue=it.dueDate<window.KanzleiCheckDates.todayIsoDate();
-    meta.appendChild(h(badge(overdue?'danger':'',(overdue?t('Overdue')+' · ':'')+it.dueDate)));
+/* Office progress, not the client's homework. Rows stay read-only.
+   Order and the attention rail come from portal-tasks.js. The only
+   action on the page is the chat link. */
+const TASK_ATTENTION={
+  overdue:{variant:'danger',label:()=>t('Overdue')},
+  urgent:{variant:'danger',label:()=>t('Urgent')},
+  high:{variant:'warning',label:()=>t('High')},
+};
+function taskDay(iso){
+  if(!window.KzcPortalTasks||!window.KzcPortalTasks.isIsoDate(iso))return '';
+  const formatted=window.KanzleiCheckDates&&window.KanzleiCheckDates.formatDisplayDate(iso);
+  return formatted||iso;
+}
+function taskRow(it,today){
+  const Tasks=window.KzcPortalTasks;
+  const att=Tasks.attention(it,today);
+  const rail=att.rail==='danger'||att.rail==='warning'?att.rail:'';
+  const row=document.createElement('li');
+  row.className='kzc-task'+(rail?' kzc-task--'+rail:'');
+  const title=document.createElement('span');
+  title.className='kzc-task__title';
+  title.textContent=it.title||'';
+  row.appendChild(title);
+  if(it.note){
+    const n=document.createElement('p');
+    n.className='kzc-task__note';
+    n.textContent=it.note;
+    row.appendChild(n);
   }
-  if(it.assigneeName){const w=h('<span class="kzc-muted"></span>').firstElementChild;w.textContent=t('Handled by')+' '+it.assigneeName;meta.appendChild(w);}
+  const meta=document.createElement('div');
+  meta.className='kzc-task__meta';
+  (att.labels||[]).forEach(key=>{
+    const spec=TASK_ATTENTION[key];
+    if(!spec)return;
+    meta.appendChild(h(badge(spec.variant,spec.label())).firstElementChild);
+  });
+  if(it.statusLabel){
+    const stage=document.createElement('span');
+    stage.className='kzc-task__stage';
+    stage.textContent=it.statusLabel;
+    meta.appendChild(stage);
+  }
+  const day=taskDay(Tasks.isDone(it)?it.doneAt:it.dueDate);
+  if(day){
+    const when=document.createElement('span');
+    when.className='kzc-task__when';
+    when.textContent=day;
+    meta.appendChild(when);
+  }
+  if(it.assigneeName){
+    const who=document.createElement('span');
+    who.className='kzc-muted';
+    who.textContent=t('Handled by')+' '+it.assigneeName;
+    meta.appendChild(who);
+  }
   if(meta.children.length)row.appendChild(meta);
   return row;
+}
+function taskList(items,today){
+  const ul=document.createElement('ul');
+  ul.className='kzc-tasklist';
+  items.forEach(it=>ul.appendChild(taskRow(it,today)));
+  return ul;
 }
 async function viewTasks(){
   const seq=++VIEW_SEQ,org=ORG;
@@ -1190,20 +1236,24 @@ async function viewTasks(){
   if(seq!==VIEW_SEQ||org!==ORG||!list.isConnected)return;
   if(!r.success){list.appendChild(callout('danger',t('Error'),(r&&r.message)||t('Error')));return;}
   const tasks=(r.data&&r.data.tasks)||[];
-  if(!tasks.length){list.appendChild(empty('check-circle',t('No tasks'),t('When the office shares progress on your file, it shows up here.')));return;}
-  const order=(r.data&&r.data.boardOrder)||[];
-  const groups={};const seen=[];
-  tasks.forEach(it=>{if(!groups[it.statusKey]){groups[it.statusKey]=[];seen.push(it.statusKey);}groups[it.statusKey].push(it);});
-  order.filter(k=>groups[k]).concat(seen.filter(k=>order.indexOf(k)<0)).forEach(k=>{
-    const sec=document.createElement('div');
-    sec.className='kzc-tasksec';
+  if(!window.KzcPortalTasks){list.appendChild(callout('danger',t('Error'),t('Error')));return;}
+  const today=window.KanzleiCheckDates?window.KanzleiCheckDates.todayIsoDate():'';
+  const arranged=window.KzcPortalTasks.arrange(tasks,today);
+  if(!arranged.open.length&&!arranged.done.length){list.appendChild(empty('check-circle',t('No tasks'),t('When the office shares progress on your file, it shows up here.')));return;}
+  if(arranged.open.length)list.appendChild(taskList(arranged.open,today));
+  if(arranged.done.length){
+    const sec=document.createElement('section');
+    sec.className='kzc-tasksec kzc-tasksec--done';
     const head=document.createElement('h2');
     head.className='kzc-taskgroup';
-    head.textContent=groups[k][0].statusLabel;
+    head.id='kzc-tasks-done';
+    head.textContent=t('Done');
     sec.appendChild(head);
-    groups[k].forEach(it=>sec.appendChild(taskRow(it)));
+    const done=taskList(arranged.done,today);
+    done.setAttribute('aria-labelledby','kzc-tasks-done');
+    sec.appendChild(done);
     list.appendChild(sec);
-  });
+  }
 }
 
 /* ── Settings: mail-in, invoices, notifications, devices, sign-out ── */

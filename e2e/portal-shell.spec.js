@@ -4,6 +4,7 @@
  * phone menu that can be closed with Escape. No staff session required.
  */
 const { test, expect } = require('@playwright/test');
+const { AxeBuilder } = require('@axe-core/playwright');
 
 const APP = '/index.php/apps/kanzleicheck';
 
@@ -283,5 +284,69 @@ test.describe('client portal shell', () => {
 		await expect(table).toContainText('The list could not be loaded.');
 		await expect(table.locator('.kzc-empty__title')).toHaveCount(0);
 		await expect(table.locator('[role="alert"]')).toBeVisible();
+	});
+
+	test('tasks lead with what needs attention and park finished work underneath', async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		const xss = '<img src=x onerror=alert(1)>';
+		const tasks = [
+			{ id: 1, title: xss, note: 'Bring the receipts', statusKey: 'new', statusLabel: 'Eingang', priority: 'normal', dueDate: '2020-01-05', doneAt: null, assigneeName: null },
+			{ id: 2, title: 'Payroll urgent', statusKey: 'in_progress', statusLabel: 'In Bearbeitung', priority: 'urgent', dueDate: '2099-06-01', doneAt: null, assigneeName: null },
+			{ id: 3, title: 'Overdue urgent', statusKey: 'waiting', statusLabel: 'In Abstimmung', priority: 'urgent', dueDate: '2020-01-01', doneAt: null, assigneeName: null },
+			{ id: 4, title: 'High review', statusKey: 'in_progress', statusLabel: 'In Bearbeitung', priority: 'high', dueDate: '2099-03-01', doneAt: null, assigneeName: null },
+			{ id: 5, title: 'Soon', statusKey: 'new', statusLabel: 'Eingang', priority: 'low', dueDate: '2099-02-01', doneAt: null, assigneeName: null },
+			{ id: 6, title: 'Later', statusKey: 'new', statusLabel: 'Eingang', priority: 'normal', dueDate: '2099-12-01', doneAt: null, assigneeName: null },
+			{ id: 7, title: 'No date', statusKey: 'new', statusLabel: 'Eingang', priority: 'normal', dueDate: null, doneAt: null, assigneeName: null },
+			{ id: 8, title: 'Old done', statusKey: 'done', statusLabel: 'Erledigt', priority: 'urgent', dueDate: '2020-01-01', doneAt: '2026-01-01', assigneeName: 'Martin' },
+			{ id: 9, title: 'New done', statusKey: 'done', statusLabel: 'Erledigt', priority: 'high', dueDate: '2020-01-01', doneAt: '2026-06-01', assigneeName: null },
+		];
+		await page.route('**/portal/api/**', (route) => {
+			const url = route.request().url();
+			const ok = (data) => route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ success: true, data }),
+			});
+			if (url.includes('/session')) return ok({ csrf: 't' });
+			if (url.endsWith('/orgs')) return ok({ me: { name: 'Jonas Hansen' }, orgs: [{ id: 1, name: 'Bäckerei Hansen' }] });
+			if (url.includes('/tasks')) return ok({ tasks, boardOrder: ['new', 'in_progress', 'waiting', 'done'] });
+			if (url.includes('/unread')) return ok({ messages: 0 });
+			if (url.includes('/todo')) return ok({ todo: [] });
+			if (url.includes('/contact')) return ok({ contacts: [] });
+			return ok({});
+		});
+		await page.goto(`${APP}/portal`, { waitUntil: 'domcontentloaded' });
+		await page.locator('#kzc-view h1').waitFor();
+		await page.locator('[data-view="tasks"]').click();
+		const open = page.locator('#kzc-tasklist > .kzc-tasklist .kzc-task__title');
+		await expect(open).toHaveCount(7);
+		await expect(open).toHaveText(['Overdue urgent', xss, 'Payroll urgent', 'High review', 'Soon', 'Later', 'No date']);
+		await expect(page.locator('#kzc-tasklist img')).toHaveCount(0);
+		await expect(page.locator('#kzc-tasklist .kzc-task__note')).toHaveText('Bring the receipts');
+		const late = page.locator('.kzc-task', { hasText: 'Overdue urgent' });
+		await expect(late).toHaveClass(/kzc-task--danger/);
+		await expect(late).toContainText(/Overdue|Überfällig/);
+		await expect(late).toContainText(/Urgent|Dringend/);
+		await expect(late).toContainText('In Abstimmung');
+		await expect(page.locator('.kzc-task', { hasText: 'High review' })).toHaveClass(/kzc-task--warning/);
+		await expect(page.locator('.kzc-task', { hasText: 'Soon' })).not.toHaveClass(/kzc-task--(danger|warning)/);
+		const done = page.locator('#kzc-tasks-done');
+		await expect(done).toHaveText(/^(Done|Erledigt)$/);
+		await expect(page.locator('#kzc-view h2')).toHaveCount(1);
+		const doneTitles = page.locator('#kzc-tasklist > .kzc-tasksec .kzc-task__title');
+		await expect(doneTitles).toHaveText(['New done', 'Old done']);
+		const old = page.locator('.kzc-task', { hasText: 'Old done' });
+		await expect(old).not.toHaveClass(/kzc-task--danger/);
+		await expect(old).toContainText(/Handled by Martin|Zuständig: Martin/);
+		await expect(page.locator('.kzc-task__hint a')).toHaveText(/Message us|Schreiben Sie uns/);
+		await page.setViewportSize({ width: 390, height: 800 });
+		const overflow = await page.evaluate(() => {
+			const view = document.getElementById('kzc-view');
+			const list = document.getElementById('kzc-tasklist');
+			return view.scrollWidth <= view.clientWidth + 1 && list.scrollWidth <= list.clientWidth + 1;
+		});
+		expect(overflow).toBe(true);
+		const audit = await new AxeBuilder({ page }).include('#kzc-view').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+		expect(audit.violations).toEqual([]);
 	});
 });
