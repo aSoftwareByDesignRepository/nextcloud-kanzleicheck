@@ -74,6 +74,8 @@ class IdentityListQueryTest extends TestCase
 		$this->assertStringContainsString('IdentityListQuery::offset(', $method);
 		$this->assertStringContainsString('searchScoped(', $method);
 		$this->assertStringContainsString('countByScope(', $method);
+		$this->assertStringContainsString('orgsForIdentities(', $method);
+		$this->assertStringContainsString("'orgs'", $method);
 		$this->assertStringNotContainsString('->search(', $method);
 		$this->assertSame(50, IdentityListQuery::LIMIT);
 	}

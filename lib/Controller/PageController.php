@@ -41,7 +41,6 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 		'intake' => 'file-check',
 		'orgs' => 'users',
 		'uploads' => 'upload',
-		'people' => 'users',
 	];
 
 	/** Retired view ids → intake tab (SPA resolves ?tab=). */
@@ -72,13 +71,23 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
-	public function index(): TemplateResponse
+	public function index(): TemplateResponse|RedirectResponse
 	{
 		$view = $this->strParam('view', 'overview');
+		// Personen used to be its own sidebar item. Admins land on the
+		// Mandanten pill; everyone else never sees that list.
+		if ($view === 'people') {
+			if ($this->staffIsAdmin) {
+				return new RedirectResponse(
+					$this->urlGenerator->linkToRoute('kanzleicheck.page.index') . '?view=orgs&tab=people'
+				);
+			}
+			$view = 'overview';
+		}
 		if (in_array($view, self::LEGACY_VIEWS, true)) {
 			$view = 'intake';
 		}
-		if (!isset(self::VIEWS[$view]) || ($view === 'people' && !$this->staffIsAdmin)) {
+		if (!isset(self::VIEWS[$view])) {
 			$view = 'overview';
 		}
 		return $this->page($view, $this->viewLabel($view), self::VIEWS[$view]);
@@ -168,7 +177,6 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 			'intake' => $this->l->t('Intake'),
 			'orgs' => $this->l->t('Clients'),
 			'uploads' => $this->l->t('Uploads'),
-			'people' => $this->l->t('People'),
 			default => $this->l->t('Overview'),
 		};
 	}
@@ -204,6 +212,9 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 		if (is_file(__DIR__ . '/../../js/chat-paint.js')) {
 			Util::addScript(Application::APP_ID, 'chat-paint');
 		}
+		if (is_file(__DIR__ . '/../../js/staff-directory.js')) {
+			Util::addScript(Application::APP_ID, 'staff-directory');
+		}
 		AssetRegistrar::register($opt['pageScript'] ?? 'staff-app');
 		Util::addHeader('link', [
 			'rel' => 'icon',
@@ -227,9 +238,6 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 		$indexUrl = $this->urlGenerator->linkToRoute('kanzleicheck.page.index');
 		$items = [];
 		foreach (self::VIEWS as $id => $itemIcon) {
-			if ($id === 'people' && !$this->staffIsAdmin) {
-				continue;
-			}
 			$items[] = [
 				'id' => $id,
 				'label' => $this->viewLabel($id),

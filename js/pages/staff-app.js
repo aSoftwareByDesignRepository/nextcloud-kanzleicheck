@@ -100,7 +100,7 @@ function pa(defs){if(window.KZC&&KZC.pageActions)KZC.pageActions(defs.map(d=>Obj
 function btn(label,fn,opts){
   const b=document.createElement('button');b.type='button';
   const v=(opts&&opts.variant)||'';
-  b.className='kzc-btn'+(opts&&opts.sm?' kzc-btn--sm':'')+(opts&&opts.iconOnly?' kzc-icon-btn':'')+(v==='primary'?' kzc-btn--primary':v==='danger'?' kzc-btn--danger':v==='ghost'?' kzc-btn--ghost':'');
+  b.className='kzc-btn'+(opts&&opts.sm?' kzc-btn--sm':'')+(opts&&opts.iconOnly?' kzc-icon-btn':'')+(v==='primary'?' kzc-btn--primary':v==='secondary'?' kzc-btn--secondary':v==='danger'?' kzc-btn--danger':v==='ghost'?' kzc-btn--ghost':'');
   if(opts&&opts.icon)b.innerHTML=icon(opts.icon);
   if(opts&&opts.iconOnly){b.setAttribute('aria-label',label);b.title=(opts&&opts.title)||label;}
   else b.appendChild(document.createTextNode(label));
@@ -1899,9 +1899,159 @@ function reqsTable(reqs,F){
 }
 
 /* ── Clients ── */
+function directoryTab(){
+  const sp=new URLSearchParams(location.search);
+  const api=window.KzcStaffDirectory;
+  if(!api||typeof api.tab!=='function')return 'clients';
+  return api.tab(sp.get('view'),sp.get('tab'),ME_ADMIN===true);
+}
+function syncDirectoryUrl(tab){
+  const next=new URLSearchParams();
+  next.set('view','orgs');
+  if(tab==='people')next.set('tab','people');
+  else{
+    const q=new URLSearchParams(location.search).get('q')||'';
+    if(q!=='')next.set('q',q);
+  }
+  const search='?'+next.toString();
+  if(location.search!==search)history.replaceState({},'',INDEX_PATH+search);
+}
+function mountDirectorySwitch(body,tab){
+  if(ME_ADMIN!==true||!window.KzcStaffDirectory)return;
+  const built=pillBarEl('kzc-directory-sec',t('Section'));
+  [['clients',t('Clients')],['people',t('People')]].forEach(([v,l])=>built.bar.appendChild(pillEl(v,l,v===tab)));
+  body.appendChild(built.wrap);
+  let booted=false;
+  window.CheckViewComponents.pillGroup(built.bar,v=>{
+    if(!booted){booted=true;return;}
+    if(v===tab)return;
+    history.pushState({},'',INDEX_PATH+'?view=orgs'+(v==='people'?'&tab=people':''));
+    vOrgs();
+  });
+}
+async function saveIdentityFile(id,data){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='identity-'+id+'.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+async function downloadIdentity(id){
+  const rj=await get('/api/portal/identities/'+id+'/export');
+  if(!rj||rj.success!==true){
+    const ex=new Error('export');
+    ex.notice=rj&&rj.message;
+    throw ex;
+  }
+  await saveIdentityFile(id,rj.data!=null?rj.data:rj);
+}
+/* Erase confirms in a dialog that can download the record first.
+   The sequencer lives in KzcStaffDirectory.reduce: a download still running
+   has to succeed before the delete, and a failed download never deletes. */
+function erasePersonDialog(id){
+  const D=window.KzcStaffDirectory;
+  if(!D||typeof D.reduce!=='function')return Promise.resolve(false);
+  return new Promise(res=>{
+    let state={phase:'open'};
+    let settled=false;
+    let exportFlight=null;
+    let eraseFlight=null;
+    const dlg=dlgShell(t('Erase person'),'<p class="kzc-muted" data-erase-lead></p><p class="kzc-muted" data-erase-hint></p><div class="kzc-actions" data-erase-download></div>',t('Erase'));
+    dlg.querySelector('[data-erase-lead]').textContent=t('All personal data is erased permanently. Continue?');
+    dlg.querySelector('[data-erase-hint]').textContent=t('Download the record first if you still need it. The address cannot be used again.');
+    const dl=btn(t('Download record'),null,{variant:'secondary',action:'identity-download'});
+    dlg.querySelector('[data-erase-download]').appendChild(dl);
+    const confirmBtn=dlg.querySelector('.kzc-btn--primary');
+    confirmBtn.type='button';
+    confirmBtn.classList.remove('kzc-btn--primary');
+    confirmBtn.classList.add('kzc-btn--danger');
+    const cancelBtn=dlg.querySelector('.kzc-dialog__cancel');
+    cancelBtn.classList.add('kzc-btn--secondary');
+    const closeBtn=dlg.querySelector('.kzc-dialog__close');
+    dlg.querySelector('form').addEventListener('submit',e=>e.preventDefault());
+    const busy=()=>state.phase==='exporting'||state.phase==='erasing';
+    function paint(){
+      dlg.setAttribute('aria-busy',busy()?'true':'false');
+      dl.disabled=state.phase!=='open';
+      confirmBtn.disabled=state.phase==='erasing'||state.phase==='done'||state.phase==='closed';
+      cancelBtn.disabled=state.phase==='erasing';
+      closeBtn.disabled=state.phase==='erasing';
+    }
+    function apply(event){
+      state=D.reduce(state,event);
+      paint();
+    }
+    function finish(ok){
+      if(settled)return;
+      settled=true;
+      res(ok);
+      if(dlg.isConnected)dlg.remove();
+    }
+    function runErase(){
+      if(eraseFlight||state.phase!=='erasing')return;
+      eraseFlight=(async()=>{
+        const rr=await del('/api/portal/identities/'+id);
+        if(settled)return;
+        if(!rr||rr.success!==true){
+          apply('erase-fail');
+          eraseFlight=null;
+          err((rr&&rr.message)||t('Error'));
+          return;
+        }
+        apply('erase-ok');
+        dlg.close('ok');
+      })();
+    }
+    dl.addEventListener('click',()=>{
+      apply('download');
+      if(state.phase!=='exporting'||exportFlight)return;
+      exportFlight=(async()=>{
+        try{
+          await downloadIdentity(id);
+          if(settled||state.phase==='closed')return;
+          apply('export-ok');
+        }catch(ex){
+          if(!settled&&state.phase!=='closed'){
+            apply('export-fail');
+            err(ex.notice||t('Error'));
+          }
+        }finally{
+          exportFlight=null;
+        }
+        if(state.phase==='erasing')runErase();
+      })();
+    });
+    confirmBtn.addEventListener('click',()=>{
+      apply('confirm');
+      if(state.phase==='erasing')runErase();
+    });
+    dlg.addEventListener('keydown',e=>{
+      if(state.phase==='erasing'&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();}
+    },true);
+    dlg.addEventListener('close',()=>{
+      if(settled)return;
+      if(state.phase==='erasing'&&dlg.returnValue!=='ok'){
+        queueMicrotask(()=>{if(!settled)dlg.showModal();});
+        return;
+      }
+      if(dlg.returnValue!=='ok'&&state.phase!=='done')apply('cancel');
+      finish(dlg.returnValue==='ok'&&state.phase==='done');
+    });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    paint();
+  });
+}
 async function vOrgs(){
+  const tab=directoryTab();
+  syncDirectoryUrl(tab);
+  if(tab==='people'){await vPeople();return;}
   VIEW_SEQ++;
   const body=chrome('orgs',t('Clients'),t('Organisations with a portal — activate the app, manage contacts, sync and links.'));
+  mountDirectorySwitch(body,'clients');
   pa([
     {label:t('New client'),icon:'plus',primary:true,onClick:async()=>{
       const f=await ask(t('New client'),null,t('Create'),[
@@ -2263,9 +2413,19 @@ async function openOrg(id,quiet){
       rr.success?ok(t('Saved.')):err(rr.message||t('Error'));if(rr.success)refreshOrg();
     },{sm:true,icon:'edit',iconOnly:true,action:'edit-contact'}));
     if(ME_ADMIN&&m.status==='active'){
-      devAct(row,btn(t('Disable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'disabled'});refreshOrg();},{sm:true,action:'identity-toggle'}));
+      devAct(row,btn(t('Disable'),async()=>{
+        const rr=await put('/api/portal/identities/'+m.identityId+'/status',{status:'disabled'});
+        if(!rr.success){err(rr.message||t('Error'));return;}
+        ok(t('Deactivated.'));
+        refreshOrg();
+      },{sm:true,variant:'secondary',action:'identity-toggle'}));
     }else if(ME_ADMIN&&m.status==='disabled'){
-      devAct(row,btn(t('Enable'),async()=>{await put('/api/portal/identities/'+m.identityId+'/status',{status:'active'});refreshOrg();},{sm:true,action:'identity-toggle'}));
+      devAct(row,btn(t('Enable'),async()=>{
+        const rr=await put('/api/portal/identities/'+m.identityId+'/status',{status:'active'});
+        if(!rr.success){err(rr.message||t('Error'));return;}
+        ok(t('Activated.'));
+        refreshOrg();
+      },{sm:true,variant:'secondary',action:'identity-toggle'}));
     }
     devAct(row,btn(t('Remove'),async()=>{await del('/api/portal/orgs/'+id+'/members/'+m.identityId);refreshOrg();},{sm:true}));
     ml.appendChild(row);
@@ -3293,11 +3453,10 @@ async function openForm(id){
 }
 
 /* ── People (identities admin, US-P07) ──
-   Status chips: disabled is reversible (amber), erased is terminal (danger).
-   The working list is everyone who is not erased. Erased people are a second
-   filter, applied by the server (the 50-row page must not be filled with
-   tombstones). Erased rows keep Export only: setIdentityStatus 404s on
-   erased, and a second erase is not a new decision. */
+   Painted as the Personen pill on Mandanten, app admins only.
+   The list is the live scope: active and disabled. Tombstones stay in the
+   database and are not a second tab. A stray erased row still keeps Export
+   only, because a second erase is not a new decision. */
 const IDENTITY_CHIP={disabled:'warn',erased:'danger'};
 /* Pager for one server page. limit is the server's, never a client request.
    An empty page past the start clamps back to the last page that still has rows. */
@@ -3311,23 +3470,14 @@ function peoplePage(total,limit,offset,pageLength){
 }
 async function vPeople(){
   VIEW_SEQ++;
-  const body=chrome('people',t('People'),t('Portal sign-in identities across all clients — disable or erase on GDPR request.'));
-  if(!ME_ADMIN){body.appendChild(emptyErr(t('App admins only'),t('Identity management is restricted to KanzleiCheck app admins.')));return;}
-  const flt=h('<div class="kzc-quick-filters"><span id="kzc-people-show" class="kzc-quick-filters__label">'+esc(t('Show'))+'</span><div class="kzc-filter-bar" role="radiogroup" aria-labelledby="kzc-people-show">'
-    +'<button type="button" class="kzc-filter" data-value="live" aria-pressed="true">'+esc(t('People'))+'</button>'
-    +'<button type="button" class="kzc-filter" data-value="erased">'+esc(t('Erased'))+'</button></div></div>').firstElementChild;
-  body.appendChild(flt);
-  const pills=flt.querySelector('.kzc-filter-bar');
+  const body=chrome('orgs',t('Clients'),t('Portal sign-in identities across all clients — disable or erase on GDPR request.'));
+  if(ME_ADMIN!==true||!window.KzcStaffDirectory){body.appendChild(emptyErr(t('App admins only'),t('Identity management is restricted to KanzleiCheck app admins.')));return;}
+  mountDirectorySwitch(body,'people');
   body.appendChild(h('<div class="kzc-filter-grid kzc-filter-grid--search"><div class="kzc-field"><label class="kzc-label" for="kzc-pq">'+esc(t('Search'))+'</label><input id="kzc-pq" class="kzc-input" type="search" autocomplete="off" placeholder="'+esc(t('Search e-mail or name…'))+'"></div></div>'));
   body.appendChild(h('<div id="kzc-phead"></div><div id="kzc-plist" class="kzc-list"></div><div id="kzc-ppager"></div>'));
-  let scope='live',offset=0,booted=false,clamp=false;
+  let offset=0,clamp=false;
   const qNow=()=>{const el=document.getElementById('kzc-pq');return el?el.value:'';};
   body.querySelector('#kzc-pq').addEventListener('input',()=>{offset=0;clamp=false;render();});
-  window.CheckViewComponents.pillGroup(pills,v=>{
-    if(!booted){booted=true;return;}
-    if(v===scope)return;
-    scope=v;offset=0;clamp=false;render();
-  });
   render();
   async function render(opts){
     const seq=++PQ_SEQ;
@@ -3336,7 +3486,7 @@ async function vPeople(){
     const asked=offset;
     const listEl=document.getElementById('kzc-plist');
     if(listEl)listEl.setAttribute('aria-busy','true');
-    const r=await get('/api/portal/identities?q='+encodeURIComponent(q)+'&scope='+encodeURIComponent(scope)+'&offset='+asked);
+    const r=await get('/api/portal/identities?'+window.KzcStaffDirectory.queryString(q,asked));
     if(seq!==PQ_SEQ||viewSeq!==VIEW_SEQ)return;
     const list=document.getElementById('kzc-plist');
     const head=document.getElementById('kzc-phead');
@@ -3354,45 +3504,53 @@ async function vPeople(){
     const pg=peoplePage(total,limit,asked,ids.length);
     if(pg.clamp!==asked&&!clamp){clamp=true;offset=pg.clamp;render(opts);return;}
     clamp=false;
-    const counts=data.counts||{};
-    const liveBtn=pills.querySelector('[data-value="live"]');
-    const erasedBtn=pills.querySelector('[data-value="erased"]');
-    if(liveBtn&&typeof counts.live==='number')liveBtn.textContent=t('People')+' ('+counts.live+')';
-    if(erasedBtn&&typeof counts.erased==='number')erasedBtn.textContent=t('Erased')+' ('+counts.erased+')';
-    const onErased=scope==='erased';
-    head.appendChild(listHead(onErased?t('Erased'):t('People'),total));
+    head.appendChild(listHead(t('People'),total));
     if(!ids.length){
-      if(onErased&&q.trim()==='')list.appendChild(empty('users',t('Nobody has been erased.'),t('They stay here as a record, without their personal data.')));
-      else list.appendChild(empty('users',t('No identities found.'),t('Search e-mail or name…')));
+      list.appendChild(empty('users',t('No identities found.'),t('Search e-mail or name…')));
     }
     ids.forEach(i=>{
-      const row=devRow((i.displayName||'')+' <'+i.email+'>');
+      const row=devRow('');
+      const lbl=row.querySelector('.kzc-dev__label');
+      lbl.appendChild(document.createTextNode((i.displayName||'')+' <'+(i.email||'')+'>'));
+      const orgPack=window.KzcStaffDirectory.visibleOrgs(i.orgs);
+      const orgLine=document.createElement('span');
+      orgLine.className='kzc-people-orgs';
+      if(!orgPack.shown.length){
+        orgLine.textContent=t('No client');
+      }else{
+        orgPack.shown.forEach((o,idx)=>{
+          if(idx)orgLine.appendChild(document.createTextNode(', '));
+          const name=document.createElement('span');
+          name.textContent=o.name;
+          orgLine.appendChild(name);
+        });
+        if(orgPack.extra>0)orgLine.appendChild(document.createTextNode(' '+n('and 1 more','and %n more',orgPack.extra)));
+      }
+      lbl.appendChild(orgLine);
       const chip=IDENTITY_CHIP[i.status];
-      if(chip)row.querySelector('.kzc-dev__label').prepend(h(badge(chip,stateLabel(i.status))));
+      if(chip)lbl.prepend(h(badge(chip,stateLabel(i.status))));
       const erased=i.status==='erased';
       if(!erased){
         devAct(row,btn(i.status==='disabled'?t('Enable'):t('Disable'),async function(){
           this.disabled=true;
-          const rr=await put('/api/portal/identities/'+i.id+'/status',{status:i.status==='disabled'?'active':'disabled'});
+          const turningOn=i.status==='disabled';
+          const rr=await put('/api/portal/identities/'+i.id+'/status',{status:turningOn?'active':'disabled'});
           if(!rr.success){err(rr.message||t('Error'));this.disabled=false;return;}
+          ok(turningOn?t('Activated.'):t('Deactivated.'));
           render();
-        },{sm:true,action:'identity-toggle'}));
+        },{sm:true,variant:'secondary',action:'identity-toggle'}));
       }
       devAct(row,btn(t('Export'),async function(){
         this.disabled=true;
-        const rj=await get('/api/portal/identities/'+i.id+'/export');
+        try{await downloadIdentity(i.id);}catch(ex){err(ex.notice||t('Error'));}
         this.disabled=false;
-        if(!rj.success){err(rj.message||t('Error'));return;}
-        const blob=new Blob([JSON.stringify(rj.data??rj,null,2)],{type:'application/json'});
-        const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='identity-'+i.id+'.json';a.click();
-        setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-      },{sm:true,action:'export'}));
+      },{sm:true,variant:'secondary',action:'export'}));
       if(!erased){
         devAct(row,btn(t('Erase'),async function(){
-          if(!(await confirmDlg(t('Erase person'),t('All personal data is erased permanently. Continue?'))))return;
           this.disabled=true;
-          const rr=await del('/api/portal/identities/'+i.id);
-          if(!rr.success){err(rr.message||t('Error'));this.disabled=false;return;}
+          const okErase=await erasePersonDialog(i.id);
+          if(!okErase){this.disabled=false;return;}
+          ok(t('Deleted.'));
           render();
         },{variant:'danger',sm:true,action:'erase'}));
       }
@@ -3401,7 +3559,7 @@ async function vPeople(){
     if(pg.show){
       const nav=document.createElement('nav');
       nav.className='kzc-actions';
-      nav.setAttribute('aria-label',onErased?t('Erased'):t('People'));
+      nav.setAttribute('aria-label',t('People'));
       const prev=btn(t('Previous'),function(){
         this.disabled=true;
         offset=pg.back;
@@ -3479,7 +3637,7 @@ function intakeTabFromUrl(){
   const tab=sp.get('tab'),v=sp.get('view');
   return tab||(LEGACY_VIEW_IDS[v]?v:'requests');
 }
-const VIEWS={overview:vOverview,inbox:vInbox,board:vBoard,intake:()=>vIntake(intakeTabFromUrl()),requests:()=>vIntake('requests'),orgs:vOrgs,uploads:vUploads,holds:()=>vIntake('holds'),forms:()=>vIntake('forms'),people:vPeople};
+const VIEWS={overview:vOverview,inbox:vInbox,board:vBoard,intake:()=>vIntake(intakeTabFromUrl()),requests:()=>vIntake('requests'),orgs:vOrgs,uploads:vUploads,holds:()=>vIntake('holds'),forms:()=>vIntake('forms'),people:()=>{history.replaceState({},'',INDEX_PATH+'?view=orgs&tab=people');vOrgs();}};
 (async()=>{
   const d=await get('/api/portal/settings');ME_ADMIN=d.success===true;
   /* Sidebar ?view= links (check-shell nav): instant client-side switch while

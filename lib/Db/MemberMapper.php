@@ -9,8 +9,10 @@ declare(strict_types=1);
 
 namespace OCA\KanzleiCheck\Db;
 
+use OCA\KanzleiCheck\Service\IdentityOrgIndex;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\QBMapper;
+use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
 /** @template-extends QBMapper<Member> */
@@ -104,5 +106,44 @@ class MemberMapper extends QBMapper
 		$qb->select($qb->func()->count('*'))->from($this->getTableName())
 			->where($qb->expr()->eq('identity_id', $qb->createNamedParameter($identityId)));
 		return (int)$qb->executeQuery()->fetchOne();
+	}
+
+	/**
+	 * Client names for a page of identities. Empty input does not query.
+	 * Order is the client's name, then its id, so the list is stable.
+	 *
+	 * @param list<int> $identityIds
+	 * @return array<int, list<array{id:int, name:string}>>
+	 */
+	public function orgsForIdentities(array $identityIds): array
+	{
+		$ids = [];
+		foreach ($identityIds as $id) {
+			if (is_int($id) && $id > 0) {
+				$ids[$id] = $id;
+			}
+		}
+		if ($ids === []) {
+			return [];
+		}
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('m.identity_id', 'o.id', 'o.name')
+			->from('kzc_member', 'm')
+			->innerJoin('m', 'kzc_org', 'o', $qb->expr()->eq('o.id', 'm.org_id'))
+			->where($qb->expr()->in('m.identity_id', $qb->createNamedParameter(array_values($ids), IQueryBuilder::PARAM_INT_ARRAY)))
+			->orderBy('o.name', 'ASC')
+			->addOrderBy('o.id', 'ASC');
+		$raw = [];
+		foreach ($qb->executeQuery()->fetchAll() ?: [] as $row) {
+			if (!is_array($row)) {
+				continue;
+			}
+			$raw[] = [
+				'identity_id' => $row['identity_id'] ?? null,
+				'org_id' => $row['id'] ?? null,
+				'name' => $row['name'] ?? null,
+			];
+		}
+		return IdentityOrgIndex::group($raw);
 	}
 }

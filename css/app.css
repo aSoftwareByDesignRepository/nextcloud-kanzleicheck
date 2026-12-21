@@ -194,6 +194,45 @@ dialog .kzc-btn.kzc-btn--secondary:focus-visible,
 	outline-offset: 2px;
 }
 
+/* Danger fill has to be restated after the neutral .kzc-btn reset above.
+   The shell rule is the same specificity and this file loads later, so a
+   dialog Löschen button otherwise stays the transparent face. */
+.kzc-app .kzc-btn.kzc-btn--danger,
+.kzc-portal .kzc-btn.kzc-btn--danger,
+.kzc-dialog .kzc-btn.kzc-btn--danger,
+dialog .kzc-btn.kzc-btn--danger,
+[role="dialog"] .kzc-btn.kzc-btn--danger,
+[role="alertdialog"] .kzc-btn.kzc-btn--danger {
+	background: var(--kzc-danger-fill) !important;
+	border-color: var(--kzc-danger-fill) !important;
+	color: var(--kzc-danger-on-fill) !important;
+}
+.kzc-app .kzc-btn.kzc-btn--danger:hover,
+.kzc-portal .kzc-btn.kzc-btn--danger:hover,
+.kzc-dialog .kzc-btn.kzc-btn--danger:hover,
+dialog .kzc-btn.kzc-btn--danger:hover,
+[role="dialog"] .kzc-btn.kzc-btn--danger:hover,
+[role="alertdialog"] .kzc-btn.kzc-btn--danger:hover,
+.kzc-app .kzc-btn.kzc-btn--danger:active,
+.kzc-portal .kzc-btn.kzc-btn--danger:active,
+.kzc-dialog .kzc-btn.kzc-btn--danger:active,
+dialog .kzc-btn.kzc-btn--danger:active,
+[role="dialog"] .kzc-btn.kzc-btn--danger:active,
+[role="alertdialog"] .kzc-btn.kzc-btn--danger:active,
+.kzc-app .kzc-btn.kzc-btn--danger:focus-visible,
+.kzc-portal .kzc-btn.kzc-btn--danger:focus-visible,
+.kzc-dialog .kzc-btn.kzc-btn--danger:focus-visible,
+dialog .kzc-btn.kzc-btn--danger:focus-visible,
+[role="dialog"] .kzc-btn.kzc-btn--danger:focus-visible,
+[role="alertdialog"] .kzc-btn.kzc-btn--danger:focus-visible {
+	background: var(--kzc-danger-fill) !important;
+	border-color: var(--kzc-danger-fill) !important;
+	color: var(--kzc-danger-on-fill) !important;
+	filter: brightness(0.92);
+	outline: 3px solid var(--kzc-danger-fill);
+	outline-offset: 2px;
+}
+
 /* ── Forced-colors affordance (WCAG 1.4.11, kzc-v15) ─────────────────
  * Under forced-colors:active the primary fill collapses and the inherited
  * transparent border leaves the CTA as bare text. Pin a visible system-colour
@@ -752,6 +791,8 @@ dialog .kzc-btn.kzc-btn--secondary:focus-visible,
 .kzc-actions{display:flex;gap:var(--kzc-space-2,8px);flex-wrap:wrap;margin-top:var(--kzc-space-3,12px);}
 #app-content.kzc-app #kzc-ppager .kzc-actions{align-items:center;}
 #app-content.kzc-app .kzc-people-pager__status{margin:0;}
+#app-content.kzc-app #kzc-plist .kzc-dev__label{flex-wrap:wrap;}
+#app-content.kzc-app #kzc-plist .kzc-people-orgs{flex-basis:100%;font-weight:400;}
 @media (max-width: 480px) {
 	#app-content.kzc-app #kzc-plist .kzc-dev__label { flex-basis: 100%; }
 	#app-content.kzc-app #kzc-plist .kzc-dev .kzc-actions { margin-top: var(--kzc-space-2, 8px); }

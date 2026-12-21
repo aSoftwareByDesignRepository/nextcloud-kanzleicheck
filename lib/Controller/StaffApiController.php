@@ -987,7 +987,17 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		$offset = IdentityListQuery::offset($this->intParam('offset', 0));
 		$counts = $this->identityMapper->countByScope($q);
 		$rows = $this->identityMapper->searchScoped($q, $scope, IdentityListQuery::LIMIT, $offset);
-		$out = array_map(fn($i) => ['id' => (int)$i->getId(), 'email' => $i->getEmail(), 'displayName' => $i->getDisplayName(), 'status' => $i->getStatus()], $rows);
+		$orgs = $this->members->orgsForIdentities(array_map(static fn ($i): int => (int)$i->getId(), $rows));
+		$out = array_map(static function ($i) use ($orgs): array {
+			$id = (int)$i->getId();
+			return [
+				'id' => $id,
+				'email' => $i->getEmail(),
+				'displayName' => $i->getDisplayName(),
+				'status' => $i->getStatus(),
+				'orgs' => $orgs[$id] ?? [],
+			];
+		}, $rows);
 		return $this->ok([
 			'identities' => $out,
 			'total' => $counts[$scope],
