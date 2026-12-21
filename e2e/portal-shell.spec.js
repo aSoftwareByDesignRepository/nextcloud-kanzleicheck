@@ -188,6 +188,67 @@ test.describe('client portal shell', () => {
 		overflows.forEach((overflow) => expect(overflow).toBeLessThanOrEqual(1));
 	});
 
+	test('chat keeps the reply box on screen and scrolls messages inside the card', async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		const messages = Array.from({ length: 40 }, (_, i) => ({
+			id: i + 1,
+			body: i === 3
+				? 'https://example.invalid/unterlagen/' + 'a'.repeat(180)
+				: `Nachricht ${i + 1} für die Bäckerei Hansen, lang genug um eine Zeile zu füllen.`,
+			mine: i % 2 === 0,
+			kind: i % 2 === 0 ? 'client' : 'staff',
+			authorName: i % 2 === 0 ? 'Jonas Hansen' : 'Kanzlei',
+			createdAt: '2026-12-21T10:00:00+00:00',
+		}));
+		await page.route('**/portal/api/**', (route) => {
+			const url = route.request().url();
+			const ok = (data) => route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ success: true, data }),
+			});
+			if (url.includes('/session')) return ok({ csrf: 't' });
+			if (url.endsWith('/orgs')) return ok({ me: { name: 'Jonas Hansen' }, orgs: [{ id: 1, name: 'Bäckerei Hansen' }] });
+			if (url.includes('/messages')) return ok({ messages, lastRead: 40, pinnedCount: 0, pollAfterMs: 60000 });
+			if (url.includes('/unread')) return ok({ messages: 0 });
+			if (url.includes('/read')) return ok({});
+			return ok({});
+		});
+		await page.goto(`${APP}/portal`, { waitUntil: 'domcontentloaded' });
+		await page.locator('[data-view="chat"]').click();
+		const composer = page.locator('#kzc-cf');
+		const list = page.locator('#kzc-msgs');
+		await expect(composer).toBeVisible();
+		await expect(list.locator('.kzc-msg')).toHaveCount(40);
+		const fit = await page.evaluate(() => {
+			const composer = document.querySelector('#kzc-cf');
+			const card = document.querySelector('.kzc-card--chat');
+			const list = document.querySelector('#kzc-msgs');
+			const bubble = list.querySelector('.kzc-msg');
+			const cr = composer.getBoundingClientRect();
+			const cardr = card.getBoundingClientRect();
+			const lr = list.getBoundingClientRect();
+			const br = bubble.getBoundingClientRect();
+			return {
+				composerBottom: cr.bottom,
+				composerTop: cr.top,
+				viewH: window.innerHeight,
+				pageScroll: document.documentElement.scrollHeight - window.innerHeight,
+				listScrolls: list.scrollHeight > list.clientHeight + 8,
+				bubblePastCard: br.right - cardr.right,
+				listPastCard: lr.bottom - cardr.bottom,
+				composerPastCard: cr.bottom - cardr.bottom,
+			};
+		});
+		expect(fit.composerBottom).toBeLessThanOrEqual(fit.viewH + 1);
+		expect(fit.composerTop).toBeGreaterThan(200);
+		expect(fit.pageScroll).toBeLessThanOrEqual(1);
+		expect(fit.listScrolls).toBe(true);
+		expect(fit.bubblePastCard).toBeLessThanOrEqual(1);
+		expect(fit.listPastCard).toBeLessThanOrEqual(1);
+		expect(fit.composerPastCard).toBeLessThanOrEqual(1);
+	});
+
 	test('a failed to-do load is not shown as all done', async ({ page }) => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.route('**/portal/api/**', (route) => {
