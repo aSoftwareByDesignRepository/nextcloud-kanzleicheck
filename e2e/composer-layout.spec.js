@@ -137,10 +137,16 @@ test.describe('staff conversation composer', () => {
 		await expect(cm).toHaveValue('');
 
 		const before = await page.locator('.kzc-msg').count();
+		let posted = 0;
+		const onRequest = (req) => {
+			if (req.method() === 'POST' && /\/messages(?:\?|$)/.test(req.url())) posted += 1;
+		};
+		page.on('request', onRequest);
 		await cm.fill('draft');
 		await cm.press('Shift+Enter');
 		await expect(cm).toHaveValue('draft\n');
-		await page.waitForTimeout(800);
+		await expect.poll(() => posted, { timeout: 1000 }).toBe(0);
+		page.off('request', onRequest);
 		expect(await page.locator('.kzc-msg').count()).toBe(before);
 	});
 
