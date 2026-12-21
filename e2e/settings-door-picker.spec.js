@@ -10,7 +10,7 @@ test('door pickers — directory pick, save, re-read',async({page})=>{
     page.request.get(APP+'/api/portal/users/search?q=kzc')]);
   const gj=await g.json(),uj=await u.json();
   console.log('GROUPS',JSON.stringify(gj.data&&gj.data.groups),'USERS',JSON.stringify(uj.data&&uj.data.users));
-  await page.goto(APP+'/settings/access');
+  await page.goto(APP+'/settings/general');
   await page.waitForSelector('#d-users',{timeout:15000});
   expect(await page.locator('.kzc-picker').count()).toBe(3);
   await page.fill('#d-users','kzc');
@@ -23,7 +23,7 @@ test('door pickers — directory pick, save, re-read',async({page})=>{
   expect(await root.locator('.kzc-chip').count()).toBe(1);
   const before=await (await page.request.get(APP+'/api/portal/settings')).json();
   const saved=page.waitForResponse(resp=>resp.url().includes('/api/portal/door')&&resp.request().method()==='PUT');
-  await page.locator('.kzc-settings-block:has(#d-restr) .kzc-actions .kzc-btn--primary').evaluate(el=>el.click());
+  await page.locator('#kzc-settings-save').evaluate(el=>el.click());
   expect((await saved).ok()).toBeTruthy();
   const after=await (await page.request.get(APP+'/api/portal/settings')).json();
   console.log('BEFORE',JSON.stringify(before.data.door),'AFTER',JSON.stringify(after.data.door));

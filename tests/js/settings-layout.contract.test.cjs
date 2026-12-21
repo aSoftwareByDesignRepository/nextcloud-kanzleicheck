@@ -35,7 +35,8 @@ assert(fn.includes("'kzc-settings-appearance'"), 'general renders the appearance
 const atlas = fs.readFileSync(path.join(root, 'tests', 'e2e', 'atlas-rendered-surface.contract.spec.js'), 'utf8');
 assert(atlas.includes('#kzc-settings-appearance'), 'the rendered-surface contract waits for the section general actually renders');
 assert(!atlas.includes('.kzc-settings-block'), 'that contract does not wait for a block general no longer renders');
-assert(!fn.includes("card(t('Access (door)')"), 'the door form is not a card');
+assert(fn.includes("sectionCard(t('Access')"), 'the door is the first grey-header section on general');
+assert(fn.includes("'kzc-settings-access'"), 'the retired access address lands on that section');
 assert(fn.includes("sectionCard(t('Documents')"), 'documents is a section on general');
 assert(fn.includes('docsFolderTemplateSuggestion') && fn.includes('docsWritablePathsSuggestion'), 'the preset starter layout reaches the tree editor');
 assert(fn.includes('id="s-fsuggest"') && fn.includes("t('Insert suggested layout')"), 'the suggested-layout button renders');
@@ -52,9 +53,16 @@ assert(fn.includes('landSettingsHash()'), 'general scrolls to a retired bookmark
 assert(!fn.includes("card(t('Inbound e-mail')"), 'mail is not a card');
 assert(!fn.includes("card(t('License')"), 'the license summary is not a card');
 assert(!fn.includes("card(t('Runtime')"), 'the poll interval is not a card');
-assert(fn.includes("card(t('Sign-in')"), 'sign-in stays a card');
+assert(fn.includes("sectionCard(t('Sign-in')"), 'sign-in is a grey-header section under access');
+const generalFn = fn.slice(fn.indexOf("if(sec==='general')"), fn.indexOf("}else if(sec==='mail')"));
+assert(generalFn.includes('id="kzc-settings-save"'), 'general has one floating save');
+assert(generalFn.includes('id="kzc-settings-dirty"') && generalFn.includes("t('Unsaved changes!')"), 'the save bar can say the page is dirty');
+assert(css.includes('.kzc-savebar{') && css.includes('background:var(--color-main-background)'), 'the save bar uses the page background');
+assert(css.includes('.kzc-savebar__hint{') && css.includes('background:var(--color-warning)'), 'the unsaved hint is a warning banner');
+assert(!generalFn.includes('saveBtn('), 'general sections do not keep their own save buttons');
+assert(generalFn.includes("t('Preview template')") && generalFn.includes("t('Apply template to all clients')"), 'template preview and apply stay on the documents card');
 assert(fn.includes("card(t('Mobile seats')"), 'mobile seats stays a card');
-assert((fn.match(/settingsBlock\(\)/g) || []).length === 3, 'access, mail and license keep an unwrapped first section');
+assert((fn.match(/settingsBlock\(\)/g) || []).length === 2, 'mail and license keep an unwrapped first section');
 assert((fn.match(/kzc-settings-grid/g) || []).length === 7, 'every settings form with fields uses the two-column grid');
 assert(
 	src.includes("const PRESET_LABEL={generic:()=>t('Generic'),tax_office:()=>t('Tax advisory'),agency:()=>t('Agency'),property:()=>t('Property management'),it_service:()=>t('IT service')};"),
@@ -66,11 +74,11 @@ const deJs = fs.readFileSync(path.join(root, 'l10n', 'de.js'), 'utf8');
 assert(de['Tax advisory'] === 'Steuerberatung' && de.Agency === 'Agentur' && de['Property management'] === 'Hausverwaltung' && de['IT service'] === 'IT-Service' && de['Industry (preset)'] === 'Branche', 'German preset names');
 assert(deJs.includes('"Tax advisory" : "Steuerberatung"') && deJs.includes('"Industry (preset)" : "Branche"'), 'the served German catalog has the preset names');
 assert(css.includes('.kzc-settings-grid'), 'the access grid is styled');
-assert(css.includes('#kzc-settings-documents,#kzc-settings-diagnostics{scroll-margin-top'), 'a bookmarked section clears the top of the scrollport');
+assert(css.includes('#kzc-settings-access,#kzc-settings-signin,#kzc-settings-documents,#kzc-settings-diagnostics{scroll-margin-top'), 'a bookmarked section clears the top of the scrollport');
 const catalog = fs.readFileSync(path.join(root, 'lib', 'Settings', 'SettingsSectionCatalog.php'), 'utf8');
-assert(catalog.includes("'documents' => 'kzc-settings-documents'") && catalog.includes("'diagnostics' => 'kzc-settings-diagnostics'"), 'retired slugs map to fixed fragments');
+assert(catalog.includes("'access' => 'kzc-settings-access'") && catalog.includes("'documents' => 'kzc-settings-documents'") && catalog.includes("'diagnostics' => 'kzc-settings-diagnostics'"), 'retired slugs map to fixed fragments');
 const live = catalog.slice(catalog.indexOf('const SECTIONS'), catalog.indexOf('const RETIRED'));
-assert(live.includes("'access'") && live.includes("'general'") && !live.includes('documents') && !live.includes('diagnostics'), 'documents and diagnostics are not live pages');
+assert(live.includes("'general'") && !live.includes("'access'") && !live.includes('documents') && !live.includes('diagnostics'), 'access, documents and diagnostics are not live pages');
 assert(page.includes('SettingsSectionCatalog::retiredLocation'), 'the controller redirects retired settings urls');
 assert(page.includes("=> $this->l->t('General')"), 'the combined page is named General');
 assert(css.includes('.kzc-form.kzc-settings-form > .kzc-actions') && css.includes('(var(--kzc-space-3, 12px) - var(--kzc-space-6, 32px)) / 2'), 'the gap above Save is half the settings form gap plus actions margin');

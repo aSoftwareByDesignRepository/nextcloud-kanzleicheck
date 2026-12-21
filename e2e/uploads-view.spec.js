@@ -41,8 +41,15 @@ test.describe('uploads queue', () => {
 
 	test('lifecycle tabs: two pills, open refetches neu+eingesehen on the wire', async ({ page }) => {
 		await page.goto(UPLOADS, { waitUntil: 'domcontentloaded' });
+		await expect(page).toHaveURL(/view=intake&tab=files/);
+		await expect(page.locator('#app-navigation .kzc-nav__link[href*="view=uploads"]')).toHaveCount(0);
+		await expect(page.locator('#app-navigation .kzc-nav__link[href*="view=intake"]')).toHaveAttribute('aria-current', 'page');
+		const sections = page.locator('.kzc-filter-bar[aria-labelledby="kzc-intake-sec"] .kzc-filter');
+		await expect(sections).toHaveCount(4);
+		await expect(sections.nth(0)).toHaveAttribute('data-value', 'files');
+		await expect(sections.nth(0)).toHaveAttribute('aria-pressed', 'true');
 		await page.locator('#kzc-body table tbody tr').first().waitFor({ state: 'visible', timeout: 20000 });
-		const pills = page.locator('.kzc-quick-filters .kzc-filter');
+		const pills = page.locator('.kzc-filter-bar[aria-labelledby="kzc-uploads-show"] .kzc-filter');
 		await expect(pills).toHaveCount(2);
 		await expect(pills.nth(0)).toHaveAttribute('aria-pressed', 'true'); // Open preselected
 		await expect(pills.nth(0)).toHaveAttribute('data-value', 'open');
@@ -56,6 +63,11 @@ test.describe('uploads queue', () => {
 		]);
 		await page.locator('#kzc-body table tbody tr, #kzc-body .kzc-empty-state').first().waitFor({ state: 'visible', timeout: 20000 });
 		await expect(pills.nth(1)).toHaveAttribute('aria-pressed', 'true');
+		await sections.nth(1).click();
+		await expect(page).toHaveURL(/view=intake&tab=requests/);
+		await page.goBack();
+		await expect(page).toHaveURL(/view=intake&tab=files/);
+		await expect(sections.nth(0)).toHaveAttribute('aria-pressed', 'true');
 	});
 
 	test('open tab: actions visible without hover, filename is the download link', async ({ page }) => {
@@ -95,7 +107,7 @@ test.describe('uploads queue', () => {
 		await page.locator('#kzc-body table tbody tr').first().waitFor({ state: 'visible', timeout: 20000 });
 		await Promise.all([
 			page.waitForResponse((r) => r.url().includes('/api/portal/uploads') && r.url().includes('state=abgelegt')),
-			page.locator('.kzc-quick-filters .kzc-filter[data-value="abgelegt"]').click(),
+			page.locator('.kzc-filter-bar[aria-labelledby="kzc-uploads-show"] .kzc-filter[data-value="abgelegt"]').click(),
 		]);
 		await page.locator('#kzc-body .kzc-cell-meta').first().waitFor({ state: 'visible', timeout: 20000 });
 		const m = await page.evaluate(() => ({

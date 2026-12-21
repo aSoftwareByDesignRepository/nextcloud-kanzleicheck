@@ -1509,7 +1509,49 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 	align-items:start;
 }
 #app-content.kzc-app .kzc-settings-grid > .kzc-field{margin-bottom:0;}
-#kzc-settings-documents,#kzc-settings-diagnostics{scroll-margin-top:var(--kzc-space-4,16px);}
+#kzc-settings-access,#kzc-settings-signin,#kzc-settings-documents,#kzc-settings-diagnostics{scroll-margin-top:var(--kzc-space-4,16px);}
+/* One Save for General, in a bar along the bottom of the content column.
+   JS sets left and width to #app-content so the bar does not cover the nav.
+   The body padding keeps the last card out from under it. */
+#app-content.kzc-app:has(.kzc-savebar) #kzc-body{
+	padding-bottom:calc(80px + env(safe-area-inset-bottom,0px));
+}
+#app-content.kzc-app .kzc-savebar{
+	position:fixed;
+	z-index:50;
+	bottom:0;
+	left:0;
+	right:0;
+	display:flex;
+	align-items:center;
+	justify-content:flex-start;
+	gap:var(--kzc-space-4,16px);
+	box-sizing:border-box;
+	min-height:72px;
+	margin:0;
+	padding:var(--kzc-space-3,12px) var(--kzc-space-5,24px);
+	padding-bottom:calc(var(--kzc-space-3,12px) + env(safe-area-inset-bottom,0px));
+	background:var(--color-main-background);
+	border-top:1px solid var(--color-border);
+}
+#app-content.kzc-app .kzc-savebar__hint{
+	margin:0;
+	padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);
+	border:1px solid var(--color-element-warning,var(--color-warning-text));
+	border-inline-start-width:4px;
+	border-radius:var(--kzc-radius-sm,8px);
+	background:var(--color-warning);
+	color:var(--color-warning-text,var(--color-main-text));
+	font-weight:600;
+}
+@media (forced-colors:active){
+	#app-content.kzc-app .kzc-savebar__hint{background:Canvas;color:CanvasText;border-color:CanvasText;}
+}
+#app-content.kzc-app .kzc-savebar .kzc-btn{
+	margin:0 !important;
+	min-width:7.5rem;
+	min-height:48px !important;
+}
 /* Root picker + folder-structure tree editor (FM-UX): the tree renders the
    shared folder's real nesting — rows indent via the kids <ul>, each row
    carries name, {year} chip, writable toggle, add-child and remove. */
@@ -1698,5 +1740,15 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 @media (min-width: 1200px) {
 	#app-content.kzc-app .kzc-filter-panel--board .kzc-filter-grid {
 		grid-template-columns: repeat(6, minmax(0, 1fr)) max-content;
+	}
+}
+/* Anfragen has three fields. They share one row with the icon from tablet
+   up, instead of the board's six tracks. The icon rules above still apply. */
+@media (min-width: 769px) {
+	#app-content.kzc-app .kzc-filter-panel--requests .kzc-filter-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr)) max-content;
+	}
+	#app-content.kzc-app .kzc-filter-panel--requests .kzc-filter-field--actions {
+		grid-column: auto;
 	}
 }

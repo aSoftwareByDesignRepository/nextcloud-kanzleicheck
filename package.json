@@ -5,6 +5,7 @@
     "description": "Client portal for Nextcloud — passwordless client access, chat, documents, requests and approvals",
     "scripts": {
         "test:paint": "node --test tests/js/chat-paint.test.mjs",
+        "test:transcript": "node tests/js/chat-transcript.test.cjs && node tests/js/chat-transcript.mutation.cjs",
         "e2e": "playwright test",
         "e2e:install": "playwright install --with-deps chromium"
     },

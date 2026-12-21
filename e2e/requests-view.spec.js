@@ -129,7 +129,11 @@ test.describe('requests grouped table', () => {
 		await page.waitForSelector('table.kzc-table--reqs, .kzc-empty-state', { timeout: 20000 });
 		// UX-11: requests is a tab under the Intake chrome — the page lead is
 		// the intake lead now; the old per-view lead no longer owns the header.
-		await expect(page.locator('.kzc-page-header__lead')).toHaveText(/inbound/i);
+		await expect(page.locator('.kzc-page-header__lead')).toHaveText(/Files that arrived|Eingegangene Dateien/);
+		const panel = page.locator('.kzc-filter-panel--requests');
+		await expect(panel.locator('.kzc-filter-panel__head')).toHaveCount(0);
+		await expect(panel.locator('button[type="submit"]')).toHaveCount(0);
+		await expect(panel.locator('[data-filter-clear]')).toHaveAttribute('aria-label', /Clear|Zurücksetzen/);
 		// §3.6b recipe-A — the same panel chrome as the board filter
 		const fltOk = await page.evaluate(() => {
 			const f = document.querySelector('.kzc-filter-panel');

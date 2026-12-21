@@ -192,6 +192,22 @@ class ChatService
 		return $this->reads->get($convId, $actor);
 	}
 
+	/**
+	 * How far the other side has read. Portal viewers get the staff cursor.
+	 * Staff viewers get the portal cursor. System and link actors get 0.
+	 * The number is a message id, never an account id.
+	 */
+	public function counterpartRead(int $convId, string $viewer): int
+	{
+		if (ActorResolver::isPortalActor($viewer)) {
+			return $this->reads->maxRead($convId, true);
+		}
+		if (ActorResolver::isOfficeActor($viewer)) {
+			return $this->reads->maxRead($convId, false);
+		}
+		return 0;
+	}
+
 	public function postSystem(int $orgId, string $body, bool $reminder = false): ?Message
 	{
 		try {

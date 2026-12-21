@@ -20,6 +20,31 @@ class ReadMarkerMapper
 	{
 	}
 
+	/**
+	 * Highest cursor on the other side of the thread.
+	 * $office true: staff accounts (no ':' in the actor). False: portal identities.
+	 * An empty set is 0. Never returns a negative id.
+	 */
+	public function maxRead(int $convId, bool $office): int
+	{
+		$qb = $this->db->getQueryBuilder();
+		$col = $qb->getColumnName('last_read_id');
+		$qb->select($qb->createFunction('MAX(' . $col . ')'))
+			->from(self::TABLE)
+			->where($qb->expr()->eq('conv_id', $qb->createNamedParameter($convId, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT)));
+		if ($office) {
+			$qb->andWhere($qb->expr()->notLike('actor', $qb->createNamedParameter('%:%')));
+		} else {
+			$qb->andWhere($qb->expr()->like('actor', $qb->createNamedParameter('portal:%')));
+		}
+		$v = $qb->executeQuery()->fetchOne();
+		if (!is_numeric($v)) {
+			return 0;
+		}
+		$n = (int)$v;
+		return $n > 0 ? $n : 0;
+	}
+
 	public function get(int $convId, string $actor): int
 	{
 		$qb = $this->db->getQueryBuilder();

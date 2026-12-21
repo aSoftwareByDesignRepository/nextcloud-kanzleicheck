@@ -79,6 +79,7 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 		private readonly IURLGenerator $urls,
 		private readonly OrgMapper $orgs,
 		private readonly ChatService $chat,
+		private readonly ActorResolver $actors,
 		private readonly ConversationMapper $convs,
 		private readonly MessageMapper $messages,
 		private readonly TaskMapper $taskMapper,
@@ -256,7 +257,11 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 		$dto = function ($m) {
 			$d = $this->chat->messageDto($m);
 			$d['kind'] = $d['authorKind'];
+			$d['authorName'] = $this->actors->publicName($m->getAuthor(), (string)$m->getAuthorKind());
 			$d['mine'] = $m->getAuthor() === $this->actor();
+			if (($d['authorKind'] ?? '') === 'staff') {
+				$d['author'] = '';
+			}
 			return $d;
 		};
 		// UX-06 in-chat search parity: min 2 chars, LIKE-escaped, ≤50 hits.
@@ -265,8 +270,10 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 			if (mb_strlen($q) < 2) {
 				throw \OCA\KanzleiCheck\Exception\ValidationException::field('q', 'too_short');
 			}
-			$hits = array_map(static fn($m) => [
-				'id' => (int)$m->getId(), 'author' => $m->getAuthor(), 'authorKind' => $m->getAuthorKind(),
+			$hits = array_map(fn($m) => [
+				'id' => (int)$m->getId(),
+				'authorName' => $this->actors->publicName($m->getAuthor(), (string)$m->getAuthorKind()),
+				'authorKind' => $m->getAuthorKind(),
 				'preview' => \OCA\KanzleiCheck\Service\ChatRender::preview((string)$m->getBody()),
 				'createdAt' => $m->getCreatedAt()->format('c'), 'pinned' => $m->getPinnedAt() !== null,
 			], $this->chat->searchInConv($convId, $q));
@@ -292,7 +299,8 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 		$p = $this->chat->pinnedForConv($convId);
 		return $this->ok(['messages' => $msgs, 'pollAfterMs' => (int)($poll * (0.7 + (lcg_value() * 0.6))),
 			'pinnedCount' => $p['count'], 'latestPinned' => $p['latest'] !== null ? $dto($p['latest']) : null,
-			'lastRead' => $this->chat->lastReadFor($convId, $this->actor())]);
+			'lastRead' => $this->chat->lastReadFor($convId, $this->actor()),
+			'counterpartRead' => $this->chat->counterpartRead($convId, $this->actor())]);
 	}
 
 	/** UX-01 companion pin parity — same endpoint semantics, device-auth. */

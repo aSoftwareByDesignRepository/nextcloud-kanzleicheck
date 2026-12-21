@@ -21,6 +21,7 @@ script($appId, 'portal-nav');
 script($appId, 'portal-docs');
 script($appId, 'portal-tasks');
 script($appId, 'chat-paint');
+script($appId, 'chat-transcript');
 script($appId, 'portal-app');
 
 $sections = PortalSectionCatalog::sections();

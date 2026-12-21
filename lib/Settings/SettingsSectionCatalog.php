@@ -7,9 +7,9 @@ namespace OCA\KanzleiCheck\Settings;
 /**
  * Settings navigation catalog.
  *
- * Live slugs are real pages. Retired slugs (documents, diagnostics) redirect
- * to general. The fragment id is a catalog constant, never the request slug,
- * so a bookmark cannot steer the Location header.
+ * Live slugs are real pages. Retired slugs (access, documents, diagnostics)
+ * redirect to general. The fragment id is a catalog constant, never the
+ * request slug, so a bookmark cannot steer the Location header.
  */
 final class SettingsSectionCatalog
 {
@@ -18,7 +18,6 @@ final class SettingsSectionCatalog
 	/** @var array<string, string> slug => header icon */
 	public const SECTIONS = [
 		'general' => 'settings',
-		'access' => 'lock',
 		'mail' => 'inbox',
 		'license' => 'file-check',
 		'transfer' => 'download',
@@ -27,6 +26,7 @@ final class SettingsSectionCatalog
 
 	/** @var array<string, string> retired slug => fragment id on general */
 	public const RETIRED = [
+		'access' => 'kzc-settings-access',
 		'documents' => 'kzc-settings-documents',
 		'diagnostics' => 'kzc-settings-diagnostics',
 	];

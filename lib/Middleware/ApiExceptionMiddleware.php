@@ -135,7 +135,7 @@ class ApiExceptionMiddleware extends Middleware
 			return (new TemplateResponse(Application::APP_ID, 'access-denied', [
 				'title' => $l->t('Access denied'),
 				'message' => $l->t('You do not have access to KanzleiCheck.'),
-				'hint' => $l->t('Next step: ask a Nextcloud administrator to add your account under Settings → Access (door), or to grant you the App Admin role.'),
+				'hint' => $l->t('Next step: ask a Nextcloud administrator to add your account under Settings → General, or to grant you the App Admin role.'),
 				'homeUrl' => $this->urlGenerator->linkToDefaultPageUrl(),
 			], 'guest'))->setStatus(Http::STATUS_FORBIDDEN);
 		}

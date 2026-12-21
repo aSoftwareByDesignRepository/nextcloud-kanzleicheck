@@ -72,7 +72,7 @@ test.describe('craft web', () => {
 		['board', 'board'],
 		['requests', 'intake'],
 		['orgs', 'orgs'],
-		['uploads', 'uploads'],
+		['uploads', 'intake'],
 		['settings', 'settings'],
 	];
 	for (const [name, nav] of STAFF_VIEWS) {
@@ -87,6 +87,10 @@ test.describe('craft web', () => {
 				await page.locator('.kzc-nav__link[href*="/settings/"]').first().click();
 			} else if (nav) {
 				await page.locator(`.kzc-nav__link[href*="view=${nav}"]`).click();
+			}
+			if (name === 'requests') {
+				await page.locator('.kzc-filter-bar[aria-labelledby="kzc-intake-sec"] .kzc-filter[data-value="requests"]').click();
+				await page.locator('#kzc-f-mine').waitFor({ state: 'visible', timeout: 20000 });
 			}
 			if (name === 'overview') {
 				// fragment-crash regression: .kzc-row only exists if vOverview ran to completion
@@ -126,6 +130,7 @@ test.describe('craft web', () => {
 		await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded' });
 		await page.locator('#kzc-staff-view #kzc-body').waitFor({ state: 'visible', timeout: 20000 });
 		await page.locator('#app-navigation .kzc-nav__link[href*="view=intake"]').click();
+		await page.locator('.kzc-filter-bar[aria-labelledby="kzc-intake-sec"] .kzc-filter[data-value="requests"]').click();
 		await page.locator('#kzc-f-mine').waitFor({ state: 'visible', timeout: 20000 });
 		// fragment-crash regression: the grouped table only exists if vRequests ran to completion
 		await page.locator('#kzc-body .kzc-table-wrap').waitFor({ state: 'attached', timeout: 15000 });
@@ -140,6 +145,7 @@ test.describe('craft web', () => {
 		await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded' });
 		await page.locator('#kzc-staff-view #kzc-body').waitFor({ state: 'visible', timeout: 20000 });
 		await page.locator('#app-navigation .kzc-nav__link[href*="view=intake"]').click();
+		await page.locator('.kzc-filter-bar[aria-labelledby="kzc-intake-sec"] .kzc-filter[data-value="requests"]').click();
 		const mine = page.locator('#kzc-f-mine');
 		await mine.waitFor({ state: 'visible', timeout: 20000 });
 		await page.locator('#kzc-body .kzc-table-wrap').waitFor({ state: 'attached', timeout: 15000 });

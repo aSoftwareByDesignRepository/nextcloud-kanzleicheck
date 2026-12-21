@@ -138,7 +138,8 @@
 			"id": "staff-uploads",
 			"path": "/",
 			"staff": true,
-			"nav": "uploads",
+			"nav": "intake",
+			"tab": "files",
 			"states": [
 				"populated"
 			],
@@ -175,7 +176,7 @@
 		},
 		{
 			"id": "staff-settings-access",
-			"path": "/settings/access",
+			"path": "/settings/general#kzc-settings-access",
 			"staff": true,
 			"states": [
 				"current"

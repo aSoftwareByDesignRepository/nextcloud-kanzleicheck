@@ -40,7 +40,6 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 		'board' => 'clipboard-list',
 		'intake' => 'file-check',
 		'orgs' => 'users',
-		'uploads' => 'upload',
 	];
 
 	/** Retired view ids → intake tab (SPA resolves ?tab=). */
@@ -48,7 +47,7 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 
 	/** Live settings pages. Catalog: SettingsSectionCatalog.
 	 * 'transfer' and 'about' are server-rendered; the rest mount the SPA.
-	 * documents and diagnostics are retired URLs that redirect to general. */
+	 * access, documents and diagnostics are retired URLs that redirect to general. */
 
 	public function setStaffContext(string $uid, bool $isAppAdmin): void
 	{
@@ -83,6 +82,13 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 				);
 			}
 			$view = 'overview';
+		}
+		// Einreichungen used to be its own sidebar item. The file queue is
+		// the first pill on Eingang.
+		if ($view === 'uploads') {
+			return new RedirectResponse(
+				$this->urlGenerator->linkToRoute('kanzleicheck.page.index') . '?view=intake&tab=files'
+			);
 		}
 		if (in_array($view, self::LEGACY_VIEWS, true)) {
 			$view = 'intake';
@@ -176,7 +182,6 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 			'board' => $this->l->t('Tasks'),
 			'intake' => $this->l->t('Intake'),
 			'orgs' => $this->l->t('Clients'),
-			'uploads' => $this->l->t('Uploads'),
 			default => $this->l->t('Overview'),
 		};
 	}
@@ -214,6 +219,9 @@ class PageController extends Controller implements \OCA\KanzleiCheck\Contracts\S
 		}
 		if (is_file(__DIR__ . '/../../js/staff-directory.js')) {
 			Util::addScript(Application::APP_ID, 'staff-directory');
+		}
+		if (is_file(__DIR__ . '/../../js/staff-intake.js')) {
+			Util::addScript(Application::APP_ID, 'staff-intake');
 		}
 		AssetRegistrar::register($opt['pageScript'] ?? 'staff-app');
 		Util::addHeader('link', [

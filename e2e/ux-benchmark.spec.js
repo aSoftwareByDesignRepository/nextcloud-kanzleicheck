@@ -79,9 +79,10 @@ DELETE FROM oc_kzc_org WHERE id=${orgId};`);
 		await login(page, creds());
 		// canonical: chips render and switch the embedded tab
 		await page.goto(`${APP}/?view=intake`, { waitUntil: 'domcontentloaded' });
-		const chips = page.locator('.kzc-quick-filters .kzc-filter');
-		await expect(chips).toHaveCount(3);
-		await chips.nth(1).click();
+		const chips = page.locator('.kzc-filter-bar[aria-labelledby="kzc-intake-sec"] .kzc-filter');
+		await expect(chips).toHaveCount(4);
+		await expect(chips.nth(0)).toHaveAttribute('data-value', 'files');
+		await chips.locator('[data-value="holds"]').click();
 		await expect(page).toHaveURL(/view=intake&tab=holds/);
 		// legacy deep-link: ?view=holds must land inside intake AND select the
 		// mail-review tab — not just the default requests tab

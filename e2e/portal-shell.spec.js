@@ -256,6 +256,277 @@ test.describe('client portal shell', () => {
 		expect(fit.composerPastThread).toBeLessThanOrEqual(1);
 		expect(fit.threadBorder).toBe('0px');
 		expect(fit.threadBackground === 'rgba(0, 0, 0, 0)' || fit.threadBackground === 'transparent').toBe(true);
+		const radii = await page.evaluate(() => {
+			const msg = getComputedStyle(document.querySelector('#kzc-msgs .kzc-msg'));
+			const pill = getComputedStyle(document.querySelector('.kzc-fieldpill'));
+			return { bubble: msg.borderBottomLeftRadius, field: pill.borderTopLeftRadius };
+		});
+		expect(radii.field).toBe(radii.bubble);
+	});
+
+	test('chat groups a run, keeps search off the thread, and names the contact', async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		const messages = [
+			{ id: 1, body: 'One', mine: false, kind: 'staff', authorName: 'Ada Berger', createdAt: '2020-06-15T12:00:00Z' },
+			{ id: 2, body: 'Two', mine: false, kind: 'staff', authorName: 'Ada Berger', createdAt: '2020-06-15T12:01:00Z' },
+			{ id: 3, body: 'Three', mine: true, kind: 'client', authorName: 'Jonas', createdAt: '2020-06-15T12:02:00Z' },
+		];
+		await page.route('**/portal/api/**', (route) => {
+			const url = route.request().url();
+			const ok = (data) => route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ success: true, data }),
+			});
+			if (url.includes('/session')) return ok({ csrf: 't' });
+			if (url.endsWith('/orgs')) return ok({ me: { name: 'Jonas Hansen' }, orgs: [{ id: 1, name: 'Bäckerei Hansen' }] });
+			if (url.includes('/contact')) return ok({ contacts: [{ name: 'Ada Berger', role: 'Tax', avatarUrl: 'https://example.invalid/avatar.png' }] });
+			if (url.includes('/messages') && url.includes('q=')) {
+				return ok({ hits: [{ id: 1, authorKind: 'staff', authorName: 'Ada Berger', preview: 'One', createdAt: '2020-06-15T12:00:00Z' }] });
+			}
+			if (url.includes('/messages')) return ok({ messages, lastRead: 3, pinnedCount: 0, pollAfterMs: 60000 });
+			if (url.includes('/unread')) return ok({ messages: 0 });
+			if (url.includes('/read')) return ok({});
+			return ok({});
+		});
+		await page.goto(`${APP}/portal`, { waitUntil: 'domcontentloaded' });
+		await page.locator('[data-view="chat"]').click();
+		const rows = page.locator('#kzc-msgs .kzc-msg');
+		await expect(rows).toHaveCount(3);
+		await expect(rows.nth(0).locator('.kzc-msg__who')).toHaveText('Ada Berger');
+		await expect(rows.nth(1).locator('.kzc-msg__who')).toHaveCount(0);
+		await expect(rows.nth(1)).toHaveClass(/kzc-msg--cont/);
+		await expect(rows.nth(0).locator('time')).toBeVisible();
+		await expect(rows.nth(1).locator('time')).toBeVisible();
+		await expect(rows.nth(2).locator('.kzc-msg__who')).toHaveCount(0);
+		await expect(page.locator('.kzc-fieldpill .kzc-fmt .kzc-composer__attach')).toBeVisible();
+		await expect(page.locator('.kzc-fieldpill .kzc-fmt [data-fmt="bold"]')).toBeVisible();
+		await expect(page.locator('.kzc-fieldpill .kzc-fmt [data-fmt="italic"]')).toBeVisible();
+		await expect(page.locator('#kzc-search-toggle .kzc-chathead__label')).toHaveText('Search');
+		await expect(page.locator('.kzc-fmt [data-fmt="link"]')).toHaveCount(0);
+		await expect(page.locator('#kzc-cm')).toHaveAttribute('rows', '1');
+		const send = page.locator('#kzc-cf .kzc-composer__send');
+		await expect(send).toBeDisabled();
+		await page.locator('#kzc-cm').fill('Hi');
+		await expect(send).toBeEnabled();
+		await page.locator('#kzc-cm').fill('   ');
+		await expect(send).toBeDisabled();
+		await expect(page.locator('.kzc-chathead__title')).toHaveText('Ada Berger');
+		await expect(page.locator('.kzc-chathead__role')).toHaveText('Tax');
+		await expect(page.locator('#kzc-view h1')).not.toHaveText('Chat');
+		await expect(page.locator('#kzc-msgsearch')).toBeHidden();
+		await page.locator('#kzc-search-toggle').click();
+		await expect(page.locator('#kzc-msgsearch')).toBeVisible();
+		await page.locator('#kzc-msgq').fill('On');
+		await page.locator('#kzc-msgq').press('Enter');
+		const composerBg = await page.locator('#kzc-cf').evaluate((node) => getComputedStyle(node).backgroundColor);
+		expect(composerBg === 'rgba(0, 0, 0, 0)' || composerBg === 'transparent').toBe(true);
+		await expect(page.locator('#kzc-hits .kzc-hit')).toHaveCount(1);
+		await expect(rows).toHaveCount(3);
+		await page.setViewportSize({ width: 390, height: 800 });
+		const overflow = await page.locator('.kzc-thread').evaluate((node) => node.scrollWidth - node.clientWidth);
+		expect(overflow).toBeLessThanOrEqual(1);
+		await page.locator('.kzc-composer__attach').click();
+		const menuFit = await page.evaluate(() => {
+			const menu = document.querySelector('.kzc-composer__attachmenu .kzc-kebab-menu');
+			const thread = document.querySelector('.kzc-thread');
+			const mr = menu.getBoundingClientRect();
+			const tr = thread.getBoundingClientRect();
+			const weight = getComputedStyle(menu.querySelector('.kzc-kebab-menu__item')).fontWeight;
+			return { left: mr.left, right: mr.right, tLeft: tr.left, tRight: tr.right, weight, hidden: menu.hidden };
+		});
+		expect(menuFit.hidden).toBe(false);
+		expect(menuFit.left).toBeGreaterThanOrEqual(menuFit.tLeft - 1);
+		expect(menuFit.right).toBeLessThanOrEqual(Math.min(menuFit.tRight, 390) + 1);
+		expect(menuFit.weight === '400' || menuFit.weight === 'normal').toBe(true);
+	});
+
+	test('pinning a message marks it and shows it on the thread', async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		const pinnedIds = [];
+		const messages = [
+			{ id: 1, body: 'Keep this', mine: false, kind: 'staff', authorName: 'Ada Berger', createdAt: '2020-06-15T12:00:00Z', pinned: false },
+			{ id: 2, body: 'And this', mine: true, kind: 'client', authorName: 'Jonas', createdAt: '2020-06-15T12:01:00Z', pinned: false },
+		];
+		await page.route('**/portal/api/**', (route) => {
+			const url = route.request().url();
+			const ok = (data) => route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ success: true, data }),
+			});
+			if (url.includes('/session')) return ok({ csrf: 't' });
+			if (url.endsWith('/orgs')) return ok({ me: { name: 'Jonas Hansen' }, orgs: [{ id: 1, name: 'Bäckerei Hansen' }] });
+			if (url.includes('/contact')) return ok({ contacts: [{ name: 'Ada Berger', role: 'Tax' }] });
+			if (url.includes('/pin')) {
+				const hit = url.match(/messages\/(\d+)\/pin/);
+				const id = hit ? Number(hit[1]) : 0;
+				let pin = true;
+				try {
+					const body = route.request().postDataJSON();
+					pin = !(body && (body.pinned === 0 || body.pinned === '0' || body.pinned === false));
+				} catch (e) { pin = true; }
+				const at = pinnedIds.indexOf(id);
+				if (pin && id && at < 0) pinnedIds.unshift(id);
+				if (!pin && at >= 0) pinnedIds.splice(at, 1);
+				return ok({ message: { id, pinned: pin } });
+			}
+			if (url.includes('/messages')) {
+				const pinned = pinnedIds.map((id) => {
+					const row = messages.find((m) => m.id === id);
+					return { id, body: row ? row.body : '' };
+				});
+				return ok({
+					messages: messages.map((m) => ({ ...m, pinned: pinnedIds.includes(m.id) })),
+					lastRead: 2,
+					pinnedCount: pinned.length,
+					latestPinned: pinned[0] || null,
+					pinned,
+					pollAfterMs: 60000,
+				});
+			}
+			if (url.includes('/unread')) return ok({ messages: 0 });
+			if (url.includes('/read')) return ok({});
+			if (url.includes('/todo')) return ok({ todo: [{ kind: 'request', title: 'January receipts' }] });
+			return ok({});
+		});
+		await page.goto(`${APP}/portal`, { waitUntil: 'domcontentloaded' });
+		await page.locator('[data-view="chat"]').click();
+		const rows = page.locator('#kzc-msgs .kzc-msg');
+		await rows.nth(0).hover();
+		await rows.nth(0).locator('.kzc-kebab').click();
+		await rows.nth(0).locator('.kzc-kebab-menu__item', { hasText: 'Pin' }).click();
+		await rows.nth(1).hover();
+		await rows.nth(1).locator('.kzc-kebab').click();
+		await rows.nth(1).locator('.kzc-kebab-menu__item', { hasText: 'Pin' }).click();
+		await expect(page.locator('.kzc-pinbar__row')).toHaveCount(2);
+		await expect(page.locator('.kzc-pinbar__row').nth(0)).toContainText('And this');
+		await expect(page.locator('.kzc-pinbar__row').nth(1)).toContainText('Keep this');
+		const pinFit = await page.evaluate(() => {
+			const bar = document.querySelector('#kzc-pinbar');
+			const br = bar.getBoundingClientRect();
+			return [...bar.querySelectorAll('.kzc-pinbar__row')].map((row) => {
+				const rr = row.getBoundingClientRect();
+				const text = row.querySelector('.kzc-pinbar__txt').getBoundingClientRect();
+				return {
+					rowInside: rr.top >= br.top - 1 && rr.bottom <= br.bottom + 1,
+					textInside: text.top >= rr.top + 1 && text.bottom <= rr.bottom - 1,
+					rowTall: rr.height >= 48,
+				};
+			});
+		});
+		expect(pinFit.every((row) => row.rowInside && row.textInside && row.rowTall)).toBe(true);
+		await expect(page.locator('#kzc-ask')).toBeVisible();
+		const pinGap = await page.evaluate(() => {
+			const rows = [...document.querySelectorAll('.kzc-pinbar__row')];
+			const a = rows[0].getBoundingClientRect();
+			const b = rows[1].getBoundingClientRect();
+			const ask = document.getElementById('kzc-ask');
+			const askGap = ask ? rows[0].getBoundingClientRect().top - ask.getBoundingClientRect().bottom : null;
+			return { betweenPins: b.top - a.bottom, askToPin: askGap };
+		});
+		expect(pinGap.betweenPins).toBeGreaterThanOrEqual(6);
+		expect(pinGap.askToPin).toBeGreaterThanOrEqual(6);
+		expect(Math.abs(pinGap.askToPin - pinGap.betweenPins)).toBeLessThanOrEqual(1);
+		const fieldBox = await page.locator('#kzc-cm').evaluate((el) => {
+			const cs = getComputedStyle(el);
+			const h = el.getBoundingClientRect().height;
+			const top = parseFloat(cs.paddingTop);
+			const bottom = parseFloat(cs.paddingBottom);
+			const line = parseFloat(cs.lineHeight);
+			return { top, bottom, h, line, textMid: top + line / 2 };
+		});
+		expect(fieldBox.h).toBeGreaterThanOrEqual(46);
+		expect(fieldBox.h).toBeLessThanOrEqual(52);
+		expect(Math.abs(fieldBox.top - fieldBox.bottom)).toBeLessThanOrEqual(1);
+		expect(Math.abs(fieldBox.h / 2 - fieldBox.textMid)).toBeLessThanOrEqual(2);
+		await expect(page.locator('.kzc-pinbar__unpin')).toHaveCount(2);
+		await expect(page.locator('.kzc-msg__pinned')).toHaveCount(2);
+		await expect(page.locator('dialog[open]')).toHaveCount(0);
+		await page.locator('.kzc-pinbar__row', { hasText: 'Keep this' }).click();
+		await expect(page.locator('dialog[open]')).toHaveCount(0);
+		await expect(rows.nth(0)).toHaveClass(/kzc-msg--hl/);
+		await page.locator('.kzc-pinbar__row', { hasText: 'And this' }).locator('.kzc-pinbar__unpin').click();
+		await expect(page.locator('.kzc-pinbar__row')).toHaveCount(1);
+		await expect(page.locator('.kzc-pinbar__row')).toContainText('Keep this');
+		await expect(page.locator('.kzc-msg__pinned')).toHaveCount(1);
+	});
+
+	test('a staff uid is shown as the office, and read follows the office cursor', async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		const messages = [
+			{ id: 1, body: 'Mine early', mine: true, kind: 'client', authorName: 'Jonas', createdAt: '2020-06-15T12:00:00Z' },
+			{ id: 2, body: 'From the desk', mine: false, kind: 'staff', authorName: 'uid-ada', author: 'uid-ada', createdAt: '2020-06-15T12:01:00Z' },
+			{ id: 3, body: 'Mine later', mine: true, kind: 'client', authorName: 'Jonas', createdAt: '2020-06-15T12:02:00Z' },
+		];
+		await page.route('**/portal/api/**', (route) => {
+			const url = route.request().url();
+			const ok = (data) => route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ success: true, data }),
+			});
+			if (url.includes('/session')) return ok({ csrf: 't' });
+			if (url.endsWith('/orgs')) return ok({ me: { name: 'Jonas Hansen' }, orgs: [{ id: 1, name: 'Bäckerei Hansen' }] });
+			if (url.includes('/contact')) return ok({ contacts: [] });
+			if (url.includes('/messages')) return ok({ messages, lastRead: 0, counterpartRead: 2, pinnedCount: 0, pollAfterMs: 60000 });
+			if (url.includes('/unread')) return ok({ messages: 0 });
+			return ok({});
+		});
+		await page.goto(`${APP}/portal`, { waitUntil: 'domcontentloaded' });
+		await page.locator('[data-view="chat"]').click();
+		const rows = page.locator('#kzc-msgs .kzc-msg');
+		await expect(rows).toHaveCount(3);
+		await expect(rows.nth(1).locator('.kzc-msg__who')).toHaveText('The office');
+		await expect(rows.nth(1)).not.toContainText('uid-ada');
+		await expect(rows.nth(0).locator('.kzc-msg__receipt')).toHaveText('Read');
+		await expect(rows.nth(2).locator('.kzc-msg__receipt')).toBeHidden();
+	});
+
+	test('an optimistic send becomes one server bubble', async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		let releasePost;
+		const gate = new Promise((resolve) => { releasePost = resolve; });
+		let posted = null;
+		let released = false;
+		await page.route('**/portal/api/**', async (route) => {
+			const url = route.request().url();
+			const ok = (data) => route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ success: true, data }),
+			});
+			if (url.includes('/session')) return ok({ csrf: 't' });
+			if (url.endsWith('/orgs')) return ok({ me: { name: 'Jonas Hansen' }, orgs: [{ id: 1, name: 'Bäckerei Hansen' }] });
+			if (url.includes('/contact')) return ok({ contacts: [{ name: 'Ada Berger', role: 'Tax' }] });
+			if (url.includes('/messages') && route.request().method() === 'POST') {
+				posted = route.request().postDataJSON();
+				await gate;
+				released = true;
+				return ok({ message: { id: 9, clientUuid: posted.clientUuid } });
+			}
+			if (url.includes('/messages')) {
+				const messages = released ? [{
+					id: 9, body: posted.body, mine: true, kind: 'client', authorName: 'Jonas',
+					clientUuid: posted.clientUuid, createdAt: '2020-06-15T12:00:00Z',
+				}] : [];
+				return ok({ messages, lastRead: 0, counterpartRead: 0, pinnedCount: 0, pollAfterMs: 60000 });
+			}
+			if (url.includes('/unread') || url.includes('/read')) return ok({ messages: 0 });
+			return ok({});
+		});
+		await page.goto(`${APP}/portal`, { waitUntil: 'domcontentloaded' });
+		await page.locator('[data-view="chat"]').click();
+		await page.locator('#kzc-cm').fill('Hello there');
+		await page.locator('#kzc-cf .kzc-composer__send').click();
+		await expect(page.locator('#kzc-msgs .kzc-msg--pending')).toHaveCount(1);
+		await expect(page.locator('#kzc-msgs .kzc-msg--pending')).toContainText('Hello there');
+		await expect(page.locator('#kzc-msgs .kzc-msg--pending .kzc-msg__receipt')).toHaveText('Sending…');
+		await expect(page.locator('#kzc-cm')).toHaveValue('');
+		releasePost();
+		await expect(page.locator('#kzc-msgs .kzc-msg--pending')).toHaveCount(0);
+		await expect(page.locator('#kzc-msgs .kzc-msg')).toHaveCount(1);
+		await expect(page.locator('#kzc-msgs .kzc-msg')).toContainText('Hello there');
 	});
 
 	test('a failed to-do load is not shown as all done', async ({ page }) => {
@@ -348,5 +619,100 @@ test.describe('client portal shell', () => {
 		expect(overflow).toBe(true);
 		const audit = await new AxeBuilder({ page }).include('#kzc-view').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
 		expect(audit.violations).toEqual([]);
+	});
+
+	test('a photo fills the bubble, the office wait is one line, and the conversation downloads as text', async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.route('**/portal/api/**', (route) => {
+			const url = route.request().url();
+			const ok = (data) => route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ success: true, data }),
+			});
+			if (url.includes('/session')) return ok({ csrf: 't' });
+			if (url.endsWith('/orgs')) return ok({ me: { name: 'Jonas Hansen' }, orgs: [{ id: 1, name: 'Bäckerei Hansen' }] });
+			if (url.includes('/messages')) return ok({
+				messages: [{
+					id: 1, body: 'The scan', mine: true, kind: 'client', authorName: 'Jonas',
+					createdAt: '2026-12-21T10:00:00Z', uploadId: 9,
+					attach: { name: 'scan.jpg', size: 12, mime: 'image/jpeg' },
+				}],
+				lastRead: 1, pinnedCount: 0, pollAfterMs: 60000,
+			});
+			if (url.includes('/todo')) return ok({ todo: [
+				{ kind: 'approval', title: 'Ignore me' },
+				{ kind: 'request', title: 'January receipts' },
+			] });
+			if (url.includes('/unread')) return ok({ messages: 0 });
+			return ok({});
+		});
+		await page.goto(`${APP}/portal`, { waitUntil: 'domcontentloaded' });
+		await page.locator('[data-view="chat"]').click();
+		const ask = page.locator('#kzc-ask');
+		await expect(ask).toHaveText('The office is waiting for January receipts');
+		const askTone = await ask.evaluate((node) => {
+			const c = getComputedStyle(node).borderInlineStartColor.match(/\d+/g).map(Number);
+			return c[0] > c[2] + 40;
+		});
+		expect(askTone).toBe(true);
+		await expect(page.locator('#kzc-download')).toHaveAttribute('href', /\/orgs\/1\/transcript$/);
+		await expect(page.locator('#kzc-cf input[type="file"]')).toHaveCount(1);
+		await expect(page.locator('.kzc-msg__attach')).toHaveCount(0);
+		await expect(page.locator('.kzc-msg')).toContainText('The scan');
+		const photoFit = await page.evaluate(() => {
+			const bubble = document.querySelector('.kzc-msg');
+			const btn = document.querySelector('.kzc-msg__photo');
+			const img = btn.querySelector('img');
+			const cs = getComputedStyle(bubble);
+			const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+			return {
+				btn: btn.getBoundingClientRect().width,
+				inner: bubble.getBoundingClientRect().width - pad,
+				maxH: getComputedStyle(img).maxHeight,
+				fit: getComputedStyle(img).objectFit,
+			};
+		});
+		expect(Math.abs(photoFit.btn - photoFit.inner)).toBeLessThan(2);
+		expect(photoFit.maxH).toBe('200px');
+		expect(photoFit.fit).toBe('contain');
+		await page.locator('.kzc-msg__photo').click();
+		const dlg = page.locator('dialog.kzc-photo');
+		await expect(dlg).toBeVisible();
+		await expect(dlg.locator('img')).toHaveAttribute('src', /\/chat\/files\/1$/);
+		await expect(dlg.getByRole('link', { name: 'Download' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(dlg).toHaveCount(0);
+		await page.locator('#kzc-cf input[type="file"]').setInputFiles({
+			name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('hi'),
+		});
+		const office = page.locator('dialog .kzc-pick__card[data-v="office"]');
+		await expect(office).toBeFocused();
+		await expect(office).toContainText('Send this to the office');
+		await expect(page.locator('dialog .kzc-pick__card[data-v="chat"]')).toContainText('Keep it in this chat');
+		await office.click();
+		const chip = page.locator('#kzc-atchip');
+		await expect(chip).toBeVisible();
+		const chipGrey = await chip.evaluate((node) => {
+			const css = getComputedStyle(node).backgroundColor;
+			const rgb = css.match(/rgba?\(([^)]+)\)/);
+			const srgb = css.match(/color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/);
+			const c = rgb
+				? rgb[1].split(/[,/]/).map((s) => parseFloat(s)).slice(0, 3)
+				: (srgb ? [srgb[1], srgb[2], srgb[3]].map((n) => parseFloat(n) * 255) : null);
+			if (!c) return false;
+			return Math.abs(c[0] - c[1]) < 20 && Math.abs(c[1] - c[2]) < 20;
+		});
+		expect(chipGrey).toBe(true);
+		await ask.click();
+		await expect(page.locator('#kzc-view h1')).toHaveText('To do');
+
+		await page.setViewportSize({ width: 390, height: 800 });
+		await page.locator('#kzc-portal-nav-toggle').click();
+		await page.locator('[data-view="chat"]').click();
+		await expect(page.locator('#kzc-cf input[type="file"]')).toHaveCount(2);
+		await expect(page.locator('#kzc-cf input[capture="environment"]')).toHaveCount(1);
+		await page.locator('.kzc-composer__attach').click();
+		await expect(page.getByRole('menuitem', { name: 'Take a photo' })).toBeVisible();
 	});
 });

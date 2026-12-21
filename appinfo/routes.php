@@ -132,6 +132,7 @@ return [
 		// client portal API (session via middleware)
 		['name' => 'portalApi#orgs', 'url' => '/portal/api/orgs', 'verb' => 'GET'],
 		['name' => 'portalApi#todo', 'url' => '/portal/api/orgs/{orgId}/todo', 'verb' => 'GET', 'requirements' => ['orgId' => '\d+']],
+		['name' => 'portalApi#transcript', 'url' => '/portal/api/orgs/{orgId}/transcript', 'verb' => 'GET', 'requirements' => ['orgId' => '\d+']],
 		['name' => 'portalApi#messages', 'url' => '/portal/api/orgs/{orgId}/messages', 'verb' => 'GET', 'requirements' => ['orgId' => '\d+']],
 		['name' => 'portalApi#sendMessage', 'url' => '/portal/api/orgs/{orgId}/messages', 'verb' => 'POST', 'requirements' => ['orgId' => '\d+']],
 		['name' => 'portalApi#pinMessage', 'url' => '/portal/api/orgs/{orgId}/messages/{msgId}/pin', 'verb' => 'PUT', 'requirements' => ['orgId' => '\d+', 'msgId' => '\d+']],

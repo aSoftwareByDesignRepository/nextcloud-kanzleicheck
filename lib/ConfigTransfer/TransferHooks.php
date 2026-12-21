@@ -272,7 +272,7 @@ final class TransferHooks implements ConfigTransferHooks
 	public function settingsSectionForKey(string $key): ?string
 	{
 		if (in_array($key, self::DOOR_KEYS, true)) {
-			return 'access';
+			return 'general';
 		}
 		// Internal bookkeeping keys never get a "set it on this instance"
 		// link — there is no settings surface for them.

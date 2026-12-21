@@ -31,7 +31,7 @@ const STAFF_VIEWS = [
 	'uploads', 'holds', 'forms', 'people',
 ];
 const SETTINGS_SECTIONS = [
-	'access', 'general', 'mail', 'license', 'transfer', 'about',
+	'general', 'mail', 'license', 'transfer', 'about',
 ];
 const GUEST_PAGES = [
 	{ id: 'portal-login', path: '/portal/login' },

@@ -232,7 +232,7 @@ namespace OCA\KanzleiCheck\Tests\Unit {
 			self::assertSame(403, $r->getStatus());
 			self::assertSame('Access denied', $r->getParams()['title']);
 			self::assertSame('You do not have access to KanzleiCheck.', $r->getParams()['message']);
-			self::assertStringContainsString('Access (door)', $r->getParams()['hint']);
+			self::assertStringContainsString('Settings → General', $r->getParams()['hint']);
 			self::assertSame('/', $r->getParams()['homeUrl']);
 		}
 

@@ -30,10 +30,10 @@ final class TransferManifest extends AbstractTransferManifest
 			// ── access door / admin policy — written atomically through
 			// AccessDoorService::saveDoor (never raw setAppValue; the
 			// SYNC_DOOR_BINDINGS_LIVE guard is a door-state invariant) ──
-			'door_restricted' => ['class' => 'mirrored', 'security' => true, 'section' => 'access'],
-			'allowed_groups' => ['class' => 'mirrored', 'security' => true, 'refs' => ['kind' => 'gid_list_json'], 'section' => 'access'],
-			'allowed_users' => ['class' => 'mirrored', 'security' => true, 'refs' => ['kind' => 'uid_list_json'], 'section' => 'access'],
-			'app_admins' => ['class' => 'mirrored', 'security' => true, 'refs' => ['kind' => 'uid_list_json'], 'section' => 'access'],
+			'door_restricted' => ['class' => 'mirrored', 'security' => true, 'section' => 'general'],
+			'allowed_groups' => ['class' => 'mirrored', 'security' => true, 'refs' => ['kind' => 'gid_list_json'], 'section' => 'general'],
+			'allowed_users' => ['class' => 'mirrored', 'security' => true, 'refs' => ['kind' => 'uid_list_json'], 'section' => 'general'],
+			'app_admins' => ['class' => 'mirrored', 'security' => true, 'refs' => ['kind' => 'uid_list_json'], 'section' => 'general'],
 			// ── general settings (Settings → General / inbound mail) ──
 			'preset' => ['class' => 'plain', 'section' => 'settings'],
 			'provider_label' => ['class' => 'plain', 'section' => 'settings'],

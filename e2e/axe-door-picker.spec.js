@@ -5,7 +5,7 @@ const APP='/index.php/apps/kanzleicheck';
 test('axe door pickers + resp-staff dialog',async({page})=>{
   test.skip(!hasCreds(),'no creds');
   await login(page,creds());
-  await page.goto(APP+'/settings/access');
+  await page.goto(APP+'/settings/general');
   await page.waitForSelector('#d-users',{timeout:15000});
   await page.fill('#d-users','kzc');
   await page.waitForSelector('.kzc-picker__results:not([hidden]) li',{timeout:8000});

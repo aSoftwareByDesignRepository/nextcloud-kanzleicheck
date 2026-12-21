@@ -52,6 +52,15 @@ class ActorResolver
 		return str_starts_with($actor, 'portal:');
 	}
 
+	/**
+	 * Nextcloud user ids cannot contain ':'. portal:, ulink:, system: and
+	 * intake: all do, so a colon-free actor is a staff account.
+	 */
+	public static function isOfficeActor(string $actor): bool
+	{
+		return $actor !== '' && !str_contains($actor, ':');
+	}
+
 	public static function portalId(string $actor): ?int
 	{
 		if (!str_starts_with($actor, 'portal:')) {
@@ -83,5 +92,18 @@ class ActorResolver
 		}
 		$u = $this->userManager->get($actor);
 		return $u !== null ? $u->getDisplayName() : $actor;
+	}
+
+	/**
+	 * Name safe to show a guest. A missing user falls back to the raw actor
+	 * inside displayName(); that uid must not leave the building.
+	 */
+	public function publicName(string $actor, string $kind): string
+	{
+		$name = $this->displayName($actor);
+		if ($kind === 'staff' && ($name === '' || $name === $actor)) {
+			return '';
+		}
+		return $name;
 	}
 }

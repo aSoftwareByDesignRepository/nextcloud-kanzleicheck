@@ -65,9 +65,10 @@ eq(boardPaintFocus(null, 'kzc-bf-due', '', false), { park: true, focusId: null }
 const staff = fs.readFileSync(path.join(root, 'js', 'pages', 'staff-app.js'), 'utf8');
 const kernel = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
 const registrar = fs.readFileSync(path.join(root, 'lib', 'Support', 'AssetRegistrar.php'), 'utf8');
-assert(staff.includes("filterActionsEl({submit:false,iconClear:true})"), 'the board clear is an icon and has no Apply');
-assert(staff.includes('filterActionsEl()'), 'the requests panel keeps Apply and a text clear');
-assert(staff.includes("{head:false}"), 'the board panel has no grey heading');
+assert((staff.match(/filterActionsEl\(\{submit:false,iconClear:true\}\)/g) || []).length === 2, 'board and requests clear with an icon and no Apply');
+assert(!staff.includes('filterActionsEl()'), 'no filter panel still ships Apply and a text clear');
+assert((staff.match(/\{head:false\}/g) || []).length === 2, 'board and requests have no grey heading');
+assert(staff.includes('kzc-filter-panel--requests'), 'the requests panel uses the three-field row');
 assert(staff.includes("vBoard(true,'filter')"), 'filter edits opt in to focus restore');
 assert(staff.includes("vBoard(true,'move')"), 'a lane change opts out of filter focus');
 assert(staff.includes("vBoard(true,'visibility')"), 'a visibility toggle opts out of filter focus');

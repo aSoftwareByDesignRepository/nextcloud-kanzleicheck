@@ -16,6 +16,14 @@ class SettingsSectionRedirectTest extends TestCase
 {
 	private const GENERAL = '/index.php/apps/kanzleicheck/settings/general';
 
+	public function testAccessLandsOnItsSection(): void
+	{
+		$this->assertSame(
+			self::GENERAL . '#kzc-settings-access',
+			SettingsSectionCatalog::retiredLocation(self::GENERAL, 'access')
+		);
+	}
+
 	public function testDocumentsLandsOnItsSection(): void
 	{
 		$this->assertSame(
@@ -34,7 +42,7 @@ class SettingsSectionRedirectTest extends TestCase
 
 	public function testLiveAndUnknownSlugsAreNotRetired(): void
 	{
-		foreach (['general', 'access', 'mail', 'license', 'transfer', 'about', '', 'nope', 'documents/../evil', "documents\n"] as $section) {
+		foreach (['general', 'mail', 'license', 'transfer', 'about', '', 'nope', 'documents/../evil', "documents\n"] as $section) {
 			$this->assertNull(
 				SettingsSectionCatalog::retiredLocation(self::GENERAL, $section),
 				$section === '' ? 'empty slug' : $section
@@ -45,10 +53,11 @@ class SettingsSectionRedirectTest extends TestCase
 	public function testLiveCatalogMatchesThePagesThatStay(): void
 	{
 		$this->assertSame(
-			['general', 'access', 'mail', 'license', 'transfer', 'about'],
+			['general', 'mail', 'license', 'transfer', 'about'],
 			array_keys(SettingsSectionCatalog::SECTIONS)
 		);
 		$this->assertTrue(SettingsSectionCatalog::isLive('general'));
+		$this->assertFalse(SettingsSectionCatalog::isLive('access'));
 		$this->assertFalse(SettingsSectionCatalog::isLive('documents'));
 		$this->assertFalse(SettingsSectionCatalog::isLive('diagnostics'));
 		$this->assertFalse(SettingsSectionCatalog::isLive(''));

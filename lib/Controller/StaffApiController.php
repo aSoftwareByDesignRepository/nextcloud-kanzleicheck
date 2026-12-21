@@ -235,7 +235,8 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		$p = $this->chat->pinnedForConv($convId);
 		return $this->ok(['messages' => $msgs, 'state' => $conv->getState(),
 			'pinnedCount' => $p['count'], 'latestPinned' => $p['latest'] !== null ? $dto($p['latest']) : null,
-			'lastRead' => $this->chat->lastReadFor($convId, $this->staffUid)]);
+			'lastRead' => $this->chat->lastReadFor($convId, $this->staffUid),
+			'counterpartRead' => $this->chat->counterpartRead($convId, $this->staffUid)]);
 	}
 
 	/** UX-01 pin/unpin — idempotent flag set, audit chat.pin/chat.unpin. */
