@@ -383,14 +383,29 @@ class DocumentService
 	public function nodeForChatAttachment(int $orgId, int $fileId): ?File
 	{
 		$orgFolder = $this->boundOrgFolder($orgId);
-		if ($orgFolder === null) {
+		if ($orgFolder === null || $fileId <= 0) {
 			return null;
 		}
-		$node = $this->findNodeById($fileId);
-		if (!$node instanceof File || !$this->insideOrEqual($orgFolder, $node)) {
-			return null;
+		// Chat uploads live in .kzc-chat. The global root's getById builds a
+		// path for a shared docs root that does not sit under the org folder,
+		// so inside() then rejects a file the same user can open. List the
+		// one chat directory and match by id. Documents shared from elsewhere
+		// in the org still resolve through the org folder, and a node whose
+		// path is outside that folder is refused.
+		$chat = $this->chatFolder($orgFolder, false);
+		if ($chat !== null) {
+			foreach ($chat->getDirectoryListing() as $node) {
+				if ($node instanceof File && (int)$node->getId() === $fileId) {
+					return $node;
+				}
+			}
 		}
-		return $node;
+		foreach ($orgFolder->getById($fileId) as $node) {
+			if ($node instanceof File && $this->insideOrEqual($orgFolder, $node)) {
+				return $node;
+			}
+		}
+		return null;
 	}
 
 	public function findNodeById(int $fileId): ?Node

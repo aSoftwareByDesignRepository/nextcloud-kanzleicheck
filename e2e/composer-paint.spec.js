@@ -126,6 +126,82 @@ test.describe('composer paint layer', () => {
 		expect(s.dsh).toBeLessThanOrEqual(2); // scrollHeight parity → wrap parity
 	});
 
+	test('selecting the draft does not reveal a second copy, and italic stays upright', async ({ page }) => {
+		await openConv(page);
+		const cm = page.locator('#kzc-cm');
+		await cm.fill('Bitte _dringend_ und *wichtig* pruefen');
+		await page.evaluate(() => {
+			const ta = document.getElementById('kzc-cm');
+			ta.focus();
+			ta.setSelectionRange(0, ta.value.length);
+		});
+		const m = await page.evaluate(() => {
+			const ta = document.getElementById('kzc-cm');
+			const sel = getComputedStyle(ta, '::selection');
+			const italic = getComputedStyle(document.querySelector('.kzc-cm-paint .kzc-cm-i'));
+			const bold = getComputedStyle(document.querySelector('.kzc-cm-paint .kzc-cm-b'));
+			return {
+				sel: sel.color,
+				italic: italic.fontStyle,
+				bold: bold.fontWeight,
+			};
+		});
+		expect(m.sel).toBe('rgba(0, 0, 0, 0)');
+		expect(m.italic).toBe('normal');
+		const weight = m.bold === 'normal' ? 400 : Number(m.bold);
+		expect(weight).toBeLessThan(600);
+	});
+
+	test('sent italic is italic in the bubble ink, not Nextcloud grey', async ({ page }) => {
+		await openConv(page);
+		const cm = page.locator('#kzc-cm');
+		await cm.fill('Bitte _dringend_ pruefen');
+		await cm.press('Enter');
+		const em = page.locator('.kzc-msg__body em', { hasText: 'dringend' }).last();
+		await expect(em).toBeVisible({ timeout: 15000 });
+		const s = await em.evaluate((el) => {
+			const cs = getComputedStyle(el);
+			const body = getComputedStyle(el.closest('.kzc-msg'));
+			return { style: cs.fontStyle, em: cs.color, bubble: body.color };
+		});
+		expect(s.style).toBe('italic');
+		expect(s.em).toBe(s.bubble);
+	});
+
+	test('a sent attachment link stays in the app and downloads the file', async ({ page, request }) => {
+		const docs = await api('GET', `/api/portal/orgs/${org.id}/documents`);
+		expect(docs.success, JSON.stringify(docs)).toBeTruthy();
+		const { username, password } = creds();
+		const auth = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
+		const up = await request.fetch(`${BASE}${APP}/api/portal/orgs/${org.id}/chat-upload`, {
+			method: 'POST',
+			headers: { Authorization: auth },
+			multipart: {
+				file: { name: 'Notiz 2026.txt', mimeType: 'text/plain', buffer: Buffer.from('hello attachment') },
+			},
+		});
+		const upBody = await up.json();
+		expect(up.ok(), JSON.stringify({ up: upBody, docs })).toBeTruthy();
+		const posted = await api('POST', `/api/portal/orgs/${org.id}/messages`, {
+			body: 'Datei dabei',
+			uploadId: upBody.data.id,
+			clientUuid: crypto.randomUUID(),
+		});
+		expect(posted.data.message.id).toBeGreaterThan(0);
+		await openConv(page);
+		const link = page.locator('.kzc-msg__attach').last();
+		await expect(link).toBeVisible({ timeout: 15000 });
+		const href = await link.getAttribute('href');
+		expect(href).toContain('/apps/kanzleicheck/api/portal/orgs/');
+		expect(href.startsWith('/api/')).toBeFalsy();
+		const dl = await page.request.get(href);
+		expect(dl.status(), (await dl.text()).slice(0, 400)).toBe(200);
+		const cd = dl.headers()['content-disposition'] || '';
+		expect(cd).toContain('filename="Notiz 2026.txt"');
+		expect(cd).not.toContain('filename="Notiz%20');
+		expect((await dl.body()).toString()).toBe('hello attachment');
+	});
+
 	test('reply chip + sent quote render the preview formatted, not raw markers', async ({ page }) => {
 		const tag = `${Date.now().toString(36)}`;
 		await api('POST', `/api/portal/orgs/${org.id}/messages`, { body: `*wichtig${tag}* und _dringend_`, clientUuid: crypto.randomUUID() });

@@ -1263,21 +1263,29 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 .kzc-fmt__btn:focus-visible{outline:2px solid var(--color-primary);outline-offset:1px;}
 .kzc-fmt__btn .kzc-icon{width:16px;height:16px;}
 /* TW-07 paint layer (js/chat-paint.js): the textarea keeps sole edit
-   ownership — transparent ink, visible caret, native selection — while an
-   aria-hidden mirror underneath renders the ChatRender whitelist, so the
-   draft looks like the message it becomes. Styled spans must stay
-   advance-width-neutral (no font-weight/size/inline-padding) or the caret
-   drifts: bold is a text-shadow, code a tint, chips/links color+decor. */
+   ownership — transparent ink, visible caret — while an aria-hidden mirror
+   underneath renders the ChatRender whitelist. Styled spans must stay
+   advance-width-neutral or the caret drifts. Bold is a text-shadow on the
+   upright face (the <strong> default weight is reset). Italic in the draft
+   is an underline, never font-style:italic. Selection must not reveal the
+   textarea glyphs: color:transparent is overridden by the browser's
+   selection color, which painted a second copy of the text. */
 .kzc-cm-stack{position:relative;flex:1;min-width:0;background:var(--kzc-form-bg);border-radius:var(--kzc-form-radius);}
-:is(#content.app-kanzleicheck #app-content, .kzc-dialog, #kzc-app.kzc-portal) .kzc-cm-stack>.kzc-textarea{position:relative;z-index:1;width:100%;color:transparent;caret-color:var(--kzc-form-fg);background-color:transparent;}
-.kzc-cm-stack>.kzc-textarea::placeholder{color:var(--color-text-maxcontrast);opacity:1;}
+:is(#content.app-kanzleicheck #app-content, .kzc-dialog, #kzc-app.kzc-portal) .kzc-cm-stack>.kzc-textarea{position:relative;z-index:1;width:100%;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--kzc-form-fg);background-color:transparent;}
+:is(#content.app-kanzleicheck #app-content, .kzc-dialog, #kzc-app.kzc-portal) .kzc-cm-stack>.kzc-textarea::selection{color:transparent;-webkit-text-fill-color:transparent;background-color:color-mix(in srgb, var(--color-primary-element, var(--color-primary)) 35%, transparent);}
+:is(#content.app-kanzleicheck #app-content, .kzc-dialog, #kzc-app.kzc-portal) .kzc-cm-stack>.kzc-textarea::-moz-selection{color:transparent;background-color:color-mix(in srgb, var(--color-primary-element, var(--color-primary)) 35%, transparent);}
+.kzc-cm-stack>.kzc-textarea::placeholder{color:var(--color-text-maxcontrast);-webkit-text-fill-color:var(--color-text-maxcontrast);opacity:1;}
 .kzc-cm-paint{position:absolute;inset:0;box-sizing:border-box;overflow:hidden;pointer-events:none;white-space:pre-wrap;overflow-wrap:break-word;color:var(--kzc-form-fg);}
 .kzc-cm-paint .kzc-cm-mark{color:var(--color-text-maxcontrast);}
-.kzc-cm-paint .kzc-cm-b{text-shadow:.04em 0 0 currentColor,-.04em 0 0 currentColor;}
-.kzc-cm-paint .kzc-cm-i{font-style:italic;}
+.kzc-cm-paint .kzc-cm-b{font-weight:inherit;font-style:normal;color:inherit;text-shadow:.04em 0 0 currentColor,-.04em 0 0 currentColor;}
+.kzc-cm-paint .kzc-cm-i{font-weight:inherit;font-style:normal;color:inherit;text-decoration-line:underline;text-decoration-thickness:1px;text-underline-offset:.12em;}
 .kzc-cm-paint .kzc-cm-code{font:inherit;background:color-mix(in srgb,var(--color-main-text) 9%,var(--color-main-background));border-radius:var(--kzc-radius-sm,8px);}
 .kzc-cm-paint .kzc-cm-url{color:var(--color-primary);text-decoration:underline;}
 .kzc-cm-paint .kzc-cm-chip{background:color-mix(in srgb,var(--color-primary) 14%,var(--color-main-background));border-radius:var(--kzc-radius-pill,999px);}
+/* Nextcloud core sets `em { font-style: normal; color: var(--color-text-maxcontrast) }`.
+   Sent italics, quotes and the reply chip must stay italic in the bubble ink. */
+:is(#content.app-kanzleicheck #app-content, #kzc-app.kzc-portal, dialog.kzc-dialog) :is(.kzc-msg__body, .kzc-msg__quote, .kzc-replyto__text) em{font-style:italic;color:inherit;}
+:is(#content.app-kanzleicheck #app-content, #kzc-app.kzc-portal, dialog.kzc-dialog) :is(.kzc-msg__body, .kzc-msg__quote, .kzc-replyto__text) strong{font-weight:700;color:inherit;}
 /* Pending-context chips (reply-to / attachment): one labeled pill + ×. */
 .kzc-replyto,.kzc-atchip{display:flex;align-items:center;gap:var(--kzc-space-2,8px);margin:0;padding:var(--kzc-space-1,4px) var(--kzc-space-3,12px);border-radius:var(--kzc-radius-sm,8px);background:color-mix(in srgb,var(--color-primary) 10%,var(--color-main-background));border-inline-start:3px solid var(--color-primary);font-size:var(--kzc-fs-sm,.875rem);}
 /* Empty thread placeholder + archived notice sit inside the message area /
@@ -1295,9 +1303,29 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 .kzc-msg__quote{margin:0 0 var(--kzc-space-1,4px);padding:var(--kzc-space-1,4px) var(--kzc-space-2,8px);border-inline-start:3px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:var(--kzc-radius-sm,8px);font-size:var(--kzc-fs-sm,.875rem);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 /* Attachment link inside a bubble: bordered pill, inherits bubble ink so
    it reads on the primary own-bubble fill too. */
-.kzc-msg__attach{display:inline-flex;align-items:center;gap:var(--kzc-space-1,4px);margin-top:var(--kzc-space-1,4px);padding:2px var(--kzc-space-2,8px);border:1px solid color-mix(in srgb,currentColor 35%,transparent);border-radius:999px;color:inherit;font-size:var(--kzc-fs-sm,.875rem);text-decoration:none;}
+.kzc-msg__attach{display:inline-flex;align-items:center;gap:var(--kzc-space-2,8px);margin-top:var(--kzc-space-1,4px);padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);min-height:44px;max-width:100%;border:1px solid color-mix(in srgb,currentColor 35%,transparent);border-radius:var(--kzc-radius-md,12px);color:inherit;font-size:var(--kzc-fs-sm,.875rem);text-decoration:none;}
 .kzc-msg__attach:hover{background:color-mix(in srgb,currentColor 12%,transparent);}
+.kzc-msg__attach:focus-visible{outline:2px solid var(--color-primary-element);outline-offset:2px;}
 .kzc-msg__attach .kzc-icon{width:14px;height:14px;flex-shrink:0;}
+.kzc-msg__attachcard{display:flex;flex-direction:column;align-items:flex-start;gap:var(--kzc-space-2,8px);margin-top:var(--kzc-space-2,8px);max-width:100%;}
+.kzc-msg__attachimg{max-width:min(200px,100%);max-height:200px;height:auto;border-radius:var(--kzc-radius-md,12px);border:1px solid var(--color-border);}
+.kzc-msg__attachname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:24ch;font-weight:600;}
+.kzc-pinbanner{display:flex;align-items:center;gap:var(--kzc-space-2,8px);width:100%;min-height:44px;padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);margin-bottom:var(--kzc-space-2,8px);background:var(--color-background-hover);border:1px solid var(--color-border);border-radius:var(--kzc-radius-md,12px);cursor:pointer;font:inherit;text-align:start;color:var(--color-main-text);}
+.kzc-pinbanner:focus-visible{outline:2px solid var(--color-primary-element);outline-offset:2px;}
+.kzc-pinbanner__txt{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.kzc-pinbanner__count{flex:0 0 auto;font-weight:700;color:var(--color-primary-element,var(--color-primary));}
+.kzc-msgs__wrap{position:relative;}
+.kzc-latest{position:absolute;inset-inline-end:var(--kzc-space-3,12px);bottom:var(--kzc-space-3,12px);z-index:5;padding:var(--kzc-space-2,8px) var(--kzc-space-3,12px);border-radius:999px;border:1px solid var(--color-border);background:var(--color-main-background);color:var(--color-main-text);box-shadow:0 2px 8px color-mix(in srgb, var(--color-main-text) 18%, transparent);cursor:pointer;font:inherit;font-weight:600;min-height:44px;}
+.kzc-latest:focus-visible{outline:2px solid var(--color-primary-element);outline-offset:2px;}
+.kzc-daysep,.kzc-unread{display:flex;align-items:center;gap:var(--kzc-space-3,12px);margin:var(--kzc-space-3,12px) 0;color:var(--color-text-maxcontrast);font-size:var(--kzc-fs-sm,.875rem);}
+.kzc-daysep::before,.kzc-daysep::after,.kzc-unread::before,.kzc-unread::after{content:'';flex:1 1 auto;border-top:1px solid var(--color-border);}
+.kzc-unread{color:var(--color-primary-element,var(--color-primary));font-weight:700;}
+.kzc-unread::before,.kzc-unread::after{border-color:var(--color-primary-element,var(--color-primary));}
+.kzc-msg--hl{outline:2px solid var(--color-primary-element,var(--color-primary));outline-offset:2px;}
+.kzc-hit{display:flex;flex-direction:column;gap:2px;width:100%;min-height:44px;padding:var(--kzc-space-2,8px);border:0;border-bottom:1px solid var(--color-border);background:transparent;color:var(--color-main-text);font:inherit;text-align:start;cursor:pointer;}
+.kzc-hit:hover,.kzc-hit:focus-visible{background:var(--color-background-hover);}
+.kzc-hit:focus-visible{outline:2px solid var(--color-primary-element);outline-offset:-2px;}
+.kzc-hit__who{font-size:var(--kzc-fs-sm,.875rem);color:var(--color-text-maxcontrast);}
 /* Task unfurl token rendered by the server bodyHtml whitelist. */
 .kzc-task-chip{display:inline-block;padding:0 var(--kzc-space-1,4px);border-radius:var(--kzc-radius-sm,8px);background:color-mix(in srgb,var(--color-primary) 15%,var(--color-main-background));color:var(--color-primary);font-size:.9em;}
 .kzc-msg--mine .kzc-task-chip{background:color-mix(in srgb,var(--color-primary-text) 25%,transparent);color:inherit;}

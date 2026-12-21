@@ -841,7 +841,7 @@ const sDayKey=iso=>{const d=new Date(iso);return isNaN(d)?'':d.getFullYear()+'-'
 const sDayLabel=iso=>{const d=new Date(iso);return sDayKey(iso)===sDayKey(new Date().toISOString())?t('Today'):d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});};
 function sAttachCard(orgId,m){
   const meta=m.attach||{name:t('Attachment'),size:0,mime:''};
-  const url='/api/portal/orgs/'+orgId+'/chat/files/'+m.id;
+  const url=base+'/api/portal/orgs/'+orgId+'/chat/files/'+m.id;
   const card=h('<div class="kzc-msg__attachcard"></div>').firstElementChild;
   if(SC_PREVIEW_MIMES.indexOf(meta.mime)!==-1){const img=h('<img class="kzc-msg__attachimg" alt="" loading="lazy">').firstElementChild;img.alt=meta.name;img.src=url;card.appendChild(img);}
   const a=document.createElement('a');a.className='kzc-msg__attach';a.innerHTML=icon('paperclip');a.target='_blank';a.rel='noopener';a.href=url;

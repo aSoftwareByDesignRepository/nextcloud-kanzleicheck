@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace OCA\KanzleiCheck\Tests\Unit;
 
+use OCA\KanzleiCheck\Db\Org;
+use OCA\KanzleiCheck\Db\OrgMapper;
 use OCA\KanzleiCheck\Exception\NotFoundException;
 use OCA\KanzleiCheck\Service\DocumentService;
 use OCA\KanzleiCheck\Service\SettingsService;
@@ -217,6 +219,83 @@ class DocumentServiceTreeTest extends TestCase
 	{
 		$this->root->method('getById')->willReturn([]);
 		$this->assertNull($this->svc->boundOrgFolder(999));
+	}
+
+	public function testChatAttachmentOpensFromTheChatFolderWhenIdLookupMisses(): void
+	{
+		$note = $this->file(99, '/user/files/KanzleiCheck/acme-7/.kzc-chat/note.txt');
+		// A folder carrying the same id is listed first. The resolver must
+		// skip it and return the file.
+		$decoy = $this->dir(99, '/user/files/KanzleiCheck/acme-7/.kzc-chat/not-a-file');
+		$chat = $this->dir(8, '/user/files/KanzleiCheck/acme-7/.kzc-chat', [
+			'not-a-file' => $decoy,
+			'note.txt' => $note,
+		]);
+		$orgFolder = $this->dir(7, '/user/files/KanzleiCheck/acme-7', ['.kzc-chat' => $chat]);
+		$orgFolder->method('getById')->willReturn([]);
+		$docs = $this->dir(10, '/user/files/KanzleiCheck', ['acme-7' => $orgFolder]);
+		$svc = $this->svcBoundTo($docs);
+
+		$this->assertSame($note, $svc->nodeForChatAttachment(7, 99));
+	}
+
+	public function testChatAttachmentAcceptsAnInFolderIdLookup(): void
+	{
+		$shared = $this->file(50, '/user/files/KanzleiCheck/acme-7/Dokumente/brief.pdf');
+		$folderHit = $this->dir(50, '/user/files/KanzleiCheck/acme-7/Dokumente');
+		$chat = $this->dir(8, '/user/files/KanzleiCheck/acme-7/.kzc-chat');
+		$orgFolder = $this->dir(7, '/user/files/KanzleiCheck/acme-7', ['.kzc-chat' => $chat]);
+		$orgFolder->method('getById')->willReturn([$folderHit, $shared]);
+		$docs = $this->dir(10, '/user/files/KanzleiCheck', ['acme-7' => $orgFolder]);
+		$svc = $this->svcBoundTo($docs);
+
+		$this->assertSame($shared, $svc->nodeForChatAttachment(7, 50));
+	}
+
+	public function testChatAttachmentRejectsANodeOutsideTheOrgFolder(): void
+	{
+		$leaked = $this->file(50, '/other-user/files/secret.pdf');
+		// Id 0 must stay a miss even when the lookup would hand back a file
+		// that does sit inside the org folder.
+		$insideZero = $this->file(0, '/user/files/KanzleiCheck/acme-7/zero.pdf');
+		$chat = $this->dir(8, '/user/files/KanzleiCheck/acme-7/.kzc-chat');
+		$orgFolder = $this->dir(7, '/user/files/KanzleiCheck/acme-7', ['.kzc-chat' => $chat]);
+		$orgFolder->method('getById')->willReturnCallback(
+			fn (int $id) => $id === 0 ? [$insideZero] : [$leaked]
+		);
+		$docs = $this->dir(10, '/user/files/KanzleiCheck', ['acme-7' => $orgFolder]);
+		$svc = $this->svcBoundTo($docs);
+
+		$this->assertNull($svc->nodeForChatAttachment(7, 50));
+		$this->assertNull($svc->nodeForChatAttachment(7, 0));
+	}
+
+	public function testChatAttachmentDoesNotCreateTheChatFolder(): void
+	{
+		$shared = $this->file(50, '/user/files/KanzleiCheck/acme-7/Dokumente/brief.pdf');
+		$orgFolder = $this->dir(7, '/user/files/KanzleiCheck/acme-7');
+		$orgFolder->expects($this->never())->method('newFolder');
+		$orgFolder->method('getById')->willReturn([$shared]);
+		$docs = $this->dir(10, '/user/files/KanzleiCheck', ['acme-7' => $orgFolder]);
+		$svc = $this->svcBoundTo($docs);
+
+		$this->assertSame($shared, $svc->nodeForChatAttachment(7, 50));
+	}
+
+	private function svcBoundTo(Folder $docsRoot): DocumentService
+	{
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('get')->willReturnCallback(
+			fn (string $k) => $k === 'docs_root_id' ? '10' : null
+		);
+		$org = new Org();
+		$org->setId(7);
+		$org->setName('Acme');
+		$orgs = $this->createMock(OrgMapper::class);
+		$orgs->method('find')->with(7)->willReturn($org);
+		$root = $this->createMock(IRootFolder::class);
+		$root->method('getById')->with(10)->willReturn([$docsRoot]);
+		return new DocumentService($root, $settings, $orgs);
 	}
 
 	// ── FM-06: skeleton engine ──────────────────────────────────────

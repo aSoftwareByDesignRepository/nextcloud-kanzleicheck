@@ -382,7 +382,7 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 		}
 		$r = new \OCP\AppFramework\Http\StreamResponse($stream);
 		$r->addHeader('Content-Type', $node->getMimeType() ?: 'application/octet-stream');
-		$r->addHeader('Content-Disposition', 'attachment; filename="' . rawurlencode($node->getName()) . '"');
+		$r->addHeader('Content-Disposition', SafeFilenameService::contentDispositionAttachment($node->getName()));
 		return $r;
 	}
 

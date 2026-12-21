@@ -12,9 +12,12 @@
  * Alignment rule: the textarea's (transparent) text and the paint's
  * styled text must map 1:1 per character or the caret drifts — so
  * styled spans may only use width-neutral styling (text-shadow,
- * color, background, text-decoration). No font-weight/size changes,
- * no inline padding. repaint() copies the textarea's computed font and
- * padding+border metrics so the paint sits exactly over the text.
+ * color, background, text-decoration). No font-weight/size/style
+ * changes, no inline padding. Italic is an underline here, never
+ * font-style:italic — a real italic face is narrower than the
+ * textarea's upright glyphs. The sent message (ChatRender) is where
+ * italic is actually italic. repaint() copies the textarea's computed
+ * font and padding+border metrics so the paint sits exactly over the text.
  */
 (function () {
 	'use strict';

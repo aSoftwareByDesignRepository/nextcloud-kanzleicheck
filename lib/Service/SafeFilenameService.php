@@ -43,4 +43,23 @@ class SafeFilenameService
 		$safe = self::sanitize($filename);
 		return str_replace(['"', '\\'], '', $safe);
 	}
+
+	/**
+	 * Attachment header for a chat download.
+	 * The quoted filename is an ASCII fallback with real spaces (never
+	 * percent-encoded — that is what the browser saves). filename* carries
+	 * the UTF-8 name. sanitize() has already dropped quotes and line breaks,
+	 * so the header cannot be split.
+	 */
+	public static function contentDispositionAttachment(?string $filename): string
+	{
+		$name = self::sanitizeForContentDisposition($filename);
+		$ascii = preg_replace('/[^\x20-\x7E]/u', '_', $name) ?? self::DEFAULT_FILENAME;
+		$ascii = trim($ascii);
+		if ($ascii === '' || trim($ascii, '._') === '') {
+			$ascii = self::DEFAULT_FILENAME;
+			$name = self::DEFAULT_FILENAME;
+		}
+		return 'attachment; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($name);
+	}
 }

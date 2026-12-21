@@ -57,4 +57,43 @@ class SafeFilenameTest extends TestCase
 	{
 		$this->assertSame('its a file.txt', SafeFilenameService::sanitize('it\'s "a" file.txt'));
 	}
+
+	public function testDispositionHelperStaysPublicAndStripsQuotes(): void
+	{
+		$this->assertSame('a.txt', SafeFilenameService::sanitizeForContentDisposition('"a".txt'));
+	}
+
+	public function testChatDispositionKeepsSpacesAndPutsUtf8InFilenameStar(): void
+	{
+		$h = SafeFilenameService::contentDispositionAttachment('Rechnung Müller 2026.pdf');
+		$this->assertSame(
+			'attachment; filename="Rechnung M_ller 2026.pdf"; filename*=UTF-8\'\'Rechnung%20M%C3%BCller%202026.pdf',
+			$h
+		);
+		$quoted = substr($h, 0, (int)strpos($h, '; filename*='));
+		$this->assertStringNotContainsString('%', $quoted);
+		$this->assertStringNotContainsString("\r", $h);
+		$this->assertStringNotContainsString("\n", $h);
+	}
+
+	public function testChatDispositionStripsHeaderBreaksAndQuotes(): void
+	{
+		$h = SafeFilenameService::contentDispositionAttachment("a\r\nSet-Cookie: x\".txt");
+		$this->assertStringNotContainsString("\r", $h);
+		$this->assertStringNotContainsString("\n", $h);
+		$this->assertSame(2, substr_count($h, '"'));
+		$this->assertStringNotContainsString('Set-Cookie:', $h);
+	}
+
+	public function testChatDispositionEmptyNameFallsBack(): void
+	{
+		$this->assertSame(
+			'attachment; filename="upload"; filename*=UTF-8\'\'upload',
+			SafeFilenameService::contentDispositionAttachment(null)
+		);
+		$this->assertSame(
+			'attachment; filename="upload"; filename*=UTF-8\'\'upload',
+			SafeFilenameService::contentDispositionAttachment('...')
+		);
+	}
 }
