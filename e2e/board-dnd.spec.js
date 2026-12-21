@@ -9,12 +9,10 @@
  * CAS PUT and persists across re-renders.
  */
 const { test, expect } = require('@playwright/test');
-const path = require('path');
 const { spawnSync } = require('child_process');
 const { login, hasCreds, creds } = require('../tests/e2e/helpers/auth.js');
 
 const APP = '/index.php/apps/kanzleicheck';
-const COMPOSE_ROOT = path.resolve(__dirname, '../..');
 const authed = hasCreds();
 // Unique per run — two concurrent suites on the shared dev DB must not
 // delete each other's fixture rows via the same ref (farm runs overlap).
@@ -25,9 +23,9 @@ let orgId = 0;
 let taskId = 0;
 
 function db(sql) {
-	const r = spawnSync('docker', ['compose', 'exec', '-T', 'mariadb', 'mariadb',
-		'-unextcloud', '-p' + (process.env.KZC_DB_PASSWORD || 'nextcloud_password'), 'nextcloud', '-N', '-e', sql],
-	{ cwd: COMPOSE_ROOT, encoding: 'utf8', timeout: 60_000 });
+	const r = spawnSync('docker', ['exec', '-i', 'nextcloud-mariadb', 'sh', '-c',
+		'mariadb -unextcloud -p"$MYSQL_PASSWORD" nextcloud -N -e "$1"', 'sh', sql],
+	{ encoding: 'utf8', timeout: 60_000 });
 	// Never swallow exec failures — a silently failed UPDATE reads as a no-op
 	// and makes a later assertion debug the wrong thing entirely.
 	if (r.status !== 0) throw new Error(`db() failed status=${r.status} err=${r.error ? r.error.message : ''} stderr=${(r.stderr || '').trim()} sql=${sql.slice(0, 120)}`);
@@ -264,5 +262,50 @@ DELETE FROM oc_kzc_task WHERE id=${taskId};`);
 		await dlg().locator('.kzc-btn--primary').click();
 		await expect(dlg()).toBeHidden({ timeout: 15000 });
 		expect(db(`SELECT note,title FROM oc_kzc_task WHERE id=${taskId}`)).toBe('mine2\tColleague');
+	});
+
+	test('changing lanes does not open the client filter', async ({ page }) => {
+		test.skip(!authed, 'no creds');
+		await login(page, creds());
+		ensureStatus('new');
+		await openBoard(page);
+		const combo = page.locator('#kzc-bf-orgId');
+		const list = page.locator('#kzc-bf-orgId-results');
+		await expect(combo).toHaveAttribute('aria-expanded', 'false');
+		// Opening the list, then leaving it, used to let the search reply
+		// paint the list open again once the board rebuilt under the pointer.
+		await combo.focus();
+		await list.waitFor({ state: 'visible' });
+		await page.locator(cardSel()).locator('.kzc-card2__drag').focus();
+		await dragCardTo(page, 'in_progress');
+		await expect(page.locator(colSel('in_progress')).locator(cardSel())).toBeVisible({ timeout: 15000 });
+		await expect(combo).toHaveAttribute('aria-expanded', 'false');
+		await page.waitForTimeout(500);
+		await expect(combo).toHaveAttribute('aria-expanded', 'false');
+		await expect(list).toBeHidden();
+	});
+
+	test('a lane change after filtering by client keeps the list closed', async ({ page }) => {
+		test.skip(!authed, 'no creds');
+		await login(page, creds());
+		ensureStatus('in_progress');
+		await openBoard(page);
+		const combo = page.locator('#kzc-bf-orgId');
+		await combo.click();
+		await combo.fill(ORG_NAME);
+		const list = page.locator('#kzc-bf-orgId-results');
+		await list.waitFor({ state: 'visible' });
+		await list.locator('li[role="option"]', { hasText: ORG_NAME }).first().click();
+		await expect(page.locator('#kzc-bf-orgId-v')).not.toHaveValue('');
+		await page.keyboard.press('Escape');
+		await expect(combo).toHaveAttribute('aria-expanded', 'false');
+		await page.locator(cardSel()).locator('.kzc-card2__drag').focus();
+		await dragCardTo(page, 'waiting');
+		await expect(page.locator(colSel('waiting')).locator(cardSel())).toBeVisible({ timeout: 15000 });
+		await expect(page.locator('#kzc-bf-orgId-v')).not.toHaveValue('');
+		await expect(combo).toHaveAttribute('aria-expanded', 'false');
+		await page.waitForTimeout(500);
+		await expect(combo).toHaveAttribute('aria-expanded', 'false');
+		await expect(page.locator('#kzc-bf-orgId-results')).toBeHidden();
 	});
 });

@@ -33,7 +33,7 @@ script($appId, 'portal-login');
 			<input id="kzc-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required class="kzc-input kzc-input--code" />
 			<span class="kzc-field-error" data-for="kzc-code" role="alert" hidden></span>
 			<button type="submit" class="kzc-btn kzc-btn--primary" id="kzc-verify-btn"><?php p($l->t('Sign in')); ?></button>
-			<button type="button" class="kzc-btn" id="kzc-resend-btn" disabled><?php p($l->t('Request a new code')); ?></button>
+			<button type="button" class="kzc-btn kzc-btn--secondary" id="kzc-resend-btn" disabled><?php p($l->t('Request a new code')); ?></button>
 		</form>
 		<div id="kzc-login-status" role="status" aria-live="polite" class="kzc-status"></div>
 	</main>

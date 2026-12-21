@@ -151,6 +151,49 @@ dialog .kzc-btn--primary:active,
 	color: var(--color-primary-element-text, #fff) !important;
 }
 
+/* Secondary is the light primary tint from the style guide (§3.1).
+   The reset above matches every .kzc-btn, including this variant, and
+   a grey outline is what made these look disabled. The extra class
+   beats that reset. */
+.kzc-app .kzc-btn.kzc-btn--secondary,
+.kzc-portal .kzc-btn.kzc-btn--secondary,
+.kzc-dialog .kzc-btn.kzc-btn--secondary,
+dialog .kzc-btn.kzc-btn--secondary,
+[role="dialog"] .kzc-btn.kzc-btn--secondary,
+[role="alertdialog"] .kzc-btn.kzc-btn--secondary {
+	background: var(--color-primary-element-light, var(--color-primary-light)) !important;
+	border-color: var(--color-primary-element) !important;
+	color: var(--kzc-text, var(--color-main-text)) !important;
+}
+.kzc-app .kzc-btn.kzc-btn--secondary:hover,
+.kzc-portal .kzc-btn.kzc-btn--secondary:hover,
+.kzc-dialog .kzc-btn.kzc-btn--secondary:hover,
+dialog .kzc-btn.kzc-btn--secondary:hover,
+[role="dialog"] .kzc-btn.kzc-btn--secondary:hover,
+[role="alertdialog"] .kzc-btn.kzc-btn--secondary:hover,
+.kzc-app .kzc-btn.kzc-btn--secondary:active,
+.kzc-portal .kzc-btn.kzc-btn--secondary:active,
+.kzc-dialog .kzc-btn.kzc-btn--secondary:active,
+dialog .kzc-btn.kzc-btn--secondary:active,
+[role="dialog"] .kzc-btn.kzc-btn--secondary:active,
+[role="alertdialog"] .kzc-btn.kzc-btn--secondary:active {
+	background: var(--color-primary-element-light-hover, var(--color-primary-light-hover)) !important;
+	border-color: var(--color-primary-element-hover, var(--color-primary-element)) !important;
+	color: var(--kzc-text, var(--color-main-text)) !important;
+}
+.kzc-app .kzc-btn.kzc-btn--secondary:focus-visible,
+.kzc-portal .kzc-btn.kzc-btn--secondary:focus-visible,
+.kzc-dialog .kzc-btn.kzc-btn--secondary:focus-visible,
+dialog .kzc-btn.kzc-btn--secondary:focus-visible,
+[role="dialog"] .kzc-btn.kzc-btn--secondary:focus-visible,
+[role="alertdialog"] .kzc-btn.kzc-btn--secondary:focus-visible {
+	background: var(--color-primary-element-light, var(--color-primary-light)) !important;
+	border-color: var(--color-primary-element) !important;
+	color: var(--kzc-text, var(--color-main-text)) !important;
+	outline: 3px solid var(--color-primary-element);
+	outline-offset: 2px;
+}
+
 /* ── Forced-colors affordance (WCAG 1.4.11, kzc-v15) ─────────────────
  * Under forced-colors:active the primary fill collapses and the inherited
  * transparent border leaves the CTA as bare text. Pin a visible system-colour
@@ -1554,3 +1597,65 @@ dialog.kzc-dialog--wide .kzc-dialog__actions{position:sticky;bottom:calc(-1 * va
 .kzc-tpl-preview__label{font-weight:600;}
 .kzc-tpl-preview__meta{font-size:var(--kzc-fs-sm,.875rem);}
 .kzc-tpl-preview[hidden]{display:none;}
+/* Board "Clear" shares the dropdown line. Core gives select and text
+   inputs a 3px margin the button does not, which left the X sitting low.
+   The fill is a light grey so the control reads against the white fields. */
+#app-content.kzc-app .kzc-filter-panel--board .kzc-filter-field__control > select,
+#app-content.kzc-app .kzc-filter-panel--board .kzc-filter-field__control .kzc-input,
+#app-content.kzc-app .kzc-filter-panel--board .kzc-filter-field__control > .kzc-picker {
+	margin: 0;
+	box-sizing: border-box;
+	/* Native selects keep a taller box than the 44px client field. Fill
+	   the shared row so every control, including the X, shares one edge. */
+	height: 100%;
+	min-height: var(--kzc-touch, 44px);
+}
+#app-content.kzc-app .kzc-filter-panel--board .kzc-filter-field__control > .kzc-picker {
+	display: flex;
+	flex-direction: column;
+}
+#app-content.kzc-app .kzc-filter-panel--board .kzc-filter-field--actions {
+	display: grid;
+	grid-template-rows: subgrid;
+	align-items: stretch;
+	justify-items: end;
+}
+#app-content.kzc-app .kzc-filter-panel--board .kzc-filter-field--actions > .kzc-icon-btn {
+	grid-row: 2;
+	align-self: stretch;
+	justify-self: end;
+	height: auto;
+	width: var(--kzc-touch, 44px);
+	max-width: var(--kzc-touch, 44px);
+	background: color-mix(in srgb, var(--color-main-background) 90%, var(--color-main-text) 10%) !important;
+	color: var(--kzc-text) !important;
+	border: 1px solid var(--kzc-control-border, var(--kzc-border-strong)) !important;
+}
+#app-content.kzc-app .kzc-filter-panel--board .kzc-filter-field--actions > .kzc-icon-btn:hover {
+	background: color-mix(in srgb, var(--color-main-background) 84%, var(--color-main-text) 16%) !important;
+}
+/* Board filters fill the row. The shared auto-fit grid gives the icon
+   button a whole column and leaves a short last row, so the fields stop
+   growing. Six equal tracks plus the button, or three full tracks. */
+#app-content.kzc-app .kzc-filter-panel--board .kzc-filter-grid {
+	width: 100%;
+}
+#app-content.kzc-app .kzc-filter-panel--board .kzc-filter-field__control > .kzc-picker,
+#app-content.kzc-app .kzc-filter-panel--board .kzc-picker > .kzc-input {
+	width: 100%;
+	max-width: none;
+	min-width: 0;
+}
+@media (min-width: 769px) and (max-width: 1199.98px) {
+	#app-content.kzc-app .kzc-filter-panel--board .kzc-filter-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	#app-content.kzc-app .kzc-filter-panel--board .kzc-filter-field--actions {
+		grid-column: 1 / -1;
+	}
+}
+@media (min-width: 1200px) {
+	#app-content.kzc-app .kzc-filter-panel--board .kzc-filter-grid {
+		grid-template-columns: repeat(6, minmax(0, 1fr)) max-content;
+	}
+}

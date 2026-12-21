@@ -314,9 +314,28 @@ select.kzc-input{padding:0 var(--kzc-space-3,12px);}
 .kzc-btn:hover{background:var(--color-background-hover,color-mix(in srgb,var(--color-main-text) 6%,var(--color-main-background)));}
 .kzc-btn--primary{background:var(--color-primary-element,var(--color-primary));color:var(--color-primary-element-text,var(--color-primary-text));border-color:transparent;font-weight:600;}
 .kzc-btn--primary:hover{background:color-mix(in srgb,var(--color-primary-element,var(--color-primary)) 88%,var(--color-main-text));}
+/* Style guide §3.1. The app reset paints every .kzc-btn transparent, so
+   this names the variant and uses !important. */
+.kzc-portal .kzc-btn.kzc-btn--secondary,
+.kzc-dialog .kzc-btn.kzc-btn--secondary{
+	background:var(--color-primary-element-light,var(--color-primary-light)) !important;
+	border-color:var(--color-primary-element) !important;
+	color:var(--color-main-text) !important;
+}
+.kzc-portal .kzc-btn.kzc-btn--secondary:hover,
+.kzc-dialog .kzc-btn.kzc-btn--secondary:hover,
+.kzc-portal .kzc-btn.kzc-btn--secondary:active,
+.kzc-dialog .kzc-btn.kzc-btn--secondary:active,
+.kzc-portal .kzc-btn.kzc-btn--secondary:focus-visible,
+.kzc-dialog .kzc-btn.kzc-btn--secondary:focus-visible{
+	background:var(--color-primary-element-light-hover,var(--color-primary-light-hover)) !important;
+	border-color:var(--color-primary-element-hover,var(--color-primary-element)) !important;
+	color:var(--color-main-text) !important;
+}
 .kzc-btn--danger{border-color:var(--color-element-error,#e9322d);color:var(--color-element-error,#e9322d);}
 .kzc-btn:disabled{opacity:.5;cursor:not-allowed;}
 main.kzc-card .kzc-btn--primary{width:100%;margin-bottom:var(--kzc-space-2,8px);}
+main.kzc-card .kzc-btn--secondary{width:100%;}
 .kzc-btn:focus-visible,.kzc-input:focus-visible{outline:3px solid color-mix(in srgb,var(--color-primary-element,#0082c9) 60%,transparent);outline-offset:2px;}
 .kzc-field-error{display:block;color:var(--kzc-danger-ink,var(--color-element-error));font-size:.875rem;font-weight:600;margin:calc(-1 * var(--kzc-space-2,8px)) 0 var(--kzc-space-3,12px);}
 

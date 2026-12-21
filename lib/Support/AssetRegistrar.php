@@ -86,6 +86,12 @@ final class AssetRegistrar
 		if (is_file(__DIR__ . '/../../js/common/icons.js')) {
 			$scripts[] = 'common/icons';
 		}
+		// Board focus decisions. Opt-in: only apps that ship the file load it,
+		// and it must exist before the kernel so a combobox can ask it
+		// whether a late search is still allowed to open.
+		if (is_file(__DIR__ . '/../../js/board-filter.js')) {
+			$scripts[] = 'board-filter';
+		}
 		$scripts[] = 'app';
 		foreach ($scripts as $script) {
 			Util::addScript(Application::APP_ID, $script);

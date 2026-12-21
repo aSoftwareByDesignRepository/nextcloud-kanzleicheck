@@ -447,6 +447,27 @@
 			input.focus();
 		}
 
+		/* A search that resolves after the reader has left the field must
+		   not open the list. Dragging a board card rebuilds the page and
+		   used to focus this combobox for a moment; the reply then painted
+		   the client list open over the board. KzcBoardFilter is the
+		   tested predicate; the inline copy covers pages that don't ship it. */
+		function pickerListMayOpen(inputEl, resultsEl) {
+			var state = {
+				connected: !!(inputEl && inputEl.isConnected),
+				activeIsInput: document.activeElement === inputEl,
+				activeInList: !!(resultsEl && resultsEl.contains && resultsEl.contains(document.activeElement)),
+				suppressed: !!(single && Date.now() < suppressUntil)
+			};
+			var api = window.KzcBoardFilter;
+			if (api && typeof api.pickerListMayOpen === 'function') return api.pickerListMayOpen(state);
+			if (!state || state.connected !== true) return false;
+			if (state.suppressed === true) return false;
+			if (state.activeIsInput === true) return true;
+			if (state.activeInList === true) return true;
+			return false;
+		}
+
 		var doSearch = debounce(function () {
 			if (single && Date.now() < suppressUntil) return;
 			var term = input.value.trim();
@@ -454,6 +475,7 @@
 			if (state.aborter) state.aborter.abort();
 			state.aborter = new AbortController();
 			search(term, state.aborter.signal).then(function (items) {
+				if (!pickerListMayOpen(input, results)) return;
 				state.items = items;
 				results.innerHTML = '';
 				var pickedId = single && state.selected[0] ? String(state.selected[0].id) : null;
@@ -489,6 +511,7 @@
 				showResults();
 			}).catch(function (e) {
 				if (e && e.name === 'AbortError') return;
+				if (!pickerListMayOpen(input, results)) return;
 				results.innerHTML = '';
 				results.appendChild(el('li', {
 					class: 'kzc-picker__empty', role: 'option',
@@ -984,6 +1007,13 @@
 
 		function reset() {
 			form.reset();
+			/* A hidden input's value attribute is what reset() restores.
+			   Assigning a combobox id in script writes that attribute, so
+			   the id would survive Clear all. Clear the picker first. */
+			var combos = form.querySelectorAll('input[role="combobox"]');
+			Array.prototype.forEach.call(combos, function (input) {
+				input.dispatchEvent(new Event('kzc-combo-clear'));
+			});
 			apply();
 		}
 
@@ -995,7 +1025,12 @@
 		// Live filtering (§3.6b progressive enhancement): selects/checkboxes
 		// apply immediately, text inputs on a short debounce — Apply stays as
 		// the explicit commit for keyboard/AT users and no-JS semantics.
-		var liveApply = debounce(apply, 350);
+		/* A rebuild detaches this form while a keystroke's debounce can
+		   still be waiting. Applying it would put the old values back. */
+		var liveApply = debounce(function () {
+			if (!form.isConnected) return;
+			apply();
+		}, 350);
 		form.addEventListener('input', function (ev) {
 			var tg = ev.target;
 			if (!tg || !tg.tagName) return;

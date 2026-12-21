@@ -7,12 +7,10 @@
  * recovery action, and keeps focus inside the panel across quiet rebuilds.
  */
 const { test, expect } = require('@playwright/test');
-const path = require('path');
 const { spawnSync } = require('child_process');
 const { login, hasCreds, creds } = require('../tests/e2e/helpers/auth.js');
 
 const APP = '/index.php/apps/kanzleicheck';
-const COMPOSE_ROOT = path.resolve(__dirname, '../..');
 const authed = hasCreds();
 const TAG = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const REF = 'BFLT-E2E-' + TAG;
@@ -22,9 +20,9 @@ let otherOrgId = 0;
 let taskId = 0;
 
 function db(sql) {
-	const r = spawnSync('docker', ['compose', 'exec', '-T', 'mariadb', 'mariadb',
-		'-unextcloud', '-p' + (process.env.KZC_DB_PASSWORD || 'nextcloud_password'), 'nextcloud', '-N', '-e', sql],
-	{ cwd: COMPOSE_ROOT, encoding: 'utf8', timeout: 60_000 });
+	const r = spawnSync('docker', ['exec', '-i', 'nextcloud-mariadb', 'sh', '-c',
+		'mariadb -unextcloud -p"$MYSQL_PASSWORD" nextcloud -N -e "$1"', 'sh', sql],
+	{ encoding: 'utf8', timeout: 60_000 });
 	if (r.status !== 0) throw new Error(`db() failed status=${r.status} stderr=${(r.stderr || '').trim()} sql=${sql.slice(0, 120)}`);
 	return (r.stdout || '').trim();
 }
@@ -70,20 +68,38 @@ INSERT INTO oc_kzc_org (name,ref,kind,state,app_on,created_by,created_at,updated
 		await openBoard(page);
 	});
 
-	test('filter panel renders labeled selects and apply/clear actions', async ({ page }) => {
+	test('filter panel has no banner or Apply, and Clear is an icon button', async ({ page }) => {
 		const panel = page.locator('.kzc-filter-panel');
-		await expect(panel.locator('#kzc-board-filter-title')).toHaveText('Filters');
+		const translate = (msgid) => page.evaluate((s) => (window.OC && window.OC.L10N && window.OC.L10N.translate) ? window.OC.L10N.translate('kanzleicheck', s) : s, msgid);
+		await expect(panel.locator('.kzc-filter-panel__head')).toHaveCount(0);
+		await expect(panel.locator('#kzc-board-filter-title')).toHaveCount(0);
+		await expect(panel.locator('form')).toHaveAttribute('aria-label', await translate('Filter tasks'));
 		await expect(page.locator('#kzc-bf-orgId')).toBeVisible();
 		await expect(page.locator('#kzc-bf-due')).toBeVisible();
 		await expect(page.locator('#kzc-bf-priority')).toBeVisible();
 		await expect(page.locator('#kzc-bf-assignee')).toBeVisible();
 		await expect(page.locator('#kzc-bf-series')).toBeVisible();
-		await expect(panel.locator('button[type="submit"]')).toBeVisible();
-		await expect(panel.locator('[data-filter-clear]')).toBeVisible();
-		// every select has an explicit label (a11y name via for/id pairing)
+		await expect(panel.locator('button[type="submit"]')).toHaveCount(0);
+		const clear = panel.locator('[data-filter-clear]');
+		await expect(clear).toBeVisible();
+		await expect(clear).toHaveAttribute('aria-label', await translate('Clear'));
+		const box = await clear.boundingBox();
+		expect(box.width).toBeGreaterThanOrEqual(44);
+		expect(box.height).toBeGreaterThanOrEqual(44);
 		for (const id of ['kzc-bf-orgId', 'kzc-bf-due', 'kzc-bf-priority', 'kzc-bf-assignee', 'kzc-bf-series']) {
 			await expect(panel.locator(`label[for="${id}"]`)).toHaveCount(1);
 		}
+	});
+
+	test('Clear stays a 44px target when the fields stack', async ({ page }) => {
+		await page.setViewportSize({ width: 375, height: 800 });
+		await openBoard(page);
+		const clear = page.locator('.kzc-filter-panel [data-filter-clear]');
+		const box = await clear.boundingBox();
+		expect(box.width).toBeGreaterThanOrEqual(44);
+		expect(box.height).toBeGreaterThanOrEqual(44);
+		await expect(page.locator('.kzc-filter-panel__head')).toHaveCount(0);
+		await expect(page.locator('#kzc-bf-priority')).toBeVisible();
 	});
 
 	test('priority select narrows the board and shows a removable chip', async ({ page }) => {
@@ -189,6 +205,78 @@ INSERT INTO oc_kzc_org (name,ref,kind,state,app_on,created_by,created_at,updated
 		await due.focus();
 		await due.selectOption('overdue');
 		await expect(page.locator('#kzc-bf-due')).toBeFocused();
+	});
+
+	test('clearing filters does not open the client list', async ({ page }) => {
+		const combo = page.locator('#kzc-bf-orgId');
+		const list = page.locator('#kzc-bf-orgId-results');
+		const stayedShut = async () => {
+			await expect(combo).toHaveAttribute('aria-expanded', 'false');
+			await page.waitForTimeout(500);
+			await expect(combo).toHaveAttribute('aria-expanded', 'false');
+			await expect(list).toBeHidden();
+		};
+		// Alle zurücksetzen — the chip-row clear, after a client was chosen
+		// and the rebuilt field has opened its list.
+		await pickOrg(page, 'kzc-bf-orgId', ORG_NAME);
+		await expect(combo).toHaveAttribute('aria-expanded', 'true');
+		await page.keyboard.press('Escape');
+		await page.getByRole('button', { name: 'Clear all' }).click();
+		await expect(page.locator('#kzc-bf-orgId-v')).toHaveValue('');
+		await stayedShut();
+		// The icon clear, after a select filter (no client involved).
+		await page.locator('#kzc-bf-priority').selectOption('urgent');
+		await page.locator('.kzc-filter-panel [data-filter-clear]').click();
+		await expect(page.locator('#kzc-bf-priority')).toHaveValue('');
+		await stayedShut();
+		// Removing the client chip, after the choice has reopened the list.
+		await pickOrg(page, 'kzc-bf-orgId', ORG_NAME);
+		await expect(combo).toHaveAttribute('aria-expanded', 'true');
+		await page.keyboard.press('Escape');
+		await page.locator('.kzc-filter-summary .kzc-chip--filter').first().click();
+		await expect(combo).toHaveValue('');
+		await stayedShut();
+		// Removing a different chip while a client filter is still on.
+		await pickOrg(page, 'kzc-bf-orgId', ORG_NAME);
+		await expect(combo).toHaveAttribute('aria-expanded', 'true');
+		await page.keyboard.press('Escape');
+		await page.locator('#kzc-bf-priority').selectOption('urgent');
+		const chips = page.locator('.kzc-filter-summary .kzc-chip--filter');
+		await expect(chips).toHaveCount(2);
+		await chips.nth(1).click();
+		await expect(page.locator('#kzc-bf-orgId-v')).not.toHaveValue('');
+		await expect(page.locator('#kzc-bf-priority')).toHaveValue('');
+		await stayedShut();
+		// Empty-state clear.
+		await page.locator('#kzc-bf-priority').selectOption('low');
+		await page.locator('.kzc-empty-state').locator('button', { hasText: 'Clear' }).click();
+		await expect(page.locator(`[data-task-id="${taskId}"]`)).toBeVisible();
+		await stayedShut();
+	});
+
+	test('filter fields grow with the page', async ({ page }) => {
+		const width = () => page.locator('#kzc-bf-orgId').evaluate((el) => el.getBoundingClientRect().width);
+		await page.setViewportSize({ width: 1600, height: 900 });
+		await openBoard(page);
+		const mid = await width();
+		const due = await page.locator('#kzc-bf-due').evaluate((el) => el.getBoundingClientRect().width);
+		expect(Math.abs(mid - due)).toBeLessThan(8);
+		const linedUp = await page.evaluate(() => {
+			const field = document.getElementById('kzc-bf-due').getBoundingClientRect();
+			const clear = document.querySelector('.kzc-filter-panel [data-filter-clear]').getBoundingClientRect();
+			return { top: Math.abs(field.top - clear.top), bottom: Math.abs(field.bottom - clear.bottom) };
+		});
+		expect(linedUp.top).toBeLessThan(2);
+		expect(linedUp.bottom).toBeLessThan(2);
+		const span = await page.locator('.kzc-filter-panel--board .kzc-filter-grid').evaluate((el) => {
+			const grid = el.getBoundingClientRect();
+			const last = el.querySelector('.kzc-filter-field--actions').getBoundingClientRect();
+			return grid.right - last.right;
+		});
+		expect(span).toBeLessThan(8);
+		await page.setViewportSize({ width: 2200, height: 900 });
+		const wide = await width();
+		expect(wide).toBeGreaterThan(mid + 40);
 	});
 
 	test('clear button resets every select and the board', async ({ page }) => {

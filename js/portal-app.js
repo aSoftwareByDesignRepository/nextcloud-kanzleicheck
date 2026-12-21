@@ -86,7 +86,7 @@ function card(iconName,title,lead){
   if(lead)c.querySelector('.kzc-card__lead').textContent=lead;
   return {card:c,actions:c.querySelector('.kzc-card__header-actions'),body:c.querySelector('.kzc-card__body')};
 }
-function btn(label,fn,ghost){const b=document.createElement('button');b.type='button';b.className='kzc-btn'+(ghost?'':' kzc-btn--primary');b.textContent=label;b.onclick=fn;return b;}
+function btn(label,fn,ghost){const b=document.createElement('button');b.type='button';b.className='kzc-btn '+(ghost?'kzc-btn--secondary':'kzc-btn--primary');b.textContent=label;b.onclick=fn;return b;}
 
 async function init(){
   const s=await api('/portal/api/session');
@@ -447,7 +447,7 @@ function actionBtn(label,fn,action,ghost){
 /* Native <dialog> prompt — design-system compliant (never window.prompt). */
 function ask(title,label,okLabel){return new Promise(res=>{
   const dlg=document.createElement('dialog');dlg.className='kzc-dialog';
-  dlg.innerHTML='<form method="dialog" class="kzc-dialog__form"><div class="kzc-dialog__head"><h2 class="kzc-dialog__title"></h2><button type="button" class="kzc-dialog__close" aria-label="'+esc(t('Close'))+'">'+icon('x')+'</button></div><div class="kzc-field"><label class="kzc-label"></label><input class="kzc-input" required></div><div class="kzc-dialog__actions"><button value="" class="kzc-btn" formnovalidate>'+esc(t('Cancel'))+'</button><button class="kzc-btn kzc-btn--primary"></button></div></form>';
+  dlg.innerHTML='<form method="dialog" class="kzc-dialog__form"><div class="kzc-dialog__head"><h2 class="kzc-dialog__title"></h2><button type="button" class="kzc-dialog__close" aria-label="'+esc(t('Close'))+'">'+icon('x')+'</button></div><div class="kzc-field"><label class="kzc-label"></label><input class="kzc-input" required></div><div class="kzc-dialog__actions"><button value="" class="kzc-btn kzc-btn--secondary" formnovalidate>'+esc(t('Cancel'))+'</button><button class="kzc-btn kzc-btn--primary"></button></div></form>';
   dlg.querySelector('.kzc-dialog__title').textContent=title;
   dlg.querySelector('.kzc-label').textContent=label;
   const inp=dlg.querySelector('input'),ok=dlg.querySelectorAll('button')[2];

@@ -643,9 +643,11 @@
 }
 .kzc-btn--secondary,
 .kzc-app .btn--secondary {
-	background: color-mix(in srgb, var(--color-main-background) 82%, var(--color-main-text) 18%);
+	/* Style guide §3.1: light primary tint, primary edge, main-text ink.
+	   A grey mix reads as disabled. */
+	background: var(--color-primary-element-light, var(--color-primary-light));
 	color: var(--kzc-text);
-	border-color: var(--kzc-control-border, var(--kzc-border-strong));
+	border-color: var(--color-primary-element);
 }
 /* NC core `button:not(.button-vue)` (0-1-1) repaints every <button> with
    --color-primary-element-light + border:none, and its :hover/:focus leg
@@ -709,9 +711,20 @@
 #app-content.kzc-app .btn--secondary,
 #app-content-wrapper .btn--secondary,
 #content.app-kanzleicheck .btn--secondary {
-	background: color-mix(in srgb, var(--color-main-background) 82%, var(--color-main-text) 18%) !important;
+	background: var(--color-primary-element-light, var(--color-primary-light)) !important;
 	color: var(--kzc-text) !important;
-	border: 1px solid var(--kzc-control-border, var(--kzc-border-strong)) !important;
+	border: 1px solid var(--color-primary-element) !important;
+}
+#app-content.kzc-app .kzc-btn--secondary:hover,
+#app-content-wrapper .kzc-btn--secondary:hover,
+#content.app-kanzleicheck .kzc-btn--secondary:hover,
+.kzc-dialog .kzc-btn--secondary:hover,
+#app-content.kzc-app .btn--secondary:hover,
+#app-content-wrapper .btn--secondary:hover,
+#content.app-kanzleicheck .btn--secondary:hover {
+	background: var(--color-primary-element-light-hover, var(--color-primary-light-hover)) !important;
+	color: var(--kzc-text) !important;
+	border: 1px solid var(--color-primary-element-hover, var(--color-primary-element)) !important;
 }
 #app-content.kzc-app .kzc-btn--ghost,
 #app-content-wrapper .kzc-btn--ghost,
@@ -738,8 +751,6 @@
    the way .kzc-btn--danger does (filter survives because core sets none). */
 .kzc-btn--primary:hover,
 .kzc-app .btn--primary:hover,
-.kzc-btn--secondary:hover,
-.kzc-app .btn--secondary:hover,
 .kzc-btn--ghost:hover,
 .kzc-btn--flat:hover {
 	filter: brightness(0.94);

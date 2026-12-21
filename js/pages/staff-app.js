@@ -158,11 +158,16 @@ function comboFieldEl(id,name,ph){
 /* §3.6b recipe-A filter panel — ONE shell so every filtered view builds
    byte-identical chrome (bare h2 + intro + role=search form + chips row +
    Apply/Clear). Never hand-roll a variant. */
-function filterPanelShell(id,title,intro,formLabel){
-  const p=h('<section class="kzc-card kzc-filter-panel"><header class="kzc-filter-panel__head"><h2></h2><p class="kzc-filter-panel__intro"></p></header><div class="kzc-filter-panel__body"><form class="kzc-filter-panel__form" role="search" novalidate><div class="kzc-filter-grid" role="group"></div><div class="kzc-filter-summary" data-filter-summary hidden></div></form></div></section>').firstElementChild;
-  p.setAttribute('aria-labelledby',id);
-  const h2=p.querySelector('h2');h2.id=id;h2.textContent=title;
-  p.querySelector('.kzc-filter-panel__intro').textContent=intro;
+function filterPanelShell(id,title,intro,formLabel,opts){
+  const headless=!!(opts&&opts.head===false);
+  const p=h(headless
+    ? '<section class="kzc-card kzc-filter-panel"><div class="kzc-filter-panel__body"><form class="kzc-filter-panel__form" role="search" novalidate><div class="kzc-filter-grid" role="group"></div><div class="kzc-filter-summary" data-filter-summary hidden></div></form></div></section>'
+    : '<section class="kzc-card kzc-filter-panel"><header class="kzc-filter-panel__head"><h2></h2><p class="kzc-filter-panel__intro"></p></header><div class="kzc-filter-panel__body"><form class="kzc-filter-panel__form" role="search" novalidate><div class="kzc-filter-grid" role="group"></div><div class="kzc-filter-summary" data-filter-summary hidden></div></form></div></section>').firstElementChild;
+  if(!headless){
+    p.setAttribute('aria-labelledby',id);
+    const h2=p.querySelector('h2');h2.id=id;h2.textContent=title;
+    p.querySelector('.kzc-filter-panel__intro').textContent=intro;
+  }
   p.querySelector('form').setAttribute('aria-label',formLabel);
   p.querySelector('.kzc-filter-grid').setAttribute('aria-label',t('Filter options'));
   return p;
@@ -179,10 +184,27 @@ function filterSelectEl(id,name,label,opts){
   control.appendChild(sel);
   return {f,sel};
 }
-function filterActionsEl(){
-  const a=h('<div class="kzc-filter-field kzc-filter-field--actions"><button type="submit" class="kzc-btn kzc-btn--primary"></button><button type="button" class="kzc-btn kzc-btn--ghost" data-filter-clear></button></div>').firstElementChild;
-  a.querySelector('[type=submit]').textContent=t('Apply');
-  a.querySelector('[data-filter-clear]').textContent=t('Clear');
+function filterActionsEl(opts){
+  const submitOn=!(opts&&opts.submit===false);
+  const iconClear=!!(opts&&opts.iconClear);
+  const a=h('<div class="kzc-filter-field kzc-filter-field--actions"></div>').firstElementChild;
+  if(submitOn){
+    const s=document.createElement('button');
+    s.type='submit';s.className='kzc-btn kzc-btn--primary';s.textContent=t('Apply');
+    a.appendChild(s);
+  }
+  const c=document.createElement('button');
+  c.type='button';
+  c.className='kzc-btn kzc-btn--ghost'+(iconClear?' kzc-icon-btn':'');
+  c.setAttribute('data-filter-clear','');
+  if(iconClear){
+    c.setAttribute('aria-label',t('Clear'));
+    c.title=t('Clear');
+    c.innerHTML=icon('x');
+  }else{
+    c.textContent=t('Clear');
+  }
+  a.appendChild(c);
   return a;
 }
 /* Labeled recipe-B pill bar — the quick-filters container requires a visible
@@ -1105,9 +1127,86 @@ let BOARD_MOVE_IN_FLIGHT=false; // one CAS move at a time — drop/select during
 let BOARD_DRAG=null;            // card element mid-drag (may outlive its column if the board re-renders)
 let BOARD_FILTER={};
 let BOARD_SORT='';              // 'col:dir' — the ?sort=&dir= contract pair, encoded in one select value
-let BOARD_FILTER_FOCUS=null;    // id of the filter control last touched — refocused after each quiet rebuild
-async function vBoard(quiet){
+let BOARD_FILTER_FOCUS=null;    // id of the filter control last touched — refocused after a filter edit only
+let BOARD_REFOCUS_COMBO=false; // true only for the rebuild that committed a client
+let BOARD_SWALLOW_CLICK=false;  // the click a browser fires after dragend must not open the client list
+let BOARD_SWALLOW_TIMER=0;
+function boardFocus(reason){
+  const api=window.KzcBoardFilter;
+  if(api&&typeof api.boardRebuildFocus==='function') return api.boardRebuildFocus(reason);
+  return reason==='filter'?{restoreFilter:true,parkFocus:false}:{restoreFilter:false,parkFocus:true};
+}
+function boardPaint(plan,focusId,orgId,armed){
+  const api=window.KzcBoardFilter;
+  if(api&&typeof api.boardPaintFocus==='function') return api.boardPaintFocus(plan,focusId,orgId,armed);
+  if(!plan||plan.restoreFilter!==true) return {park:true,focusId:null};
+  if(focusId==='kzc-bf-orgId') return (armed===true&&!!orgId)?{park:false,focusId:focusId}:{park:true,focusId:null};
+  if(focusId) return {park:false,focusId:focusId};
+  return {park:true,focusId:null};
+}
+function parkBoardFocus(){
+  const main=document.getElementById('kzc-main-content');
+  if(!main)return;
+  const active=document.activeElement;
+  if(active===main)return;
+  const view=document.getElementById('kzc-body');
+  const inside=!!(view&&active&&view.contains(active));
+  const lost=!active||active===document.body||active===document.documentElement;
+  if(inside||lost) main.focus({preventScroll:true});
+}
+/* A card repaint must leave the client combobox closed. Focus rescue and a
+   search that returns late both open it; parking focus before the swap
+   stops the rescue, and this closes anything that still slipped through. */
+function sealBoardClientList(){
+  const inp=document.getElementById('kzc-bf-orgId');
+  const list=document.getElementById('kzc-bf-orgId-results');
+  if(list) list.hidden=true;
+  if(!inp)return;
+  inp.setAttribute('aria-expanded','false');
+  if(document.activeElement===inp){
+    const main=document.getElementById('kzc-main-content');
+    if(main) main.focus({preventScroll:true});
+  }
+}
+function armBoardClickSwallow(){
+  const api=window.KzcBoardFilter;
+  if(!api||typeof api.swallowDragClick!=='function'||!api.swallowDragClick(true))return;
+  BOARD_SWALLOW_CLICK=true;
+  clearTimeout(BOARD_SWALLOW_TIMER);
+  // The post-drag click can arrive in this turn or the next. A dialog
+  // confirm is later and is not the client field, so it is left alone.
+  BOARD_SWALLOW_TIMER=setTimeout(()=>{BOARD_SWALLOW_CLICK=false;},400);
+}
+document.addEventListener('click',e=>{
+  if(!BOARD_SWALLOW_CLICK)return;
+  const api=window.KzcBoardFilter;
+  if(!api||typeof api.swallowDragClick!=='function'||!api.swallowDragClick(true))return;
+  const hit=e.target&&e.target.closest&&e.target.closest('#kzc-bf-orgId, #kzc-bf-orgId-results, .kzc-card2__drag');
+  if(!hit)return;
+  BOARD_SWALLOW_CLICK=false;
+  clearTimeout(BOARD_SWALLOW_TIMER);
+  e.preventDefault();
+  e.stopPropagation();
+},true);
+async function vBoard(quiet, reason){
+  const focusPlan=boardFocus(reason);
   const seq=++VIEW_SEQ;
+  function commitBoard(body,seq){
+    if(seq!==VIEW_SEQ)return;
+    const paint=boardPaint(focusPlan,BOARD_FILTER_FOCUS,BOARD_FILTER.orgId||'',BOARD_REFOCUS_COMBO);
+    if(quiet&&paint.park) parkBoardFocus();
+    commitBody(body,seq);
+    if(seq!==VIEW_SEQ)return;
+    BOARD_REFOCUS_COMBO=false;
+    if(paint.focusId){
+      const foc=document.getElementById(paint.focusId);
+      if(foc) foc.focus();
+    }
+    if(quiet&&paint.focusId!=='kzc-bf-orgId'){
+      sealBoardClientList();
+      requestAnimationFrame(sealBoardClientList);
+    }
+  }
   const [sortCol,sortDir]=(BOARD_SORT||'').split(':');
   const qs=Object.entries(BOARD_FILTER).map(([k,v])=>'filter['+k+']='+encodeURIComponent(v))
     .concat(sortCol?['sort='+sortCol,'dir='+(sortDir||'asc')]:[]).join('&');
@@ -1136,23 +1235,23 @@ async function vBoard(quiet){
     const rr=f.templateId
       ?await post('/api/portal/orgs/'+oid+'/tasks',{templateId:+f.templateId,title:f.title,note:f.note||null,priority:f.priority,dueDate:f.dueDate||null})
       :await post('/api/portal/tasks',{orgId:oid,title:f.title,note:f.note||null,priority:f.priority,dueDate:f.dueDate||null});
-    rr.success?ok(t('Created.')):err(rr.message||t('Error'));if(rr.success)vBoard(true);
+    rr.success?ok(t('Created.')):err(rr.message||t('Error'));if(rr.success)vBoard(true,'create');
   }},{label:t('Recurring tasks'),icon:'refresh-cw',onClick:()=>vSeries()},
    {label:t('Rules'),icon:'lightbulb',onClick:()=>vRules()},
    {label:t('Task templates'),icon:'check-square',onClick:()=>vTemplates()}]);
-  if(!r.success){body.appendChild(emptyErr(t('Could not load the board.'),r.message||t('Please try again.')));commitBody(body,seq);return;}
+  if(!r.success){body.appendChild(emptyErr(t('Could not load the board.'),r.message||t('Please try again.')));commitBoard(body,seq);return;}
   const cols=r.data.columns||{};
-  // §3.6b recipe-A filter panel — labeled selects + Apply/Clear + removable
-  // active-filter chips (initFilterPanel). Control names double as the
-  // filter[] contract keys; BOARD_FILTER persists across quiet re-renders.
+  // Recipe-A fields, no grey heading and no Apply: every control commits
+  // on change. Clear is an icon button. Requests keep the full shell.
   if(!window.__KZC_BOARD_ORGS){const or=await get('/api/portal/orgs').catch(()=>null);window.__KZC_BOARD_ORGS=(or&&or.success&&or.data&&or.data.orgs)||[];}
   if(seq!==VIEW_SEQ)return;
   const orgRows=window.__KZC_BOARD_ORGS;
-  const panel=filterPanelShell('kzc-board-filter-title',t('Filters'),t('Narrow the board — it updates as you choose.'),t('Filter tasks'));
+  const panel=filterPanelShell('kzc-board-filter-title',t('Filters'),t('Narrow the board — it updates as you choose.'),t('Filter tasks'),{head:false});
+  panel.classList.add('kzc-filter-panel--board');
   const grid=panel.querySelector('.kzc-filter-grid');
   const clientF=filterFieldEl('kzc-bf-orgId',t('Client'));
   clientF.control.appendChild(comboFieldEl('kzc-bf-orgId','orgId',t('All clients')));
-  if(BOARD_FILTER.orgId&&!(await orgKnown(BOARD_FILTER.orgId,orgRows))){delete BOARD_FILTER.orgId;vBoard(true);return;} // selected client vanished — refire unfiltered once
+  if(BOARD_FILTER.orgId&&!(await orgKnown(BOARD_FILTER.orgId,orgRows))){delete BOARD_FILTER.orgId;vBoard(true,'filter');return;} // selected client vanished — refire unfiltered once
   grid.appendChild(clientF.f);
   orgCombo(clientF.f.querySelector('.kzc-picker'),orgRows,BOARD_FILTER.orgId,null,true);
   const due=filterSelectEl('kzc-bf-due','due',t('Due'),[['',t('Any due date')],['overdue',t('Overdue')],['7d',t('Due in 7 days')],['30d',t('Due in 30 days')],['none',t('No due date')]]);
@@ -1174,25 +1273,41 @@ async function vBoard(quiet){
   const srt=filterSelectEl('kzc-bf-sort','sort',t('Sort'),[['',t('Default order')],['due:asc',t('Due date — soonest first')],['priority:asc',t('Priority — most urgent first')],['title:asc',t('Title A–Z')],['created:desc',t('Newest first')]]);
   srt.sel.value=BOARD_SORT||'';
   grid.appendChild(srt.f);
-  grid.appendChild(filterActionsEl());
+  grid.appendChild(filterActionsEl({submit:false,iconClear:true}));
   // Remember which control fired so the rebuilt panel can hand focus back —
   // selects are swapped wholesale on every quiet reload (same pattern as
   // the requests filter; CheckFocusPreservation is the backstop).
-  panel.querySelector('form').addEventListener('change',e=>{if(e.target&&e.target.id)BOARD_FILTER_FOCUS=e.target.id;});
+  panel.querySelector('form').addEventListener('change',e=>{
+    if(!e.target||!e.target.id)return;
+    if(e.target.id==='kzc-bf-orgId'){
+      if(e.target.value){BOARD_FILTER_FOCUS=e.target.id;BOARD_REFOCUS_COMBO=true;}
+      else{BOARD_REFOCUS_COMBO=false;if(BOARD_FILTER_FOCUS==='kzc-bf-orgId')BOARD_FILTER_FOCUS=null;}
+      return;
+    }
+    BOARD_FILTER_FOCUS=e.target.id;
+    BOARD_REFOCUS_COMBO=false;
+  });
+  // Clear all, the X, and a chip are clicks. Disarm the client refocus
+  // before the rebuild, or a fast response paints the list open.
+  panel.addEventListener('click',e=>{
+    const hit=e.target&&e.target.closest&&e.target.closest('[data-filter-clear], .kzc-filter-summary button');
+    if(!hit)return;
+    BOARD_REFOCUS_COMBO=false;
+    if(BOARD_FILTER_FOCUS==='kzc-bf-orgId')BOARD_FILTER_FOCUS=null;
+  },true);
   body.appendChild(panel);
   KZC.initFilterPanel({form:panel.querySelector('form'),deepLink:false,onApply:params=>{
     const next={};
     ['orgId','due','priority','assignee','series'].forEach(k=>{const v=params.get(k);if(v)next[k]=v;});
     const sv=params.get('sort')||'';
-    if(JSON.stringify(next)!==JSON.stringify(BOARD_FILTER)||sv!==BOARD_SORT){BOARD_FILTER=next;BOARD_SORT=sv;vBoard(true);}
+    if(JSON.stringify(next)!==JSON.stringify(BOARD_FILTER)||sv!==BOARD_SORT){BOARD_FILTER=next;BOARD_SORT=sv;vBoard(true,'filter');}
   }});
   const totalCards=Object.values(cols).reduce((a,c)=>a+c.cards.length,0);
   if(totalCards===0&&Object.keys(BOARD_FILTER).length){
     const es=empty('search',t('No tasks match these filters.'),t('Try widening them or clear everything.'));
-    es.firstElementChild.appendChild(btn(t('Clear filters'),()=>{BOARD_FILTER={};vBoard(true);},{variant:'primary'}));
+    es.firstElementChild.appendChild(btn(t('Clear filters'),()=>{BOARD_FILTER={};BOARD_REFOCUS_COMBO=false;BOARD_FILTER_FOCUS=null;vBoard(true,'filter');},{variant:'primary'}));
     body.appendChild(es);
-    commitBody(body,seq);
-    if(BOARD_FILTER_FOCUS){const foc=document.getElementById(BOARD_FILTER_FOCUS);if(foc)foc.focus();}
+    commitBoard(body,seq);
     return;
   }
   const wrap=h('<div class="kzc-board"></div>').firstElementChild;
@@ -1210,8 +1325,7 @@ async function vBoard(quiet){
   });
   wireBoardDnd(wrap);
   body.appendChild(wrap);
-  commitBody(body,seq);
-  if(BOARD_FILTER_FOCUS){const foc=document.getElementById(BOARD_FILTER_FOCUS);if(foc)foc.focus();}
+  commitBoard(body,seq);
 }
 function taskCard(it,status,cols){
   const c=h('<div class="kzc-card2" data-task-id="" data-status="" data-revision=""><div class="kzc-card2__head"><span class="kzc-card2__statuswrap"></span><span class="kzc-card2__tools"><button type="button" class="kzc-card2__vis" data-kzc-visibility-toggle></button><button type="button" class="kzc-card2__drag" draggable="true"></button></span></div><button type="button" class="kzc-card2__title"></button><div class="kzc-muted kzc-card2__org"></div><div class="kzc-cardmeta"></div></div>').firstElementChild;
@@ -1236,7 +1350,8 @@ function taskCard(it,status,cols){
   vis.addEventListener('click',async()=>{
     vis.disabled=true;
     const r=await put('/api/portal/tasks/'+it.id,{portalVisibility:visOn?'none':'status',revision:+c.dataset.revision||0});
-    if(r.success)vBoard(true);else{vis.disabled=false;if(r.error==='CONFLICT')vBoard(true);else err(r.message||t('Error'));}
+    const repaint=async()=>{await vBoard(true,'visibility');document.querySelector('[data-task-id="'+it.id+'"] [data-kzc-visibility-toggle]')?.focus({preventScroll:true});};
+    if(r.success)await repaint();else{vis.disabled=false;if(r.error==='CONFLICT')await repaint();else err(r.message||t('Error'));}
   });
   const meta=c.querySelector('.kzc-cardmeta');
   const pv={low:'neutral',normal:'info',high:'warning',urgent:'danger'}[it.priority]||'neutral';
@@ -1248,7 +1363,7 @@ function taskCard(it,status,cols){
   const sel=h('<select class="kzc-card2__status" data-kzc-status-select>'+Object.entries(cols).map(([k,cl])=>'<option value="'+esc(k)+'"'+(k===status?' selected':'')+'>'+esc(cl.label)+'</option>').join('')+'</select>').firstElementChild;
   sel.setAttribute('aria-label',t('Status')+': '+it.title);
   sel.addEventListener('change',()=>boardMove(c,sel.value,sel));
-  handle.addEventListener('click',()=>sel.focus()); // activating the grip without dragging hands keyboard users the select
+  handle.addEventListener('click',()=>{if(BOARD_SWALLOW_CLICK)return;sel.focus();}); // activating the grip without dragging hands keyboard users the select
   c.querySelector('.kzc-card2__statuswrap').appendChild(sel);
   return c;
 }
@@ -1287,8 +1402,8 @@ async function boardMove(card,newStatus,focusEl){
   if(sel)sel.disabled=true;
   try{
     const r=await put('/api/portal/tasks/'+taskId+'/move',{status:newStatus,revision:+card.dataset.revision||0,...(doneOpts||{})});
-    if(r.success){ok(t('Saved.'));await vBoard(true);}
-    else if(r.error==='CONFLICT'){warnT(t('Changed in the meantime — reloaded.'));await vBoard(true);}
+    if(r.success){ok(t('Saved.'));await vBoard(true,'move');}
+    else if(r.error==='CONFLICT'){warnT(t('Changed in the meantime — reloaded.'));await vBoard(true,'move');}
     else{err(r.message||t('Error'));if(sel)sel.value=prev;if(focusEl)focusEl.focus();}
     if(r.success||r.error==='CONFLICT')document.querySelector('[data-task-id="'+taskId+'"] [data-kzc-status-select]')?.focus();
   }finally{
@@ -1472,7 +1587,7 @@ async function openTaskDetail(taskId,afterSave){
   // Chrome's focus-restoration can move it between close() and back(), so a
   // capture taken at exit time would restore a wrong offset.
   const pageScroll=document.getElementById('app-content')?.scrollTop??0;
-  const back=typeof afterSave==='function'?afterSave:(top)=>refreshView(()=>vBoard(true),top);
+  const back=typeof afterSave==='function'?afterSave:(top)=>refreshView(()=>vBoard(true,'other'),top);
   const r=await get('/api/portal/tasks/'+taskId);
   if(!r.success||!r.data||!r.data.task){
     if(r.error==='NOT_FOUND'){err(t('This task no longer exists.'));back(pageScroll);return;}
@@ -1597,7 +1712,7 @@ function wireBoardDnd(wrap){
     BOARD_DRAG=card;card.classList.add('kzc-card2--dragging');wrap.classList.add('kzc-board--dragging');
     if(e.dataTransfer){e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',card.dataset.taskId||'');} // Firefox requires setData to start a drag
   });
-  wrap.addEventListener('dragend',reset);
+  wrap.addEventListener('dragend',()=>{reset();armBoardClickSwallow();});
   cols.forEach(col=>{
     col.addEventListener('dragover',e=>{
       if(!BOARD_DRAG||BOARD_MOVE_IN_FLIGHT)return;
