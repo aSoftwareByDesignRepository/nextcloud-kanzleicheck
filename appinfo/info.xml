@@ -21,6 +21,7 @@
 	<summary lang="ru">Клиентский портал для Nextcloud: клиентский доступ без пароля, чат, документы, запросы и согласования</summary>
 	<summary lang="zh-hans">Nextcloud 客户门户：免密码访问、聊天、文档、请求与审批</summary>
 	<summary lang="zh-hant">Nextcloud 客戶入口：免密碼存取、聊天、文件、請求與核准。</summary>
+	<summary lang="pt-br">Atendimento a clientes externos no Nextcloud: entrada por código de e-mail, chat, documentos, pedidos e aprovações</summary>
 	<description><![CDATA[
 # KanzleiCheck
 
@@ -368,6 +369,27 @@ Tamamen Nextcloud'unuzun içinde yaşayan müvekkil portalı: dış müvekkiller
 - MySQL／MariaDB、PostgreSQL 或 SQLite
 - Nextcloud 已設定可用的外寄郵件（用於客戶登入驗證碼）
 ]]></description>
+	<description lang="pt-br"><![CDATA[# KanzleiCheck
+
+Um portal para clientes externos que funciona dentro do seu próprio Nextcloud. O cliente entra sem senha: informa o e-mail e recebe um código. Não é preciso criar conta no Nextcloud, reservar vaga de usuário nem distribuir senhas. O pacote inclui chat, documentos, pedidos de documentos com prazo e lembretes, aprovações confirmadas por código, questionários, links de envio para terceiros e um quadro de tarefas. Serve a escritórios de contabilidade, agências, administradoras de imóveis, empresas de TI e qualquer equipe que atenda clientes de fora.
+
+## Destaques
+
+- **Entrada do cliente sem senha**: e-mail com código de 6 dígitos ou link mágico; no aplicativo complementar há pareamento de dispositivo e desbloqueio por biometria
+- **Uma conversa por cliente**: caixa de entrada compartilhada pela equipe, escopo por organização e nenhum vazamento de dados entre clientes
+- **Documentos**: pastas Eingang/Dokumente por cliente nos seus Arquivos, envio em partes e detecção de duplicados
+- **Pedidos de documentos**: listas de verificação, prazos, lembretes automáticos e modelos recorrentes conforme o preset do setor
+- **Aprovações**: registros confirmados por código e vinculados por hash, com comprovante para impressão. Não é uma assinatura eIDAS.
+- **Privacidade em primeiro lugar**: os dados ficam no seu servidor. Nenhum serviço de terceiros participa do caminho dos dados.
+- **Acessibilidade**: meta WCAG 2.1 AA, layout responsivo a partir de 320 px
+- **Dois idiomas**: alemão e inglês
+
+## Requisitos
+
+- Nextcloud 32 a 35
+- PHP 8.2 a 8.5
+- MySQL/MariaDB, PostgreSQL ou SQLite
+- Envio de e-mail de saída configurado e funcionando no Nextcloud (códigos de entrada dos clientes)]]></description>
 	<version>0.5.2</version>
 	<licence>agpl</licence>
 	<author>Alexander Mäule</author>
@@ -384,11 +406,11 @@ Tamamen Nextcloud'unuzun içinde yaşayan müvekkil portalı: dış müvekkiller
 	<screenshot small-thumbnail="https://raw.githubusercontent.com/aSoftwareByDesignRepository/nextcloud-kanzleicheck/main/screenshots/appstore/05.png">https://raw.githubusercontent.com/aSoftwareByDesignRepository/nextcloud-kanzleicheck/main/screenshots/appstore/05.png</screenshot>
 	<screenshot small-thumbnail="https://raw.githubusercontent.com/aSoftwareByDesignRepository/nextcloud-kanzleicheck/main/screenshots/appstore/06.png">https://raw.githubusercontent.com/aSoftwareByDesignRepository/nextcloud-kanzleicheck/main/screenshots/appstore/06.png</screenshot>
 	<dependencies>
-		<nextcloud min-version="32" max-version="35"/>
 		<database>mysql</database>
 		<database>pgsql</database>
 		<database>sqlite</database>
-	</dependencies>
+	<nextcloud min-version="32" max-version="35"/>
+		</dependencies>
 	<background-jobs>
 		<job>OCA\KanzleiCheck\BackgroundJob\MailOutboxJob</job>
 		<job>OCA\KanzleiCheck\BackgroundJob\SchedulerJob</job>
@@ -399,10 +421,6 @@ Tamamen Nextcloud'unuzun içinde yaşayan müvekkil portalı: dış müvekkiller
 		<job>OCA\KanzleiCheck\BackgroundJob\TaskSeriesJob</job>
 	</background-jobs>
 	<repair-steps>
-		<uninstall>
-			<step>OCA\KanzleiCheck\Repair\UninstallRevokeSyncShares</step>
-			<step>OCA\KanzleiCheck\Repair\UninstallDropTables</step>
-		</uninstall>
 		<pre-migration>
 			<step>OCA\KanzleiCheck\Repair\VerifyDeployedTree</step>
 			<step>OCA\KanzleiCheck\Repair\BackupBeforeUpdate</step>
@@ -410,7 +428,11 @@ Tamamen Nextcloud'unuzun içinde yaşayan müvekkil portalı: dış müvekkiller
 		<post-migration>
 			<step>OCA\KanzleiCheck\Repair\SeedBuiltinTemplates</step>
 		</post-migration>
-	</repair-steps>
+	<uninstall>
+			<step>OCA\KanzleiCheck\Repair\UninstallRevokeSyncShares</step>
+			<step>OCA\KanzleiCheck\Repair\UninstallDropTables</step>
+		</uninstall>
+		</repair-steps>
 	<commands>
 		<command>OCA\KanzleiCheck\Command\UpgradeBackupCommand</command>
 		<command>OCA\KanzleiCheck\Command\ImportClientsCommand</command>
