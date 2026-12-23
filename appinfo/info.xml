@@ -390,7 +390,7 @@ Um portal para clientes externos que funciona dentro do seu próprio Nextcloud. 
 - PHP 8.2 a 8.5
 - MySQL/MariaDB, PostgreSQL ou SQLite
 - Envio de e-mail de saída configurado e funcionando no Nextcloud (códigos de entrada dos clientes)]]></description>
-	<version>0.5.2</version>
+	<version>0.5.3</version>
 	<licence>agpl</licence>
 	<author>Alexander Mäule</author>
 	<namespace>KanzleiCheck</namespace>
