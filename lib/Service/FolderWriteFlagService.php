@@ -242,7 +242,10 @@ class FolderWriteFlagService
 		$ws->setCreatedAt(new \DateTimeImmutable());
 		try {
 			$this->wshares->insert($ws);
-		} catch (\OCP\DB\Exception) {
+		} catch (\OCP\DB\Exception $e) {
+			if ($e->getReason() !== \OCP\DB\Exception::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+				throw $e;
+			}
 			// concurrent provision — winner row exists; the extra share is
 			// union-inert (same node, same mask) and reconcile prunes it.
 		}

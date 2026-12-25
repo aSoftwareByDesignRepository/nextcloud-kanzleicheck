@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { createHash } = require('crypto');
-const { login, hasCreds, creds } = require('../tests/e2e/helpers/auth.js');
+const { login, hasCreds, creds, BASE } = require('../tests/e2e/helpers/auth.js');
 
 const APP = '/index.php/apps/kanzleicheck';
 const OUT = path.resolve(__dirname, '../../../../.cursor/atlas-farm-v3/artifacts/kanzleicheck/craft/web');
@@ -35,6 +35,7 @@ let orgId = 0;
 let identityId = 0;
 let tplId = 0;
 let formId = 0;
+let apprDavUrl = '';
 
 function db(sql) {
 	const r = spawnSync('docker', ['compose', 'exec', '-T', 'mariadb', 'mariadb',
@@ -93,7 +94,7 @@ INSERT INTO oc_kzc_form_tpl (name,fields_json,created_by,created_at) VALUES ('${
 		test.skip(!(orgId > 0 && identityId > 0 && tplId > 0), 'seed failed');
 	});
 
-	test.afterAll(() => {
+	test.afterAll(async ({ request }) => {
 		if (orgId > 0) {
 			db(`DELETE FROM oc_kzc_req_item WHERE req_id IN (SELECT id FROM oc_kzc_req WHERE org_id=${orgId});
 DELETE FROM oc_kzc_req WHERE org_id=${orgId};
@@ -111,6 +112,12 @@ DELETE FROM oc_kzc_org WHERE id=${orgId};`);
 		// sweep the fixture template plus any duplicate copies a failed run
 		// left behind (copies share the TPL_NAME prefix, unique per run).
 		if (tplId > 0) db(`DELETE FROM oc_kzc_form_tpl WHERE id=${tplId} OR name LIKE '${TPL_NAME} %'`);
+		if (apprDavUrl) {
+			try {
+				const { username, password } = creds();
+				await request.delete(apprDavUrl, { headers: { Authorization: 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64') } });
+			} catch { /* file teardown is best-effort */ }
+		}
 		if (identityId > 0) {
 			db(`DELETE FROM oc_kzc_otp WHERE email='${CLIENT_EMAIL}';
 DELETE FROM oc_kzc_mail_outbox WHERE idem_key LIKE '%:${identityId}:%' AND kind='notice';
@@ -480,8 +487,23 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 		expect(errors, `page errors: ${errors.join(' | ')}`).toEqual([]);
 	});
 
-	test('staff: client summary lists the org\'s sent forms plus every section', async ({ page }) => {
+	test('staff: client summary lists the org\'s sent forms plus every section', async ({ page, request }) => {
 		test.skip(!authed, 'no creds');
+		// A pending approval must point at a real file that resolves in the
+		// staff caller's mount view — checkVoid() voids rows whose file_id is
+		// unreachable (rootFolder->getById only sees the caller's mounts), and
+		// its etag must still match at render time. Uploading the target via
+		// WebDAV as the run user guarantees both; picking an arbitrary row from
+		// oc_filecache can bind another user's home storage and void the row.
+		const { username, password } = creds();
+		const davAuth = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
+		const fileBody = `kzc-e2e-overdue-${TAG}`;
+		apprDavUrl = `${BASE}/remote.php/dav/files/${username}/e2e-appr-${TAG}.txt`;
+		const put = await request.put(apprDavUrl, { headers: { Authorization: davAuth }, data: fileBody });
+		expect(put.ok(), 'webdav upload for approval target').toBeTruthy();
+		const [seedFileId, seedFileEtag] = db(`SELECT f.fileid,f.etag FROM oc_filecache f JOIN oc_storages s ON s.numeric_id=f.storage WHERE s.id='home::${username}' AND f.path='files/e2e-appr-${TAG}.txt' LIMIT 1`).split('\t');
+		const seedSha = createHash('sha256').update(fileBody).digest('hex');
+		expect(parseInt(seedFileId, 10) > 0, 'uploaded approval target in filecache').toBeTruthy();
 		// one open + one submitted form + one open document request for this
 		// org, seeded directly (earlier legs may have left their own rows —
 		// count against the DB, not a guess)
@@ -492,14 +514,8 @@ DELETE FROM oc_kzc_identity WHERE id=${identityId};`);
 			INSERT INTO oc_kzc_req_item (req_id,position,label,kind,state) SELECT id,0,'Item ${TAG}','upload','open' FROM oc_kzc_req WHERE org_id=${orgId} AND title='Req ${TAG}';
 			INSERT INTO oc_kzc_approval (org_id,file_id,file_sha256,file_etag,file_name,state,requested_by,requested_at,deadline) VALUES
 				(${orgId},0,REPEAT('a',64),'e2e1','Appr ${TAG} rejected.pdf','rejected','system:test',NOW(),NULL);
-			-- a pending approval must point at a real file with its live etag —
-			-- checkVoid() voids pending rows whose file does not resolve; the
-			-- file must live in a storage mounted for the staff user, i.e.
-			-- inside the KanzleiCheck docs root
-			INSERT INTO oc_kzc_approval (org_id,file_id,file_sha256,file_etag,file_name,state,requested_by,requested_at,deadline)
-				SELECT ${orgId},f.fileid,REPEAT('b',64),f.etag,'Appr ${TAG} overdue.pdf','pending','system:test',NOW(),'2020-01-01'
-				FROM oc_filecache f WHERE f.path LIKE 'files/KanzleiCheck/%' AND f.mimetype NOT IN
-					(SELECT id FROM oc_mimetypes WHERE mimetype='httpd/unix-directory') ORDER BY f.fileid LIMIT 1;
+			INSERT INTO oc_kzc_approval (org_id,file_id,file_sha256,file_etag,file_name,state,requested_by,requested_at,deadline) VALUES
+				(${orgId},${seedFileId},'${seedSha}','${seedFileEtag}','Appr ${TAG} overdue.pdf','pending','system:test',NOW(),'2020-01-01');
 			INSERT INTO oc_kzc_task (org_id,title,note,status,priority,portal_visibility,revision,created_by,assignee,created_at,updated_at,due_date)
 				VALUES (${orgId},'Task ${TAG}',NULL,'new','normal','status',1,'system:test',NULL,NOW(),NOW(),'2026-12-31');`);
 		const expected = parseInt(db(`SELECT COUNT(*) FROM oc_kzc_form WHERE org_id=${orgId}`), 10);

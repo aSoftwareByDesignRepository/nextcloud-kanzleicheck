@@ -21,6 +21,12 @@ use OCP\IDBConnection;
  * a stale revision → CONFLICT (fail-closed CAS, never silent last-writer-
  * wins, api-security §3). Status changes are audited; done sets done_at,
  * leaving done clears it.
+ *
+ * unique-conflict:ok — kzc_task's unique indexes cover (series_id,
+ * occurrence_date) and (series_id, src_task_id); manual create leaves both
+ * NULL so they cannot fire, and update() never mutates them. Series/rule
+ * inserts carrying those columns live in TaskSeriesService/TaskRuleEngine,
+ * each with REASON_UNIQUE paths.
  */
 class TaskService
 {

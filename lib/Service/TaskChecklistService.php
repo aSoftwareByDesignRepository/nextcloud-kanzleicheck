@@ -21,6 +21,11 @@ use OCP\DB\Exception as DbException;
  * TW-03 task checklists + template apply. Toggle is last-write-wins on
  * `done`; audit only on a completion flip. Applies are idempotent per
  * UNIQUE(task_id,pos).
+ *
+ * unique-conflict:ok — inserts reason-check REASON_UNIQUE (bulk apply skips
+ * the dup, addItem retries once then returns a field conflict); the flagged
+ * checks->update in setDone only mutates done/done_by/done_at — pos is never
+ * written there, so kzc_tchk_task_pos_uq cannot fire on it.
  */
 class TaskChecklistService
 {
@@ -138,7 +143,27 @@ class TaskChecklistService
 		$c->setPos($pos);
 		$c->setText($text);
 		$c->setDone(false);
-		$this->checks->insert($c);
+		try {
+			$this->checks->insert($c);
+		} catch (DbException $e) {
+			if ($e->getReason() !== DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+				throw $e;
+			}
+			// (task_id,pos) raced a concurrent add — claim the next slot once.
+			$existing = $this->checks->findByTask($taskId);
+			if (count($existing) >= self::MAX_ITEMS) {
+				throw ValidationException::field('text', 'max_items');
+			}
+			$c->setPos(count($existing) === 0 ? 0 : max(array_map(static fn($x) => (int)$x->getPos(), $existing)) + 1);
+			try {
+				$this->checks->insert($c);
+			} catch (DbException $retry) {
+				if ($retry->getReason() !== DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+					throw $retry;
+				}
+				throw ValidationException::field('text', 'conflict');
+			}
+		}
 		$this->audit->log($actor, 'task.check.add', 'task', $taskId, ['taskId' => $taskId, 'itemId' => (int)$c->getId()]);
 		return $c;
 	}

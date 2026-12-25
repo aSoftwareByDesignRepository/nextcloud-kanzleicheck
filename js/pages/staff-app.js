@@ -852,6 +852,7 @@ function sAttachCard(orgId,m){
   const card=h('<div class="kzc-msg__attachcard"></div>').firstElementChild;
   if(SC_PREVIEW_MIMES.indexOf(meta.mime)!==-1){const img=h('<img class="kzc-msg__attachimg" alt="" loading="lazy">').firstElementChild;img.alt=meta.name;img.src=url;card.appendChild(img);}
   const a=document.createElement('a');a.className='kzc-msg__attach';a.innerHTML=icon('paperclip');a.target='_blank';a.rel='noopener';a.href=url;
+  a.insertAdjacentHTML('beforeend','<span class="kzc-sr-only"> '+esc(t('(opens in a new tab)'))+'</span>');
   const nm=document.createElement('span');nm.className='kzc-msg__attachname';nm.textContent=meta.name;
   // `Docs` only exists on the portal face — bare access throws here.
   const sz=document.createElement('span');sz.className='kzc-msg__attachsize kzc-muted';sz.textContent=meta.size?Math.ceil(meta.size/1024)+' KB':'';
@@ -2673,7 +2674,7 @@ async function vSettings(section){
     const renderTree=()=>{
       const nodes=FT[fKind];
       ftree.innerHTML='';finh.hidden=true;finh.innerHTML='';
-      fSuggest.hidden=!suggT.length;
+      fSuggest.hidden=suggT.length===0;
       if(fKind!==''&&!nodes.length){
         finh.hidden=false;
         finh.appendChild(h('<p class="kzc-muted"></p>').firstElementChild).textContent=t('This client type uses the “Every client” layout.');

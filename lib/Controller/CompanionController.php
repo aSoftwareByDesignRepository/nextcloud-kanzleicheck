@@ -432,7 +432,7 @@ class CompanionController extends Controller implements \OCA\KanzleiCheck\Contra
 		$openForms = $this->forms->findByOrg($orgId, 'open');
 		$doneForms = $this->forms->findByOrg($orgId, 'submitted');
 		$tplNames = $this->formService->templateNames(
-			array_map(fn($f) => (int)$f->getTplId(), [...$openForms, ...$doneForms]));
+			array_values(array_map(fn($f) => (int)$f->getTplId(), [...$openForms, ...$doneForms])));
 		foreach ($openForms as $f) {
 			$todo[] = ['kind' => 'form', 'id' => (int)$f->getId(),
 				'title' => $tplNames[(int)$f->getTplId()] ?? '', 'state' => 'open', 'deadline' => null];

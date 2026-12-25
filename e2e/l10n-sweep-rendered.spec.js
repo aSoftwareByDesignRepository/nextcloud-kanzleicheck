@@ -45,9 +45,10 @@ test.describe('l10n healed cells resolve on rendered surfaces', () => {
 		// mutation window against other mutator specs and other logins.
 		await login(page, creds());
 		await acquireLangLock();
-		const orig = occ('user:setting kzc_atlas_e2e core lang');
+		const { username } = creds();
+		const orig = occ(`user:setting ${username} core lang`);
 		try {
-			occ('user:setting kzc_atlas_e2e core lang nl');
+			occ(`user:setting ${username} core lang nl`);
 			await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded' });
 			await expect(page.locator('#app-content.kzc-app')).toBeVisible();
 			await openFirstClient(page);
@@ -65,7 +66,7 @@ test.describe('l10n healed cells resolve on rendered surfaces', () => {
 			await dlg.press('Escape'); // app's own keydown close path
 			await expect(page.locator('dialog.kzc-dialog[open]')).toHaveCount(0);
 		} finally {
-			occ(`user:setting kzc_atlas_e2e core lang ${orig || 'en'}`);
+			occ(`user:setting ${username} core lang ${orig || 'en'}`);
 			await releaseLangLock();
 		}
 	});
@@ -73,9 +74,10 @@ test.describe('l10n healed cells resolve on rendered surfaces', () => {
 	test('pt_BR: client Status row + settings license card render Estado', async ({ page }) => {
 		await login(page, creds());
 		await acquireLangLock();
-		const orig = occ('user:setting kzc_atlas_e2e core lang');
+		const { username } = creds();
+		const orig = occ(`user:setting ${username} core lang`);
 		try {
-			occ('user:setting kzc_atlas_e2e core lang pt_BR');
+			occ(`user:setting ${username} core lang pt_BR`);
 			await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded' });
 			await expect(page.locator('#app-content.kzc-app')).toBeVisible();
 			await openFirstClient(page);
@@ -93,7 +95,7 @@ test.describe('l10n healed cells resolve on rendered surfaces', () => {
 			expect(text).toContain('Estado:');
 			expect(text).not.toContain('Status:');
 		} finally {
-			occ(`user:setting kzc_atlas_e2e core lang ${orig || 'en'}`);
+			occ(`user:setting ${username} core lang ${orig || 'en'}`);
 			await releaseLangLock();
 		}
 	});

@@ -34,6 +34,11 @@ use Psr\Log\LoggerInterface;
  *    the open→all-done transition, re-arms when an item re-opens.
  *  - Write door: org rules = staff door on that org; global rules
  *    (org_id NULL) = App-Admin only.
+ *
+ * unique-conflict:ok — rulefire + rule-task inserts catch
+ * REASON_UNIQUE_CONSTRAINT_VIOLATION (dedupe-by-unique by design); the
+ * flagged tasks->update bumps revision/updated_at only — series/src columns
+ * are never written outside the guarded create_task action.
  */
 class TaskRuleEngine
 {

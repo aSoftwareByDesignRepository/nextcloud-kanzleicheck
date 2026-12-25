@@ -24,6 +24,11 @@ use OCP\DB\Exception as DbException;
  * kzc_task UNIQUE(series_id, occurrence_date) (and the anchor=done dedupe
  * UNIQUE(series_id, src_task_id)): concurrent/rerun spawns read the
  * winner row instead of double-spawning.
+ *
+ * unique-conflict:ok — spawn's task insert catches REASON_UNIQUE and re-reads
+ * the winner; checklist snapshot inserts reason-check and skip; the flagged
+ * series->update calls only mutate next_run/spawnedCount/enabled/updatedAt —
+ * kzc_tser_org_title_uq columns (org_id,title) are never written here.
  */
 class TaskSeriesService
 {
@@ -220,7 +225,10 @@ class TaskSeriesService
 				$c->setDone(false);
 				try {
 					$this->checks->insert($c);
-				} catch (DbException) {
+				} catch (DbException $e) {
+					if ($e->getReason() !== DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+						throw $e;
+					}
 				}
 			}
 		}

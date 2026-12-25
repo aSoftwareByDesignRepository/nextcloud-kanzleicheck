@@ -45,8 +45,8 @@ $renderItems = static function (array $items) use ($l): void {
 	<?php
 };
 ?>
-<a class="skip-link kzc-skip-link--nav" href="#app-navigation"><?php p($l->t('Skip to navigation')); ?></a>
 <nav id="app-navigation" class="kzc-nav" role="navigation" aria-label="<?php p($appTitle); ?>">
+	<a class="skip-link kzc-skip-link--nav" href="#app-navigation"><?php p($l->t('Skip to navigation')); ?></a>
 	<div class="kzc-brand">
 		<span class="kzc-brand__icon" aria-hidden="true">
 			<?php print_unescaped(IconCatalog::render($brandIcon, 'kzc-brand__icon-svg')); ?>

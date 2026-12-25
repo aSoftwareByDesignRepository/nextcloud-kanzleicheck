@@ -667,7 +667,7 @@ function attachCard(org,m){
     img.alt=meta.name;img.src=url;
     card.appendChild(img);
   }
-  const a=h('<a class="kzc-msg__attach" target="_blank" rel="noopener"></a>').firstElementChild;
+  const a=h('<a class="kzc-msg__attach" target="_blank" rel="noopener"><span class="kzc-sr-only"> '+esc(t('(opens in a new tab)'))+'</span></a>').firstElementChild;
   a.innerHTML=icon('paperclip');
   const nm=document.createElement('span');nm.className='kzc-msg__attachname';nm.textContent=meta.name;
   const sz=document.createElement('span');sz.className='kzc-msg__attachsize kzc-muted';
