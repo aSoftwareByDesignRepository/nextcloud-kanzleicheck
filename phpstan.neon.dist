@@ -9,7 +9,7 @@ parameters:
     scanFiles:
         - stubs/nextcloud-internal.php
     excludePaths:
-        - lib/Migration
+        - lib/Migration (?)
         - lib/Vendor (?)
         - stubs
     ignoreErrors:
