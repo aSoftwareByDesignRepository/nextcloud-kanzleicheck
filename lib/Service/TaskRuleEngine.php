@@ -331,7 +331,7 @@ class TaskRuleEngine
 				$assignee = $pick('assignee');
 				$t->setAssignee($assignee !== null && $assignee !== '' ? mb_substr((string)$assignee, 0, 64) : null);
 				$dueOff = $pick('dueOffsetDays');
-				$t->setDueDate($dueOff !== null ? (new \DateTimeImmutable('today'))->modify('+' . max(0, (int)$dueOff) . ' days') : null);
+				$t->setDueDate($dueOff !== null ? (new \DateTimeImmutable('today'))->add(new \DateInterval('P' . max(0, (int)$dueOff) . 'D')) : null);
 				$t->setSrcTaskId((int)$task->getId());
 				$t->setOccurrenceDate(new \DateTimeImmutable('today'));
 				$t->setProvenance('rule'); // depth-1 — never re-evaluated

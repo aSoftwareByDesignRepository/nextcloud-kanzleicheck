@@ -187,7 +187,7 @@ class TaskSeriesService
 		$t->setPriority((string)$s->getPriority());
 		$t->setAssignee($s->getAssignee());
 		$t->setPortalVisibility((string)$s->getPortalVisibility());
-		$t->setDueDate($s->getDueOffsetDays() !== null ? $occurrence->modify('+' . (int)$s->getDueOffsetDays() . ' days') : null);
+		$t->setDueDate($s->getDueOffsetDays() !== null ? $occurrence->add(new \DateInterval('P' . (int)$s->getDueOffsetDays() . 'D')) : null);
 		$t->setSeriesId((int)$s->getId());
 		$t->setOccurrenceDate($occurrence);
 		$t->setSrcTaskId($srcTaskId);
