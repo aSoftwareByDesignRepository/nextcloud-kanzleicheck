@@ -123,6 +123,7 @@ class MailOutboxService
 		$message->setTo([$to => $to]);
 		$message->setSubject($mail['subject']);
 		$message->setPlainBody($mail['text']);
+		// outbound-mail-guard:ok — durable outbox; enqueue bounded by MAX_PENDING, sends only claimed pending rows with MAX_TRIES retries
 		$this->mailer->send($message);
 	}
 
