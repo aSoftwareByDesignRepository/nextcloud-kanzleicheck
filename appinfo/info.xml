@@ -1,373 +1,390 @@
-<?xml version="1.0"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <!--
   - SPDX-FileCopyrightText: 2026 Alexander Mäule <info@software-by-design.de>
   - SPDX-License-Identifier: AGPL-3.0-or-later
--->
-<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+--><info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
 	<id>kanzleicheck</id>
 	<name>KanzleiCheck</name>
-	<summary>Client portal for Nextcloud: passwordless client access, chat, documents, requests and approvals</summary>
-	<summary lang="de">Mandantenportal für Nextcloud mit passwortlosem Zugang, Chat, Dokumenten, Anfragen und Freigaben</summary>
-	<summary lang="fr">Portail client pour Nextcloud : accès client sans mot de passe, chat, documents, demandes et validations.</summary>
-	<summary lang="es">Portal de clientes para Nextcloud: acceso de clientes sin contraseña, chat, documentos, solicitudes y aprobaciones.</summary>
-	<summary lang="da">Klientportal til Nextcloud med adgangskodeløst login, chat, dokumenter, anmodninger og godkendelser</summary>
-	<summary lang="nl">Cliëntenportaal voor Nextcloud met wachtwoordloze toegang, chat, documenten, verzoeken en toestemmingen.</summary>
-	<summary lang="it">Portale clienti per Nextcloud: accesso senza password, chat, documenti, richieste e approvazioni.</summary>
-	<summary lang="pl">Portal klienta w Nextcloud: dostęp bez hasła, czat, dokumenty, wnioski i akceptacje.</summary>
-	<summary lang="sv">Klientportal för Nextcloud: lösenordsfri åtkomst, chatt, dokument, förfrågningar och godkännanden.</summary>
+	<summary>Client portal inside Nextcloud: passwordless client access, chat, documents, requests and approvals</summary>
+	<summary lang="de">Mandantenportal in Ihrer Nextcloud: passwortloser Zugang, Chat, Dokumente, Anfragen und Freigaben</summary>
+	<summary lang="fr">Portail client dans Nextcloud : accès sans mot de passe, chat, documents, demandes et validations</summary>
+	<summary lang="es">Portal de clientes para Nextcloud: acceso sin contraseña, chat, documentos, solicitudes y aprobaciones</summary>
+	<summary lang="da">Klientportal til Nextcloud med adgangskodeløs klientadgang, chat, dokumenter, anmodninger og godkendelser</summary>
+	<summary lang="nl">Cliëntenportaal voor Nextcloud: wachtwoordloze toegang, chat, documenten, verzoeken en goedkeuringen</summary>
+	<summary lang="it">Portale clienti dentro Nextcloud: accesso senza password per i clienti, chat, documenti, richieste e approvazioni.</summary>
+	<summary lang="pl">Portal klienta wewnątrz Nextcloud: dostęp bez hasła, czat, dokumenty, wnioski i akceptacje.</summary>
+	<summary lang="sv">Klientportal för Nextcloud: lösenordsfri klientåtkomst, chatt, dokument, förfrågningar och godkännanden</summary>
 	<summary lang="nb">Klientportal for Nextcloud: passordløs tilgang, chat, dokumenter, forespørsler og godkjenninger.</summary>
-	<summary lang="pt">Portal de clientes no Nextcloud: acesso sem palavra-passe, conversa, documentos, pedidos e aprovações.</summary>
-	<summary lang="tr">Nextcloud'da müvekkil portalı: parolasız erişim, sohbet, belgeler, istekler ve onaylar</summary>
-	<summary lang="ru">Клиентский портал для Nextcloud: клиентский доступ без пароля, чат, документы, запросы и согласования</summary>
-	<summary lang="zh-hans">Nextcloud 客户门户：免密码访问、聊天、文档、请求与审批</summary>
-	<summary lang="zh-hant">Nextcloud 客戶入口：免密碼存取、聊天、文件、請求與核准。</summary>
-	<description><![CDATA[
-# KanzleiCheck
+	<summary lang="pt">Portal de clientes no Nextcloud: acesso sem palavra-passe, conversa, documentos, pedidos e aprovações</summary>
+	<summary lang="tr">Nextcloud'da müvekkil portalı: parolasız müvekkil erişimi, sohbet, belgeler, istekler ve onaylar</summary>
+	<summary lang="ru">Клиентский портал в Nextcloud: вход без пароля, чат, документы, запросы с напоминаниями и согласования</summary>
+	<summary lang="zh-hans">Nextcloud 客户门户：外部客户免密码访问，支持聊天、文档、请求与审批</summary>
+	<summary lang="zh-hant">Nextcloud 客戶入口：免密碼登入、聊天、文件、請求與核准。</summary>
+	<summary lang="pt-br">Portal de clientes no seu Nextcloud com entrada sem senha, chat, documentos, pedidos e aprovações confirmadas por código.</summary>
+	<description># KanzleiCheck
 
-A client portal that lives entirely inside your Nextcloud. External clients sign in passwordless with an e-mail code. No Nextcloud accounts are needed. No user slots are needed. No passwords are needed.
+A client portal that lives entirely inside your Nextcloud. External clients sign in passwordless with an e-mail code. They need no Nextcloud account, no user slot and no password.
 
-Chat, documents, document requests with deadlines and reminders, code-confirmed approvals, questionnaires, third-party upload links, and a task board serve tax offices, agencies, property managers, IT service providers and any team that serves external clients.
+Chat, documents, document requests with deadlines and reminders, code-confirmed approvals, questionnaires, third-party upload links and a task board serve tax offices, agencies, property managers, IT service providers and any team that serves external clients.
 
 ## Highlights
 
 - **Passwordless client login**: e-mail plus a 6-digit code or a magic link, with device pairing and biometric unlock in the companion app
 - **One conversation per client**: a shared inbox for your team, per-organisation scoping, and no data leaking between clients
-- **Documents**: per-client Eingang/Dokumente folders in your Files, chunked uploads, and duplicate detection
-- **Document requests**: checklists, deadlines, automatic reminders, and recurring templates per industry preset
+- **Documents**: per-client Eingang/Dokumente folders in your Files, chunked uploads and duplicate detection
+- **Document requests**: checklists, deadlines, automatic reminders and recurring templates per industry preset
 - **Approvals**: code-confirmed, hash-bound approval records with print proofs. This is not an eIDAS signature.
 - **Privacy first**: all data stays on your server. No third-party services are used in the data path.
 - **Accessibility**: WCAG 2.1 AA target, responsive from 320 px
-- **Bilingual**: German and English
+- **Multilingual**: the interface ships in 16 languages.
 
 ## Requirements
 
 - Nextcloud 32–35
 - PHP 8.2–8.5
 - MySQL/MariaDB, PostgreSQL, or SQLite
-- Working outgoing mail configuration in Nextcloud (client login codes)
-	]]></description>
-	<description lang="de"><![CDATA[
-# KanzleiCheck
+- Working outgoing mail configuration in Nextcloud (client login codes)</description>
+	<description lang="de"># Ein Mandantenportal, das vollständig in Ihrer Nextcloud läuft
 
-Ein Mandantenportal komplett in Ihrer Nextcloud. Externe Kunden melden sich passwortlos per E-Mail-Code an. Nextcloud-Konten, Benutzer-Slots und Passwörter sind dafür nicht nötig. Chat, Dokumente, Dokumenten-Anfragen mit Fristen und Erinnerungen, codebestätigte Freigaben, Fragebögen, Upload-Links für Dritte und ein Aufgabenboard dienen Kanzleien, Agenturen, Hausverwaltungen, IT-Dienstleistern und jedem Team, das externe Kunden betreut.
+Ein Mandantenportal, das vollständig in Ihrer Nextcloud lebt. Externe Kunden melden sich passwortlos mit einem E-Mail-Code an. Nextcloud-Konten, Benutzerplätze und Passwörter braucht es dafür nicht. Chat, Dokumente, Dokumentanfragen mit Fristen und Erinnerungen, codebestätigte Freigaben, Fragebögen, Upload-Links für Dritte und ein Aufgabenboard bedienen Kanzleien, Agenturen, Hausverwaltungen, IT-Dienstleister und jedes Team, das externe Kunden betreut.
 
 ## Funktionen
 
-- **Passwortloser Kundenlogin.** E-Mail plus 6-stelliger Code oder Magic-Link, dazu Gerätekopplung mit biometrischer Entsperrung in der Begleit-App.
-- **Eine Konversation pro Kunde.** Gemeinsamer Posteingang für Ihr Team bei strikter Trennung pro Organisation.
-- **Dokumente.** Eingang- und Dokumente-Ordner pro Kunde in Ihren Dateien, Chunk-Uploads und Duplikaterkennung.
-- **Dokumenten-Anfragen.** Checklisten, Fristen, automatische Erinnerungen und wiederkehrende Vorlagen je Branchen-Preset.
-- **Freigaben.** Codebestätigt, hash-gebunden und mit Drucknachweis, ohne eIDAS-Signatur.
-- **Datenschutz.** Alle Daten bleiben auf Ihrem Server. Keine Drittdienste liegen im Datenpfad.
-- **Barrierefreiheit.** WCAG 2.1 AA und responsiv ab 320 px.
-- **Zweisprachig.** Deutsch und Englisch.
+- **Passwortloser Kundenlogin.** E-Mail plus 6-stelliger Code oder Magic-Link, dazu Gerätekopplung und biometrische Entsperrung in der Mobile-App.
+- **Eine Konversation pro Kunde.** Gemeinsamer Posteingang für das Team, strikte Trennung pro Organisation, keine Datenlecks zwischen Kunden.
+- **Dokumente.** Eingang- und Dokumente-Ordner je Kunde in Ihren Dateien, Chunk-Uploads und Duplikaterkennung.
+- **Dokumentanfragen.** Checklisten, Fristen, automatische Erinnerungen und wiederkehrende Vorlagen je Branchen-Preset.
+- **Freigaben.** Codebestätigt, hash-gebunden und mit Drucknachweis. Eine eIDAS-Signatur ist das nicht.
+- **Datenschutz zuerst.** Alle Daten bleiben auf Ihrem Server. Keine Drittdienste liegen im Datenpfad.
+- **Barrierefreiheit.** Ziel WCAG 2.1 AA, responsiv ab 320 px.
+- **Mehrsprachig.** Die Oberfläche kommt in 16 Sprachen.
 
 ## Voraussetzungen
 
 - Nextcloud 32–35
 - PHP 8.2–8.5
 - MySQL/MariaDB, PostgreSQL oder SQLite
-- Funktionierende Ausgangsmail-Konfiguration in Nextcloud für Login-Codes
-]]></description>
-	<description lang="fr"><![CDATA[
-# KanzleiCheck
+- Funktionierende Ausgangsmail-Konfiguration in Nextcloud für Login-Codes</description>
+	<description lang="fr"># KanzleiCheck
 
-Un portail client qui vit entièrement dans votre Nextcloud. Les clients externes se connectent sans mot de passe, avec un code par e-mail : aucun compte Nextcloud, aucun siège utilisateur, aucun mot de passe. Chat, documents, demandes de documents avec échéances et rappels, validations confirmées par code, questionnaires, liens de dépôt pour tiers et tableau de tâches, pour cabinets fiscalistes, agences, syndics, prestataires informatiques et toute équipe qui sert des clients externes.
+Un portail client qui vit entièrement dans votre Nextcloud. Les clients externes se connectent sans mot de passe avec un code reçu par e-mail. Ils n’ont besoin d’aucun compte Nextcloud. Aucun siège utilisateur n’est requis. Aucun mot de passe n’est stocké. Chat, documents, demandes de documents avec échéances et rappels, validations confirmées par code, questionnaires, liens de dépôt pour tiers et tableau de tâches : pour cabinets fiscaux, agences, syndics, prestataires informatiques et toute équipe qui sert des clients externes.
 
 ## Points forts
 
-- **Connexion client sans mot de passe** : e-mail et code à 6 chiffres ou lien magique ; association d’appareil avec déverrouillage biométrique dans l’application compagnon.
-- **Une conversation par client** : boîte partagée pour votre équipe, cloisonnement par organisation, rien ne passe d’un client à l’autre.
-- **Documents** : dossiers par client dans vos Files, téléversements en morceaux, détection des doublons.
-- **Demandes de documents** : listes de contrôle, échéances, rappels automatiques, modèles récurrents par préréglage sectoriel.
-- **Validations** : confirmées par code, liées par hachage, avec preuves imprimables (pas une signature eIDAS).
-- **Confidentialité d’abord** : toutes les données restent sur votre serveur, aucun service tiers dans le parcours des données.
-- **Accessibilité** : objectif WCAG 2.1 AA, mise en page adaptée dès 320 px.
-- **Deux langues** : allemand et anglais.
+- **Connexion client sans mot de passe** : e-mail puis code à 6 chiffres ou lien magique, avec appairage d’appareil et déverrouillage biométrique dans l’application mobile.
+- **Une conversation par client** : boîte partagée pour votre équipe, cloisonnement par organisation, aucune fuite entre clients.
+- **Documents** : dossiers Eingang/Dokumente par client dans vos Files, téléversement par morceaux et détection des doublons.
+- **Demandes de documents** : listes de contrôle, échéances, rappels automatiques et modèles récurrents par préréglage sectoriel.
+- **Validations** : confirmées par code, liées par hachage, avec preuves imprimables. Ce n’est pas une signature eIDAS.
+- **Vie privée d’abord** : toutes les données restent sur votre serveur. Aucun service tiers n’intervient dans le parcours des données.
+- **Accessibilité** : objectif WCAG 2.1 AA, mise en page adaptative dès 320 px.
+- **Multilingue** : l’interface existe en 16 langues.
 
 ## Prérequis
 
-- Nextcloud 32 à 35
-- PHP 8.2 à 8.5
+- Nextcloud 32–35
+- PHP 8.2–8.5
 - MySQL/MariaDB, PostgreSQL ou SQLite
-- Configuration du courrier sortant fonctionnelle dans Nextcloud (codes de connexion clients)
-	]]></description>
-	<description lang="es"><![CDATA[
-# KanzleiCheck
+- Configuration du courrier sortant fonctionnelle dans Nextcloud (codes de connexion clients)</description>
+	<description lang="es"># KanzleiCheck
 
-Un portal de clientes que vive por completo dentro de su Nextcloud: los clientes externos inician sesión sin contraseña con un código por correo, sin cuentas de Nextcloud, sin plazas de usuario y sin contraseñas. Chat, documentos, solicitudes de documentos con plazos y recordatorios, aprobaciones confirmadas por código, cuestionarios, enlaces de subida de terceros y un tablero de tareas, para gestorías, agencias, administradoras de fincas, proveedores de servicios de TI y cualquier equipo que atienda a clientes externos.
+Un portal de clientes que vive por completo dentro de su Nextcloud. Los clientes externos inician sesión sin contraseña con un código enviado por correo electrónico. No necesitan cuenta de Nextcloud, ni puestos de usuario, ni contraseña.
+
+Chat, documentos, solicitudes de documentos con plazos y recordatorios, aprobaciones confirmadas por código, cuestionarios, enlaces de carga para terceros y un tablero de tareas: para asesorías fiscales, agencias, administradores de propiedades, proveedores de servicios de TI y cualquier equipo que atienda a clientes externos.
 
 ## Destacados
 
-- **Inicio de sesión sin contraseña para clientes**: correo más código de 6 dígitos o enlace mágico, con emparejamiento de dispositivo y desbloqueo biométrico en la app complementaria
-- **Una conversación por cliente**: bandeja compartida para su equipo, con ámbito por organización y nada que se filtre entre clientes
-- **Documentos**: carpetas por cliente de entrada y documentos en sus Archivos, subidas por partes y detección de duplicados
-- **Solicitudes de documentos**: listas de comprobación, plazos, recordatorios automáticos y plantillas recurrentes por sector
-- **Aprobaciones**: registros de aprobación confirmados por código y vinculados por hash, con pruebas imprimibles (no una firma eIDAS)
-- **Privacidad primero**: todos los datos permanecen en su servidor, sin servicios de terceros en la ruta de datos
+- **Inicio de sesión de clientes sin contraseña**: correo más un código de 6 dígitos o un enlace mágico, con emparejamiento del dispositivo y desbloqueo biométrico en la app complementaria
+- **Una conversación por cliente**: bandeja compartida para su equipo, alcance por organización y ningún dato que se filtre entre clientes
+- **Documentos**: carpetas Eingang/Dokumente por cliente en sus Archivos, carga por partes y detección de duplicados
+- **Solicitudes de documentos**: listas de comprobación, plazos, recordatorios automáticos y plantillas recurrentes según el preajuste de sector
+- **Aprobaciones**: registros de aprobación confirmados por código y vinculados a un hash, con comprobantes imprimibles. No es una firma eIDAS.
+- **Privacidad ante todo**: todos los datos se quedan en su servidor. No hay servicios de terceros en la ruta de los datos.
 - **Accesibilidad**: objetivo WCAG 2.1 AA y diseño adaptable desde 320 px
-- **Bilingüe**: alemán e inglés
+- **Multilingüe**: la interfaz existe en 16 idiomas.
 
 ## Requisitos
 
-- Nextcloud 32 a 35
-- PHP 8.2 a 8.5
-- MySQL o MariaDB, PostgreSQL o SQLite
-- Configuración de correo saliente funcional en Nextcloud (códigos de acceso de clientes)
-	]]></description>
-	<description lang="da"><![CDATA[
-# KanzleiCheck
+- Nextcloud 32–35
+- PHP 8.2–8.5
+- MySQL/MariaDB, PostgreSQL o SQLite
+- Configuración de correo saliente operativa en Nextcloud (códigos de acceso de clientes)</description>
+	<description lang="da"># KanzleiCheck
 
-En klientportal komplet i din Nextcloud. Eksterne kunder logger ind adgangskodeløst med en e-mail kode. Nextcloud konti, brugerslots og adgangskoder er ikke nødvendige til det. Chat, dokumenter, dokumentanmodninger med frister og påmindelser, kodebekræftede godkendelser, spørgeskemaer, upload links til tredjeparter og en opgave tavle tjener advokatfirmaer, bureauer, ejendomsadministratorer, IT tjenesteudbydere og ethvert team, der betjener eksterne kunder.
+En klientportal, der lever helt inde i din Nextcloud. Eksterne klienter logger ind uden adgangskode med en e-mailkode. Der kræves ingen Nextcloud-konti, ingen brugerpladser og ingen adgangskoder.
 
-## Funktioner
+Chat, dokumenter, dokumentanmodninger med frister og påmindelser, kodebekræftede godkendelser, spørgeskemaer, uploadlinks til tredjeparter og en opgavetavle betjener advokatfirmaer, bureauer, ejendomsadministratorer, IT-tjenesteudbydere og ethvert team, der servicerer eksterne klienter.
 
-- **Adgangskodeløst klientlogin.** E-mail plus 6 cifret kode eller magic link, dertil enhedsparring med biometrisk oplåsning i ledsagerappen.
-- **Én samtale pr. klient.** Fælles indbakke til dit team med strikt adskillelse pr. organisation.
-- **Dokumenter.** Indgangs og dokumentmapper pr. klient i dine Filer, chunk uploads og duplikatgenkendelse.
-- **Dokumentanmodninger.** Tjeklister, frister, automatiske påmindelser og tilbagevendende skabeloner pr. brancheforvalg.
-- **Godkendelser.** Kodebekræftet, hashbundet og med udskriftsbevis, uden eIDAS signatur.
-- **Databeskyttelse.** Alle data bliver på din server. Ingen tredjepartstjenester ligger i datapathen.
-- **Tilgængelighed.** WCAG 2.1 AA og responsiv fra 320 px.
-- **Tosproget.** Tysk og engelsk.
+## Højdepunkter
+
+- **Adgangskodeløst klientlogin**: e-mail plus en 6-cifret kode eller et engangslink, med enhedsparring og biometrisk oplåsning i mobilappen
+- **Én samtale pr. klient**: en fælles indbakke til dit team, afgrænsning pr. organisation og ingen data, der lækker mellem klienter
+- **Dokumenter**: mapperne Eingang/Dokumente pr. klient i dine Filer, upload i dele og registrering af dubletter
+- **Dokumentanmodninger**: tjeklister, frister, automatiske påmindelser og tilbagevendende skabeloner pr. brancheprofil
+- **Godkendelser**: kodebekræftede, hashbundne godkendelsesposter med udskriftsbevis. Det er ikke en eIDAS-signatur.
+- **Privatliv først**: alle data bliver på din server. Ingen tredjepartstjenester bruges i datastien.
+- **Tilgængelighed**: WCAG 2.1 AA som mål, responsiv fra 320 px
+- **Flersproget**: brugerfladen fås på 16 sprog.
 
 ## Forudsætninger
 
-- Nextcloud 32 til 35
-- PHP 8.2 til 8.5
+- Nextcloud 32–35
+- PHP 8.2–8.5
 - MySQL/MariaDB, PostgreSQL eller SQLite
-- Fungerende konfiguration for udgående mail i Nextcloud til login koder
-]]></description>
-	<description lang="nl"><![CDATA[
-# KanzleiCheck
+- Fungerende opsætning til udgående e-mail i Nextcloud (klientlogin-koder)</description>
+	<description lang="nl"># KanzleiCheck
 
-Een cliëntenportaal compleet in je Nextcloud. Externe klanten loggen wachtwoordloos in met een e-mailcode. Nextcloud-accounts, gebruikersplaatsen en wachtwoorden zijn daarvoor niet nodig. Chat, documenten, documentverzoeken met termijnen en herinneringen, met een code bevestigde toestemmingen, vragenlijsten, uploadkoppelingen voor derden en een takenbord dienen kantoren, bureaus, woningbeheerders, IT-dienstverleners en elk team dat externe klanten begeleidt.
+Een cliëntenportaal dat volledig in je Nextcloud draait. Externe cliënten loggen wachtwoordloos in met een e-mailcode. Ze hebben geen Nextcloud-account, geen licentieplaats en geen wachtwoord nodig.
 
-## Functies
+Chat, documenten, documentverzoeken met termijnen en herinneringen, door code bevestigde goedkeuringen, vragenlijsten, uploadkoppelingen voor derden en een taakbord bedienen kantoren, bureaus, woningbeheerders, IT-dienstverleners en elk team dat externe cliënten bedient.
 
-- **Wachtwoordloze klantlogin.** E-mail plus een code van 6 cijfers of een magische koppeling, plus apparaatkoppeling met biometrische ontgrendeling in de begeleidingsapp.
-- **Eén gesprek per klant.** Gedeelde inbox voor je team met strikte scheiding per organisatie.
-- **Documenten.** Inbox- en Documenten-mappen per klant in je bestanden, chunked uploads en duplicatenherkenning.
-- **Documentverzoeken.** Checklists, termijnen, automatische herinneringen en terugkerende sjablonen per branchepreset.
-- **Toestemmingen.** Met code bevestigd, aan een hash gebonden en met een afdrukbewijs, zonder eIDAS-handtekening.
-- **Gegevensbescherming.** Alle gegevens blijven op je server. Er liggen geen diensten van derden in het datatraject.
-- **Toegankelijkheid.** WCAG 2.1 AA en responsief vanaf 320 px.
-- **Tweetalig.** Duits en Engels.
+## Hoogtepunten
+
+- **Wachtwoordloze cliëntaanmelding**: e-mail plus een 6-cijferige code of een magische link, met apparaatkoppeling en biometrische ontgrendeling in de mobiele app
+- **Eén gesprek per cliënt**: een gedeelde inbox voor je team, strikt binnen de eigen organisatie en geen gegevensuitwisseling tussen cliënten
+- **Documenten**: per cliënt Inbox- en Documenten-mappen in je Bestanden, uploads in delen en duplicaatdetectie
+- **Documentverzoeken**: checklists, termijnen, automatische herinneringen en terugkerende sjablonen per branchepreset
+- **Goedkeuringen**: door code bevestigde goedkeuringsregels, aan een hash gebonden, met afdrukbewijs. Dit is geen eIDAS-handtekening.
+- **Privacy voorop**: alle gegevens blijven op je server. Er zijn geen diensten van derden in het gegevenspad.
+- **Toegankelijkheid**: doel WCAG 2.1 AA, responsief vanaf 320 px
+- **Meertalig**: de interface komt in 16 talen.
 
 ## Vereisten
 
 - Nextcloud 32–35
 - PHP 8.2–8.5
 - MySQL/MariaDB, PostgreSQL of SQLite
-- Werkende configuratie voor uitgaande e-mail in Nextcloud voor login-codes
-]]></description>
-	<description lang="it"><![CDATA[
-# KanzleiCheck
+- Werkende uitgaande mailconfiguratie in Nextcloud (aanmeldcodes voor cliënten)</description>
+	<description lang="it"># KanzleiCheck
 
-Un portale clienti che vive interamente nella Sua Nextcloud. I clienti esterni entrano senza password con un codice via e-mail. Niente account Nextcloud, niente posti utente, niente password. Trovi chat, documenti, richieste di documenti con scadenze e promemoria, approvazioni confermate da codice, questionari, link di caricamento per terzi e una bacheca attività. È pensato per studi fiscali, agenzie, amministratori di condominio, fornitori IT e ogni team che serve clienti esterni.
+Un portale clienti che vive interamente nella Sua Nextcloud. I clienti esterni entrano senza password, con un codice inviato via e-mail: niente account Nextcloud, niente posti utente, niente password.
 
-## Punti forti
+Chat, documenti, richieste di documenti con scadenze e promemoria, approvazioni confermate da codice, questionari, link di caricamento per terzi e una bacheca attività servono studi fiscali, agenzie, amministratori di condominio, fornitori IT e qualsiasi team che lavora per clienti esterni.
 
-- **Accesso cliente senza password**: e-mail più codice a 6 cifre oppure magic link, con associazione del dispositivo e sblocco biometrico nell'app companion
-- **Una conversazione per cliente**: casella condivisa per il team e delimitazione per organizzazione. Nulla trapela tra clienti
-- **Documenti**: cartelle di ingresso e documenti per cliente nei Suoi Files, caricamento in blocchi e rilevamento dei duplicati
-- **Richieste di documenti**: checklist, scadenze, promemoria automatici e modelli ricorrenti per preset di settore
-- **Approvazioni**: confermate da codice, legate da hash e con prove stampabili. Non è una firma eIDAS
-- **Privacy prima di tutto**: tutti i dati restano sul Suo server, senza servizi di terze parti nel percorso dei dati
-- **Accessibilità**: obiettivo WCAG 2.1 AA e layout responsive da 320 px
-- **Bilingue**: tedesco e inglese
+## In evidenza
+
+- **Accesso cliente senza password**: e-mail più codice a 6 cifre oppure link di accesso diretto, con associazione del dispositivo e sblocco biometrico nell'app mobile.
+- **Una conversazione per cliente**: casella condivisa per il team, separazione per organizzazione e nessun dato che trapela tra clienti.
+- **Documenti**: cartelle Eingang/Dokumente per cliente nei Suoi Files, caricamenti a blocchi e rilevamento dei duplicati.
+- **Richieste di documenti**: checklist, scadenze, promemoria automatici e modelli ricorrenti per profilo di settore.
+- **Approvazioni**: confermate da codice, legate da hash e con stampe di prova. Non è una firma eIDAS.
+- **Privacy prima di tutto**: tutti i dati restano sul Suo server; nel percorso dei dati non ci sono servizi di terze parti.
+- **Accessibilità**: obiettivo WCAG 2.1 AA, responsive da 320 px.
+- **Multilingua**: l’interfaccia esiste in 16 lingue.
 
 ## Requisiti
 
-- Nextcloud 32-35
-- PHP 8.2-8.5
+- Nextcloud 32–35
+- PHP 8.2–8.5
 - MySQL/MariaDB, PostgreSQL o SQLite
-- Configurazione di posta in uscita funzionante in Nextcloud (codici di accesso dei clienti)
-	]]></description>
-	<description lang="pl"><![CDATA[
-# KanzleiCheck
+- Configurazione di posta in uscita funzionante in Nextcloud (codici di accesso dei clienti)</description>
+	<description lang="pl"># KanzleiCheck
 
-Portal klienta, który znajduje się w całości wewnątrz Nextcloud: klienci zewnętrzni logują się bez hasła kodem e-mail, bez kont Nextcloud, bez stanowisk użytkowników i bez haseł. Czat, dokumenty, wnioski o dokumenty z terminami i przypomnieniami, akceptacje potwierdzane kodem, kwestionariusze, linki do przesyłania dla osób trzecich i tablica zadań, dla kancelarii podatkowych, agencji, zarządców nieruchomości, dostawców IT i każdego zespołu obsługującego klientów zewnętrznych.
+Portal klienta, który działa w całości wewnątrz Nextcloud. Klienci zewnętrzni logują się bez hasła kodem z e-maila. Nie potrzebują kont Nextcloud, dodatkowych stanowisk użytkowników ani haseł.
+
+Czat, dokumenty, wnioski o dokumenty z terminami i przypomnieniami, akceptacje potwierdzane kodem, kwestionariusze, linki do przesyłania dla osób trzecich i tablica zadań obsługują kancelarie podatkowe, agencje, zarządców nieruchomości, dostawców IT oraz każdy zespół pracujący z klientami zewnętrznymi.
 
 ## Najważniejsze funkcje
 
-- **Logowanie klienta bez hasła**: e-mail i 6-cyfrowy kod albo magiczny link, parowanie urządzenia z odblokowaniem biometrycznym w aplikacji towarzyszącej
-- **Jedna rozmowa na klienta**: wspólna skrzynka zespołu, rozdzielenie na organizację, żadne dane nie przeciekają między klientami
-- **Dokumenty**: foldery Eingang/Dokumente dla każdego klienta w Plikach, przesyłanie w częściach, wykrywanie duplikatów
-- **Wnioski o dokumenty**: listy kontrolne, terminy, automatyczne przypomnienia, cykliczne szablony według presetu branżowego
-- **Akceptacje**: zapisy akceptacji potwierdzane kodem i związane hashem, z drukowanymi dowodami (nie jest to podpis eIDAS)
-- **Prywatność przede wszystkim**: wszystkie dane pozostają na własnym serwerze, żadne usługi firm trzecich nie znajdują się na ścieżce danych
-- **Dostępność**: cel WCAG 2.1 AA, responsywny układ od szerokości 320 px
-- **Dwujęzyczność**: niemiecki i angielski
+- **Logowanie klienta bez hasła**: e-mail i 6-cyfrowy kod albo magiczny link, plus parowanie urządzenia i odblokowanie biometryczne w aplikacji mobilnej
+- **Jedna rozmowa na klienta**: wspólna skrzynka zespołu, rozdzielenie według organizacji i brak wycieku danych między klientami
+- **Dokumenty**: foldery Eingang/Dokumente dla każdego klienta w Files, przesyłanie w częściach i wykrywanie duplikatów
+- **Wnioski o dokumenty**: listy kontrolne, terminy, automatyczne przypomnienia i cykliczne szablony według wzorca branżowego
+- **Akceptacje**: potwierdzane kodem zapisy akceptacji powiązane hashem, z wydrukami dowodów. To nie jest podpis eIDAS.
+- **Prywatność po pierwsze**: wszystkie dane zostają na serwerze, a na ścieżce danych nie ma usług firm trzecich
+- **Dostępność**: cel WCAG 2.1 AA, układ responsywny od 320 px
+- **Wielojęzyczny**: interfejs dostępny jest w 16 językach.
 
 ## Wymagania
 
 - Nextcloud 32–35
 - PHP 8.2–8.5
 - MySQL/MariaDB, PostgreSQL lub SQLite
-- Działająca konfiguracja poczty wychodzącej w Nextcloud (kody logowania klientów)
-	]]></description>
-	<description lang="sv"><![CDATA[
-# KanzleiCheck
+- Działająca poczta wychodząca w Nextcloud (kody logowania klientów)</description>
+	<description lang="sv"># KanzleiCheck
 
-En klientportal som lever helt inne i din Nextcloud. Externa klienter loggar in lösenordsfritt med en e-postkod. Inga Nextcloud-konton, inga användarlicensplatser, inga lösenord. Chatt, dokument, dokumentförfrågningar med frister och påminnelser, kodbekräftade godkännanden, enkäter, uppladdningslänkar för tredje part och en uppgiftstavla, för skattebyråer, byråer, fastighetsförvaltare, IT-leverantörer och alla team som betjänar externa klienter.
+En klientportal som lever helt inne i din Nextcloud. Externa klienter loggar in utan lösenord, med en kod som skickas via e-post. Inga Nextcloud-konton behövs. Inga användarplatser behövs. Inga lösenord behövs.
+
+Chatt, dokument, dokumentförfrågningar med tidsfrister och påminnelser, kodbekräftade godkännanden, enkäter, uppladdningslänkar för tredje part och en uppgiftstavla. Det passar skattebyråer, andra byråer, fastighetsförvaltare, IT-leverantörer och alla team som har externa klienter.
 
 ## Höjdpunkter
 
-- **Lösenordsfri klientinloggning.** E-post plus kod med sex siffror, eller magiska länkar. Enhetsparkoppling med biometrisk upplåsning i följdappen.
-- **En konversation per klient.** Delad inkorg för ditt team, avgränsning per organisation, inget läcker mellan klienter.
-- **Dokument.** Eingang/Dokumente-mappar per klient i dina Filer, uppladdningar i delar och dubblettdetektion.
-- **Dokumentförfrågningar.** Checklistor, frister, automatiska påminnelser och återkommande mallar med branschförval.
-- **Godkännanden.** Kodbekräftade och hashbundna, med utskrivbara bevis (inte en eIDAS-signatur).
-- **Integritet först.** Alla data stannar på din server. Inga tredjepartstjänster i datavägen.
-- **Tillgänglighet.** Mål WCAG 2.1 AA. Responsiv från 320 px.
-- **Tvåspråkig.** Tyska och engelska.
+- **Lösenordsfri klientinloggning.** E-post och en sexsiffrig kod eller en inloggningslänk, med enhetsparkoppling och biometrisk upplåsning i mobilappen.
+- **En konversation per klient.** En delad inkorg för ditt team, avgränsat per organisation, och inget läcker mellan klienter.
+- **Dokument.** Mappar för Eingang/Dokumente per klient i dina Filer, uppladdning i delar och dubblettkontroll.
+- **Dokumentförfrågningar.** Checklistor, tidsfrister, automatiska påminnelser och återkommande mallar per branschförinställning.
+- **Godkännanden.** Kodbekräftade godkännanden bundna till en hash, med utskriftsbara bevis. Det är ingen eIDAS-signatur.
+- **Integritet först.** All data stannar på din server. Inga tredjepartstjänster används i datavägen.
+- **Tillgänglighet.** Målet WCAG 2.1 AA, responsiv från 320 px.
+- **Flerspråklig.** Gränssnittet finns på 16 språk.
 
 ## Krav
 
 - Nextcloud 32–35
 - PHP 8.2–8.5
 - MySQL/MariaDB, PostgreSQL eller SQLite
-- Fungerande utgående mejlkonfiguration i Nextcloud (klientinloggningskoder)
-]]></description>
-	<description lang="nb"><![CDATA[
-# KanzleiCheck
+- Fungerande utgående e-post i Nextcloud (koder för klientinloggning)</description>
+	<description lang="nb"># KanzleiCheck
 
-En klientportal som lever helt inne i din Nextcloud. Eksterne klienter logger inn passordløst med en e-postkode. Ingen Nextcloud-kontoer, ingen brukerplasser og ingen passord kreves. Du får chat, dokumenter, dokumentforespørsler med frister og påminnelser, kodebekreftede godkjenninger, spørreskjemaer, opplastingslenker for tredjeparter og en oppgavetavle. For skatterådgivere, byråer, eiendomsforvaltere, IT-leverandører og ethvert team som betjener eksterne klienter.
+En klientportal som lever helt inne i din Nextcloud. Eksterne klienter logger inn uten passord, med en e-postkode. De trenger verken Nextcloud-konto, brukerplass eller passord.
+
+Chat, dokumenter, dokumentforespørsler med frister og påminnelser, kodebekreftede godkjenninger, spørreskjemaer, opplastingslenker for tredjeparter og en oppgavetavle retter seg mot skattekontorer, byråer, eiendomsforvaltere, IT-leverandører og alle team som betjener eksterne klienter.
 
 ## Høydepunkter
 
-- **Passordløs klientinnlogging**: e-post pluss 6-sifret kode eller magic link. Enhetsparing med biometrisk opplåsing i følgeappen.
-- **Én samtale per klient**: delt innboks for teamet ditt, avgrensning per organisasjon, ingenting lekker mellom klienter.
-- **Dokumenter**: Eingang- og Dokumente-mapper per klient i dine Filer, opplastinger i biter, duplikatoppdaging.
-- **Dokumentforespørsler**: sjekklister, frister, automatiske påminnelser, gjentakende maler per bransjepreset.
-- **Godkjenninger**: kodebekreftet og hash-bundet, med utskrivbare bevis. Det er ingen eIDAS-signatur.
-- **Personvern først**: alle data blir på din server. Ingen tredjepartstjenester i datastiene.
-- **Tilgjengelighet**: WCAG 2.1 AA mål, responsiv fra 320 px.
-- **Tospråklig**: tysk og engelsk.
+- **Passordløs klientinnlogging**: e-post pluss en 6-sifret kode eller en engangslenke, med enhetsparing og biometrisk opplåsing i mobilappen.
+- **Én samtale per klient**: en delt innboks for teamet, avgrensning per organisasjon, og ingen data som lekker mellom klienter.
+- **Dokumenter**: mapper for Eingang og Dokumente per klient i Files, opplasting i biter og duplikatgjenkjenning.
+- **Dokumentforespørsler**: sjekklister, frister, automatiske påminnelser og gjentakende maler per bransjeforvalg.
+- **Godkjenninger**: kodebekreftede, hash-bundne godkjenningsposter med utskriftsbevis. Dette er ingen eIDAS-signatur.
+- **Personvern først**: alle data blir på serveren din. Ingen tredjepartstjenester er i datastien.
+- **Tilgjengelighet**: WCAG 2.1 AA som mål, responsiv fra 320 px.
+- **Flerspråklig**: grensesnittet kommer på 16 språk.
 
 ## Krav
 
-- Nextcloud 32 til 35
-- PHP 8.2 til 8.5
+- Nextcloud 32–35
+- PHP 8.2–8.5
 - MySQL/MariaDB, PostgreSQL eller SQLite
-- Fungerende utgående e-postkonfigurasjon i Nextcloud til klientens innloggingskoder
-]]></description>
-	<description lang="pt"><![CDATA[
-# KanzleiCheck
+- Fungerende utgående e-postoppsett i Nextcloud (innloggingskoder til klienter)</description>
+	<description lang="pt"># KanzleiCheck
 
-Um portal de clientes que fica inteiramente dentro do seu Nextcloud. Os clientes externos entram sem palavra-passe, com um código por e-mail: sem contas Nextcloud, sem lugares de utilizador e sem palavras-passe. Conversa, documentos, pedidos de documentos com prazos e lembretes, aprovações confirmadas por código, questionários, ligações de carregamento para terceiros e um quadro de tarefas, para escritórios fiscais, agências, administradores de imóveis, prestadores de TI e qualquer equipa que atenda clientes externos.
+Um portal de clientes que fica inteiramente dentro do seu Nextcloud. Os clientes externos entram sem palavra-passe, com um código por e-mail. Não são precisas contas Nextcloud, lugares de utilizador nem palavras-passe.
+
+A conversa, os documentos, os pedidos de documentos com prazos e lembretes, as aprovações confirmadas por código, os questionários, as ligações de carregamento para terceiros e um quadro de tarefas servem escritórios fiscais, agências, gestores de imóveis, prestadores de serviços de TI e qualquer equipa que trabalhe com clientes externos.
 
 ## Destaques
 
-- **Entrada do cliente sem palavra-passe**: e-mail mais código de 6 dígitos ou ligação mágica. Emparelhamento de dispositivo com desbloqueio biométrico na aplicação companheira
-- **Uma conversa por cliente**: caixa partilhada para a sua equipa, delimitação por organização e nenhuma fuga de dados entre clientes
+- **Entrada de clientes sem palavra-passe**: e-mail mais código de 6 dígitos ou ligação mágica, com emparelhamento de dispositivo e desbloqueio biométrico na aplicação complementar
+- **Uma conversa por cliente**: uma caixa de entrada partilhada para a sua equipa, separação por organização e nenhuma fuga de dados entre clientes
 - **Documentos**: pastas Eingang/Dokumente por cliente nos seus Ficheiros, carregamentos em blocos e deteção de duplicados
-- **Pedidos de documentos**: listas de verificação, prazos, lembretes automáticos e modelos recorrentes por predefinição setorial
-- **Aprovações**: confirmadas por código, ligadas por hash, com provas imprimíveis (não é uma assinatura eIDAS)
-- **Privacidade primeiro**: todos os dados ficam no seu servidor. Nenhum serviço de terceiros no caminho dos dados
-- **Acessibilidade**: objetivo WCAG 2.1 AA e apresentação responsiva a partir de 320 px
-- **Bilingue**: alemão e inglês
+- **Pedidos de documentos**: listas de verificação, prazos, lembretes automáticos e modelos recorrentes por setor
+- **Aprovações**: registos de aprovação confirmados por código e ligados por hash, com provas imprimíveis. Não é uma assinatura eIDAS.
+- **Privacidade primeiro**: todos os dados ficam no seu servidor. Nenhum serviço de terceiros no caminho dos dados.
+- **Acessibilidade**: objetivo WCAG 2.1 AA, responsiva a partir de 320 px
+- **Multilingue**: a interface existe em 16 línguas.
 
 ## Requisitos
 
 - Nextcloud 32–35
 - PHP 8.2–8.5
 - MySQL/MariaDB, PostgreSQL ou SQLite
-- Configuração de correio de saída funcional no Nextcloud (para os códigos de entrada dos clientes)
-	]]></description>
-	<description lang="tr"><![CDATA[
-# KanzleiCheck
+- Configuração de correio de saída funcional no Nextcloud (códigos de entrada dos clientes)</description>
+	<description lang="tr"># KanzleiCheck
 
-Tamamen Nextcloud'unuzun içinde yaşayan müvekkil portalı: dış müvekkiller e-posta koduyla parolasız giriş yapar. Nextcloud hesabı, kullanıcı lisans hakkı ve parola gerekmez. Sohbet, belgeler, son tarihli ve hatırlatmalı belge istekleri, kod onaylı onaylar, anketler, üçüncü kişiler için yükleme bağlantıları ve görev panosu dahildir. Vergi büroları, ajanslar, gayrimenkul yöneticileri, BT hizmet sağlayıcıları ve dış müvekkillere hizmet veren her ekip için uygundur.
+Tamamen Nextcloud'unuzun içinde çalışan bir müvekkil portalı. Dış müvekkiller e-posta koduyla parolasız oturum açar. Nextcloud hesabı gerekmez, kullanıcı lisans hakkı gerekmez, parola gerekmez.
 
-## Öne çıkan işlevler
+Vergi büroları, ajanslar, gayrimenkul yöneticileri, BT hizmet sağlayıcıları ve dış müvekkillere hizmet veren her ekip için sohbet, belgeler, son tarihli ve hatırlatmalı belge istekleri, kodla onaylanan onaylar, anketler, üçüncü taraf yükleme bağlantıları ve görev panosu aynı portalda.
 
-- **Parolasız müvekkil girişi**: e-posta ve 6 haneli kod ya da sihirli bağlantı. Eşlik uygulamasında biyometrik açmalı cihaz eşleştirme dahildir
-- **Müvekkil başına tek görüşme**: ekibiniz için paylaşılan gelen kutusu, kurum başına ayrım. Müvekkiller arasında hiçbir veri sızmaz
-- **Belgeler**: Dosyalarınızda müvekkil başına Gelen/Dökümanlar klasörleri, parçalı yüklemeler ve mükerrer tespiti dahildir
-- **Belge istekleri**: denetim listeleri, son tarihler, otomatik hatırlatmalar ve sektöre hazır ayara göre yinelenen şablonlar kullanırsınız
-- **Onaylar**: kod onaylı ve özet bağlantılı onay kayıtları, yazdırılabilir kanıtlarla birlikte sunulur (eIDAS imzası değildir)
-- **Önce gizlilik**: tüm veriler kendi sunucunuzda kalır. Veri yolunda üçüncü taraf hizmet yoktur
-- **Erişilebilirlik**: WCAG 2.1 AA hedefi, 320 px genişlikten itibaren duyarlı yerleşim
-- **İki dilli çalışma**: Almanca ve İngilizce
+## Öne çıkanlar
+
+- **Parolasız müvekkil girişi**: e-posta ve 6 haneli kod ya da sihirli bağlantı; mobil uygulamada cihaz eşleştirme ve biyometrik açma
+- **Müvekkil başına tek görüşme**: ekibiniz için ortak gelen kutusu, kuruluş başına kapsam, müvekkiller arasında veri sızıntısı yok
+- **Belgeler**: Files içinde müvekkil başına Eingang/Dokumente klasörleri, parçalı yükleme ve mükerrer tespiti
+- **Belge istekleri**: denetim listeleri, son tarihler, otomatik hatırlatmalar ve sektör ön ayarına göre yinelenen şablonlar
+- **Onaylar**: kodla onaylanan, özetle bağlanan onay kayıtları ve yazdırılabilir kanıtlar. Bu bir eIDAS imzası değildir
+- **Önce gizlilik**: tüm veri sunucunuzda kalır. Veri yolunda üçüncü taraf hizmet kullanılmaz
+- **Erişilebilirlik**: WCAG 2.1 AA hedefi, 320 px'ten itibaren duyarlı
+- **Çok dilli**: arayüz 16 dilde gelir.
 
 ## Gereksinimler
 
 - Nextcloud 32–35
 - PHP 8.2–8.5
 - MySQL/MariaDB, PostgreSQL veya SQLite
-- Nextcloud'da çalışan giden posta yapılandırması (müvekkil giriş kodları)
-]]></description>
-	<description lang="ru"><![CDATA[
-# KanzleiCheck
+- Nextcloud'da çalışan giden posta ayarı (müvekkil giriş kodları)</description>
+	<description lang="ru"># KanzleiCheck
 
-Клиентский портал полностью в вашем Nextcloud: внешние клиенты входят без пароля по коду из электронной почты. Без учётных записей Nextcloud, без слотов пользователей, без паролей. Чат, документы, запросы документов со сроками и напоминаниями, согласования с кодом подтверждения, анкеты, ссылки для загрузки третьими лицами и доска задач для юридических фирм, агентств, управляющих компаний, ИТ провайдеров и каждой команды, которая ведёт внешних клиентов.
+Клиентский портал целиком живёт в вашем Nextcloud. Внешние клиенты входят без пароля по коду из электронной почты. Учётные записи Nextcloud не нужны, пользовательские места не нужны, пароли не нужны.
 
-## Функции
+Чат, документы, запросы документов со сроками и напоминаниями, согласования с подтверждением кодом, анкеты, ссылки для загрузки третьими лицами и доска задач подходят налоговым фирмам, агентствам, управляющим компаниям в недвижимости, ИТ-провайдерам и любой команде, которая работает с внешними клиентами.
 
-- **Вход клиента без пароля**: электронная почта и 6 значный код или волшебная ссылка; сопряжение устройства с биометрической разблокировкой в приложении компаньоне
-- **Одна переписка на клиента**: общий входящий ящик для вашей команды, строгое разделение по организациям
-- **Документы**: папки «Входящие» и «Документы» по каждому клиенту в ваших файлах, загрузки частями, распознавание дублей
-- **Запросы документов**: чек листы, сроки, автоматические напоминания, повторяющиеся шаблоны по отраслевым пресетам
-- **Согласования**: с кодом подтверждения, связаны хешем, с печатным доказательством (не подпись eIDAS)
-- **Приватность**: все данные остаются на вашем сервере; сторонних служб в пути данных нет
-- **Доступность**: WCAG 2.1 AA; адаптивность от 320 px
-- **Два языка**: немецкий и английский
+## Основные возможности
+
+- **Вход клиента без пароля**: электронная почта и 6-значный код или одноразовая ссылка для входа. В приложении-компаньоне доступны сопряжение устройства и биометрическая разблокировка.
+- **Одна переписка на клиента**: общий входящий ящик для команды, разделение по организациям, данные клиентов не смешиваются.
+- **Документы**: папки Eingang/Dokumente по каждому клиенту в ваших Файлах, загрузка частями и поиск дублей.
+- **Запросы документов**: чек-листы, сроки, автоматические напоминания и повторяющиеся шаблоны по отраслевым пресетам.
+- **Согласования**: подтверждение кодом, привязка к хешу, печатные подтверждения. Это не подпись eIDAS.
+- **Приватность на первом месте**: все данные остаются на вашем сервере. Сторонние сервисы не участвуют в обработке данных.
+- **Доступность**: цель WCAG 2.1 AA, адаптивность от 320 px.
+- **Многоязычный**: интерфейс доступен на 16 языках.
 
 ## Требования
 
 - Nextcloud 32–35
 - PHP 8.2–8.5
 - MySQL/MariaDB, PostgreSQL или SQLite
-- Рабочая конфигурация исходящей почты в Nextcloud (коды входа)
-]]></description>
-	<description lang="zh-hans"><![CDATA[
-# KanzleiCheck
+- Настроенная исходящая почта в Nextcloud (коды входа клиентов)</description>
+	<description lang="zh-hans"># KanzleiCheck
 
-客户门户就住在您的 Nextcloud 里。外部客户用邮件验证码免密码登录，不需要 Nextcloud 账户，也不用密码。聊天、文档、带期限和提醒的文档请求、用验证码确认的批准、问卷、第三方上传链接和任务看板都在里面。适合税务所、代理机构、物业管理方、IT 服务商，以及任何要服务外部客户的团队。
+客户门户整个长在您的 Nextcloud 里。外部客户用邮件验证码免密码登录，不需要 Nextcloud 账户，不占用户席位，也不设密码。
+
+聊天、文档、带期限和提醒的文档请求、验证码确认的审批、问卷、第三方上传链接和任务看板，服务对象包括税务所、代理机构、物业管理者、IT 服务商，以及任何需要服务外部客户的团队。
 
 ## 亮点
 
-- **免密码客户登录**：邮件 + 6 位验证码或魔法链接；companion 应用中设备配对加生物识别解锁
-- **每个客户一段对话**：团队共享收件箱，按组织隔离，客户之间绝不互泄
-- **文档**：您的 Files 中每客户一个 Eingang/Dokumente 文件夹，分块上传，重复检测
-- **文档请求**：检查清单、期限、自动提醒、按行业预设的循环模板
-- **审批**：验证码确认、哈希绑定、带可打印凭证（非 eIDAS 签名）
-- **隐私优先**：所有数据留在您的服务器上，中间不经过第三方服务
-- **无障碍**：以 WCAG 2.1 AA 为目标，320 px 起自适应布局
-- **双语**：德语和英语
+- **客户免密码登录**：邮件加 6 位验证码或一次性登录链接；伴生应用里还支持设备配对和生物识别解锁
+- **每个客户一条对话**：团队共享收件箱，按组织隔离，客户之间不会串数据
+- **文档**：在您的 Files 中为每个客户建立 Eingang/Dokumente 文件夹，支持分块上传和重复检测
+- **文档请求**：检查清单、期限、自动提醒，以及按行业预设的循环模板
+- **审批**：验证码确认、哈希绑定的审批记录，可打印凭证。这不是 eIDAS 签名。
+- **隐私优先**：所有数据留在您的服务器上，数据链路中不经过第三方服务
+- **无障碍**：以 WCAG 2.1 AA 为目标，布局从 320 px 起自适应
+- **多语言**：界面提供 16 种语言。
 
 ## 环境要求
 
 - Nextcloud 32–35
 - PHP 8.2–8.5
 - MySQL/MariaDB、PostgreSQL 或 SQLite
-- Nextcloud 中可用的外发邮件配置（客户登录验证码）
-	]]></description>
-	<description lang="zh-hant"><![CDATA[
-# KanzleiCheck
+- Nextcloud 中可用的外发邮件配置（用于客户登录验证码）</description>
+	<description lang="zh-hant"># KanzleiCheck
 
-一個完全位於您 Nextcloud 之內的客戶入口。外部客戶以電子郵件驗證碼免密碼登入，不需要 Nextcloud 帳戶、使用者席位或密碼。聊天、文件、帶期限與提醒的文件請求、以驗證碼確認的核准、問卷、供第三方的上傳連結與任務看板，都在這裡處理，適合稅務事務所、代理公司、不動產管理公司、IT 服務商與任何服務外部客戶的團隊。
+這是一個完全運作於您的 Nextcloud 內的客戶入口。外部客戶用電子郵件驗證碼免密碼登入，不需要 Nextcloud 帳戶、使用者席位或密碼。
+
+聊天、文件、附期限與提醒的文件請求、以驗證碼確認的核准、問卷、供第三方使用的上傳連結與任務看板，都集中在這裡。適用於稅務事務所、代理機構、不動產管理公司、IT 服務商，以及任何需要服務外部客戶的團隊。
 
 ## 亮點
 
-- **免密碼客戶登入**：電子郵件加 6 位數驗證碼，或一次性魔法連結。搭配行動應用程式時，可完成裝置配對與生物辨識解鎖
-- **每位客戶一段對話**：團隊共用收件匣，依組織隔離，資料不會在客戶之間洩漏
-- **文件**：在「檔案」中為每位客戶建立 Eingang／Dokumente 資料夾，分段上傳並偵測重複項目
-- **文件請求**：檢查清單、期限、自動提醒，以及依產業預設建立的週期範本
-- **核准**：以驗證碼確認並以雜湊綁定，核准紀錄可列印，但不是 eIDAS 電子簽名
-- **以隱私為先**：所有資料留在您的伺服器，資料路徑不經過第三方服務
-- **無障礙目標**：以 WCAG 2.1 AA 為目標，版面自 320 px 起響應式調整
-- **雙語介面**：德文與英文
+- **免密碼客戶登入**：以電子郵件加 6 位數驗證碼，或用一次性登入連結；行動應用程式另可配對裝置並以生物辨識解鎖。
+- **每位客戶一個對話**：團隊共用收件匣，範圍依客戶組織區隔，資料不會在客戶之間外洩。
+- **文件**：每位客戶在「檔案」中各有 Eingang／Dokumente 資料夾，支援分段上傳與重複項目偵測。
+- **文件請求**：檢查清單、期限、自動提醒，以及依產業預設提供的週期性範本。
+- **核准**：以驗證碼確認、以雜湊綁定的核准紀錄，可列印證明。這不是 eIDAS 簽章。
+- **隱私優先**：所有資料留在您的伺服器，資料處理路徑不經過第三方服務。
+- **無障礙**：以 WCAG 2.1 AA 為目標，版面從 320 px 起響應式調整。
+- **多語言**：介面提供 16 種語言。
 
 ## 環境需求
 
 - Nextcloud 32–35
 - PHP 8.2–8.5
 - MySQL／MariaDB、PostgreSQL 或 SQLite
-- Nextcloud 已設定可用的外寄郵件（用於客戶登入驗證碼）
-]]></description>
+- Nextcloud 已設定可用的外寄郵件（用於客戶登入驗證碼）</description>
+	<description lang="pt-br"># KanzleiCheck
+
+Portal de clientes que funciona inteiro dentro do seu Nextcloud. Clientes externos entram sem senha, com um código por e-mail. Não precisam de conta no Nextcloud, de vaga de usuário nem de senha.
+
+Chat, documentos, pedidos de documentos com prazos e lembretes, aprovações confirmadas por código, questionários, links de envio para terceiros e um quadro de tarefas atendem escritórios de contabilidade, agências, administradoras de imóveis, empresas de TI e qualquer equipe que atende clientes externos.
+
+## Destaques
+
+- **Entrada do cliente sem senha**: e-mail com código de 6 dígitos ou link mágico, com pareamento de dispositivo e desbloqueio biométrico no app complementar
+- **Uma conversa por cliente**: caixa de entrada compartilhada pela equipe, escopo por organização e nenhum vazamento de dados entre clientes
+- **Documentos**: pastas Eingang/Dokumente por cliente nos seus Arquivos, envio em partes e detecção de duplicados
+- **Pedidos de documentos**: listas de verificação, prazos, lembretes automáticos e modelos recorrentes conforme o preset do setor
+- **Aprovações**: registros confirmados por código e vinculados por hash, com comprovantes para impressão. Isso não é uma assinatura eIDAS.
+- **Privacidade primeiro**: os dados ficam no seu servidor. Nenhum serviço de terceiros entra no caminho dos dados.
+- **Acessibilidade**: meta WCAG 2.1 AA, layout responsivo a partir de 320 px
+- **Multilíngue**: a interface vem em 16 idiomas.
+
+## Requisitos
+
+- Nextcloud 32–35
+- PHP 8.2–8.5
+- MySQL/MariaDB, PostgreSQL ou SQLite
+- Configuração de e-mail de saída funcionando no Nextcloud (códigos de entrada dos clientes)</description>
 	<version>0.5.2</version>
 	<licence>agpl</licence>
 	<author>Alexander Mäule</author>
@@ -384,10 +401,10 @@ Tamamen Nextcloud'unuzun içinde yaşayan müvekkil portalı: dış müvekkiller
 	<screenshot small-thumbnail="https://raw.githubusercontent.com/aSoftwareByDesignRepository/nextcloud-kanzleicheck/main/screenshots/appstore/05.png">https://raw.githubusercontent.com/aSoftwareByDesignRepository/nextcloud-kanzleicheck/main/screenshots/appstore/05.png</screenshot>
 	<screenshot small-thumbnail="https://raw.githubusercontent.com/aSoftwareByDesignRepository/nextcloud-kanzleicheck/main/screenshots/appstore/06.png">https://raw.githubusercontent.com/aSoftwareByDesignRepository/nextcloud-kanzleicheck/main/screenshots/appstore/06.png</screenshot>
 	<dependencies>
-		<nextcloud min-version="32" max-version="35"/>
 		<database>mysql</database>
 		<database>pgsql</database>
 		<database>sqlite</database>
+		<nextcloud min-version="32" max-version="35"/>
 	</dependencies>
 	<background-jobs>
 		<job>OCA\KanzleiCheck\BackgroundJob\MailOutboxJob</job>
@@ -399,10 +416,6 @@ Tamamen Nextcloud'unuzun içinde yaşayan müvekkil portalı: dış müvekkiller
 		<job>OCA\KanzleiCheck\BackgroundJob\TaskSeriesJob</job>
 	</background-jobs>
 	<repair-steps>
-		<uninstall>
-			<step>OCA\KanzleiCheck\Repair\UninstallRevokeSyncShares</step>
-			<step>OCA\KanzleiCheck\Repair\UninstallDropTables</step>
-		</uninstall>
 		<pre-migration>
 			<step>OCA\KanzleiCheck\Repair\VerifyDeployedTree</step>
 			<step>OCA\KanzleiCheck\Repair\BackupBeforeUpdate</step>
@@ -410,6 +423,10 @@ Tamamen Nextcloud'unuzun içinde yaşayan müvekkil portalı: dış müvekkiller
 		<post-migration>
 			<step>OCA\KanzleiCheck\Repair\SeedBuiltinTemplates</step>
 		</post-migration>
+		<uninstall>
+			<step>OCA\KanzleiCheck\Repair\UninstallRevokeSyncShares</step>
+			<step>OCA\KanzleiCheck\Repair\UninstallDropTables</step>
+		</uninstall>
 	</repair-steps>
 	<commands>
 		<command>OCA\KanzleiCheck\Command\UpgradeBackupCommand</command>
