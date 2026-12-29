@@ -1107,7 +1107,6 @@ OC.L10N.register(
 	"Test" : "Test",
 	"Test rule?" : "Test rule?",
 	"Text formatting" : "Text formatting",
-	"That is a file, not a folder." : "That is a file, not a folder.",
 	"The account e-mail differs from the portal e-mail. Link anyway?" : "The account e-mail differs from the portal e-mail. Link anyway?",
 	"The client loses folder access via their Nextcloud account. Continue?" : "The client loses folder access via their Nextcloud account. Continue?",
 	"The client mails files to a generated address — they land in the upload queue." : "The client mails files to a generated address — they land in the upload queue.",
@@ -1289,6 +1288,7 @@ OC.L10N.register(
 	"{n} pinned" : "{n} pinned",
 	"—" : "—",
 	"…or use a template" : "…or use a template",
-	"↓ Latest" : "↓ Latest"
+	"↓ Latest" : "↓ Latest",
+	"You cannot see this folder from your account. Choose it again, or make sure it is shared with you." : "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
 	}
 );

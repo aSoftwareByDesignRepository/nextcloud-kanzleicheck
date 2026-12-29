@@ -1221,7 +1221,6 @@ OC.L10N.register(
 	"Test" : "Testa",
 	"Test rule?" : "Testa regeln?",
 	"Text formatting" : "Textformatering",
-	"That is a file, not a folder." : "Det är en fil, inte en mapp.",
 	"Uploads and incoming mail land here — clients cannot see inside. One name, no slashes." : "Uppladdningar och inkommande e-post hamnar här — klienter kan inte se inuti. Ett namn, inga snedstreck.",
 	"writable" : "skrivbar",
 	"No folders yet — the shared folder is used as-is." : "Inga mappar ännu — den delade mappen används som den är.",
@@ -1289,6 +1288,7 @@ OC.L10N.register(
 	"All tasks" : "Alla uppgifter",
 	"Allow write" : "Tillåt skrivning",
 	"Revoke write" : "Återkalla skrivning",
-	"client writable" : "skrivbar för klient"
+	"client writable" : "skrivbar för klient",
+	"You cannot see this folder from your account. Choose it again, or make sure it is shared with you." : "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
 	}
 );

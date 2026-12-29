@@ -1221,7 +1221,6 @@ OC.L10N.register(
 	"Test" : "Testar",
 	"Test rule?" : "Testar a regra?",
 	"Text formatting" : "Formatação de texto",
-	"That is a file, not a folder." : "Isso é um ficheiro, não uma pasta.",
 	"Uploads and incoming mail land here — clients cannot see inside. One name, no slashes." : "Os carregamentos e o correio recebido chegam aqui — os clientes não podem ver dentro. Um nome, sem barras.",
 	"writable" : "gravável",
 	"No folders yet — the shared folder is used as-is." : "Ainda sem pastas — a pasta partilhada é usada tal como está.",
@@ -1289,6 +1288,7 @@ OC.L10N.register(
 	"All tasks" : "Todas as tarefas",
 	"Allow write" : "Permitir escrita",
 	"Revoke write" : "Revogar escrita",
-	"client writable" : "gravável pelo cliente"
+	"client writable" : "gravável pelo cliente",
+	"You cannot see this folder from your account. Choose it again, or make sure it is shared with you." : "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
 	}
 );

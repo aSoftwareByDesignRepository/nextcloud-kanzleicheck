@@ -2582,7 +2582,8 @@ async function vSettings(section){
       +'<div class="kzc-rootpick"><span class="kzc-rootpick__cur" id="s-root-cur" aria-live="polite"></span>'
       +'<input id="s-root" class="kzc-input" type="number" hidden aria-label="'+esc(t('Root folder file ID'))+'">'
       +'<button type="button" class="kzc-btn kzc-btn--secondary" id="s-root-pick">'+esc(t('Choose folder…'))+'</button></div>'
-      +'<p class="kzc-field__hint kzc-muted">'+esc(t('New client folders are created inside this folder. Existing client folders stay where they are.'))+'</p></div>'
+      +'<p class="kzc-field__hint kzc-muted">'+esc(t('New client folders are created inside this folder. Existing client folders stay where they are.'))+'</p>'
+      +'<p class="kzc-field-error" id="s-root-warn" role="alert" hidden></p></div>'
       +'<div class="kzc-field"><label class="kzc-label" for="s-inbf">'+esc(t('Private inbox — name of the folder'))+'</label><input id="s-inbf" class="kzc-input" type="text" value="'+esc(s.docsInboxFolder)+'"><p class="kzc-field__hint kzc-muted">'+esc(t('Client uploads and incoming mail land here. Clients never see inside. One name, no slashes.'))+'</p><p class="kzc-field-error" id="s-inbf-err" role="alert" hidden></p></div>'
       +'<div class="kzc-field"><label class="kzc-label" for="s-pubf">'+esc(t('Shared folder — name of the folder'))+'</label><input id="s-pubf" class="kzc-input" type="text" value="'+esc(s.docsPublishedFolder)+'"><p class="kzc-field__hint kzc-muted">'+esc(t('Everything inside is visible to the client in the portal and via sync. Empty = the whole client folder is shared.'))+'</p><p class="kzc-field-error" id="s-pubf-err" role="alert" hidden></p></div>'
       +'<h3 class="kzc-docsec__h">'+esc(t('Folder layout inside the shared folder'))+'</h3>'
@@ -2610,16 +2611,43 @@ async function vSettings(section){
     /* Root picker: modern @nextcloud/dialogs FilePicker → legacy
        OC.dialogs.filepicker → manual file-ID field (family pattern,
        see audiocheck common/folder-picker). */
-    const rootCur=docs.querySelector('#s-root-cur'),rootIdInp=docs.querySelector('#s-root'),rootPickBtn=docs.querySelector('#s-root-pick');
-    let rootPick={id:s.docsRootId||'',path:s.docsRootPath||''};
-    const showRoot=()=>{rootCur.textContent=rootPick.id?(rootPick.path||('#'+rootPick.id)):t('not set');};
+    const rootCur=docs.querySelector('#s-root-cur'),rootIdInp=docs.querySelector('#s-root'),rootPickBtn=docs.querySelector('#s-root-pick'),rootWarn=docs.querySelector('#s-root-warn');
+    let rootPick={id:(s.docsRootId&&s.docsRootId!=='0')?String(s.docsRootId):'',path:s.docsRootPath||'',unreachable:!!(s.docsRootId&&s.docsRootId!=='0'&&s.docsRootReachable===false)};
+    if(rootWarn){rootWarn.textContent=t('You cannot see this folder from your account. Choose it again, or make sure it is shared with you.');}
+    const showRoot=()=>{rootCur.textContent=rootPick.id?(rootPick.path||('#'+rootPick.id)):t('not set');rootWarn.hidden=!(rootPick.id&&rootPick.unreachable);};
     showRoot();
     const resolvePicked=async p=>{
-      const norm=('/'+String(p||'').replace(/^\/+/,'')).replace(/\/+$/,'');
+      let raw=String(p||'').trim();
+      if(!raw)return null;
+      try{if(/^https?:\/\//i.test(raw))raw=new URL(raw,window.location.origin).pathname;}catch(e){}
+      const uid=(window.OC&&typeof OC.getCurrentUser==='function'&&OC.getCurrentUser())?String(OC.getCurrentUser().uid||''):'';
+      if(uid){
+        for(const pre of ['/remote.php/dav/files/'+uid,'/'+uid+'/files']){
+          if(raw.toLowerCase().startsWith(pre.toLowerCase())){raw=raw.slice(pre.length);break;}
+        }
+      }
+      const norm=('/'+raw.replace(/^\/+/,'')).replace(/\/+$/,'');
       if(!window.OC||!OC.Files||!OC.Files.getClient||norm==='/')return{id:null,path:norm==='/'?'':norm};
-      try{const info=await new Promise((res,rej)=>{OC.Files.getClient().getFileInfo(norm).then((st,i)=>res(i)).fail(()=>rej(new Error('nf')));});
-        return info&&info.type==='dir'?{id:String(info.id),path:norm}:{id:null,path:norm};
-      }catch(e){return{id:null,path:norm};}
+      const isDir=info=>{
+        if(!info)return false;
+        if(typeof info.isDirectory==='function'){try{if(info.isDirectory())return true;}catch(e){}}
+        if(info.type==='directory'||info.type==='dir')return true;
+        return String(info.mimetype||info.mime||'').toLowerCase()==='httpd/unix-directory';
+      };
+      const rel=norm.replace(/^\/+/,'');
+      // The FilePicker with allowDirectories(true) already restricts to directories;
+      // getFileInfo can fail in some Nextcloud versions/configurations, so try
+      // several path shapes and fall back to the manual ID field when unresolved.
+      const cands=[...new Set([norm,'/'+rel,rel])];
+      for(const cand of cands){
+        try{const info=await new Promise((res,rej)=>{OC.Files.getClient().getFileInfo(cand).then((st,i)=>res(i)).fail(()=>rej(new Error('nf')));});
+          if(isDir(info)){
+            const id=parseInt(String(info.id??info.fileid??info.fileId??''),10);
+            if(Number.isFinite(id)&&id>0)return{id:String(id),path:norm};
+          }
+        }catch(e){}
+      }
+      return{id:null,path:norm};
     };
     const openRootPicker=async()=>{
       try{const d=await import('@nextcloud/dialogs');
@@ -2635,7 +2663,7 @@ async function vSettings(section){
     rootPickBtn.addEventListener('click',async()=>{
       const sel=await openRootPicker();
       if(sel==='unavailable'){rootIdInp.hidden=false;rootPickBtn.hidden=true;rootIdInp.value=rootPick.id||'';rootIdInp.addEventListener('input',()=>{rootPick={id:rootIdInp.value,path:''};showRoot();});return;}
-      if(sel){if(!sel.id){err(t('That is a file, not a folder.'));return;}rootPick=sel;showRoot();}
+      if(sel){if(!sel.id){rootIdInp.hidden=false;rootPickBtn.hidden=true;rootIdInp.addEventListener('input',()=>{rootPick={id:rootIdInp.value,path:''};showRoot();});return;}rootPick=sel;showRoot();}
     });
 
     /* Folder-structure tree editor — one row per folder inside the shared

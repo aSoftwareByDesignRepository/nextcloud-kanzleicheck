@@ -69,6 +69,29 @@ class DocumentService
 		return $root !== null && $root->isCreatable();
 	}
 
+	/**
+	 * Existence oracle for the settings root picker: does $id resolve to a
+	 * folder node in any mount? Used by saveSettings so a stale/foreign
+	 * file id can never be persisted as the documents root (server-side
+	 * validation of the client-picked id).
+	 */
+	public function rootIdIsFolder(int $id): bool
+	{
+		if ($id <= 0) {
+			return false;
+		}
+		try {
+			foreach ($this->rootFolder->getById($id) as $node) {
+				if ($node instanceof Folder) {
+					return true;
+				}
+			}
+		} catch (\Throwable) {
+			return false;
+		}
+		return false;
+	}
+
 	/** Org folder (<root>/<org-slug>-<id>/), created on demand, rebound by id. */
 	public function orgFolder(int $orgId, string $orgName, ?int $storedFolderId, ?string $storedPath): ?Folder
 	{

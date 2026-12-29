@@ -1221,7 +1221,6 @@ OC.L10N.register(
 	"Test" : "Testen",
 	"Test rule?" : "Regel testen?",
 	"Text formatting" : "Tekstopmaak",
-	"That is a file, not a folder." : "Dat is een bestand, geen map.",
 	"Uploads and incoming mail land here — clients cannot see inside. One name, no slashes." : "Uploads en binnenkomende e-mail belanden hier — klanten kunnen er niet in kijken. Eén naam, geen schuine strepen.",
 	"writable" : "schrijfbaar",
 	"No folders yet — the shared folder is used as-is." : "Nog geen mappen — de gedeelde map wordt gebruikt zoals hij is.",
@@ -1289,6 +1288,7 @@ OC.L10N.register(
 	"All tasks" : "Alle taken",
 	"Allow write" : "Schrijven toestaan",
 	"Revoke write" : "Schrijven intrekken",
-	"client writable" : "schrijfbaar voor cliënt"
+	"client writable" : "schrijfbaar voor cliënt",
+	"You cannot see this folder from your account. Choose it again, or make sure it is shared with you." : "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
 	}
 );

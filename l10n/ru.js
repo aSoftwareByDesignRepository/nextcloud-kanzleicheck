@@ -1221,7 +1221,6 @@ OC.L10N.register(
 	"Test" : "Проверить",
 	"Test rule?" : "Проверить правило?",
 	"Text formatting" : "Форматирование текста",
-	"That is a file, not a folder." : "Это файл, а не папка.",
 	"Uploads and incoming mail land here — clients cannot see inside. One name, no slashes." : "Загрузки и входящая почта попадают сюда — клиенты не видят содержимое. Одно имя, без косых черт.",
 	"writable" : "запись",
 	"No folders yet — the shared folder is used as-is." : "Папок пока нет — общая папка используется как есть.",
@@ -1289,6 +1288,7 @@ OC.L10N.register(
 	"All tasks" : "Все задачи",
 	"Allow write" : "Разрешить запись",
 	"Revoke write" : "Отозвать запись",
-	"client writable" : "доступно клиенту для записи"
+	"client writable" : "доступно клиенту для записи",
+	"You cannot see this folder from your account. Choose it again, or make sure it is shared with you." : "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
 	}
 );

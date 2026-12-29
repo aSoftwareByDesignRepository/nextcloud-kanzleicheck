@@ -1221,7 +1221,6 @@ OC.L10N.register(
 	"Test" : "Test et",
 	"Test rule?" : "Kural test edilsin mi?",
 	"Text formatting" : "Metin biçimlendirme",
-	"That is a file, not a folder." : "Bu bir dosya, klasör değil.",
 	"Uploads and incoming mail land here — clients cannot see inside. One name, no slashes." : "Yüklemeler ve gelen posta buraya düşer — müşteriler içini göremez. Tek ad, eğik çizgi yok.",
 	"writable" : "yazılabilir",
 	"No folders yet — the shared folder is used as-is." : "Henüz klasör yok — paylaşılan klasör olduğu gibi kullanılır.",
@@ -1289,6 +1288,7 @@ OC.L10N.register(
 	"All tasks" : "Tüm görevler",
 	"Allow write" : "Yazmaya izin ver",
 	"Revoke write" : "Yazma iznini geri al",
-	"client writable" : "istemci yazabilir"
+	"client writable" : "istemci yazabilir",
+	"You cannot see this folder from your account. Choose it again, or make sure it is shared with you." : "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
 	}
 );

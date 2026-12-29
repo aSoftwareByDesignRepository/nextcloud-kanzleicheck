@@ -880,7 +880,6 @@ OC.L10N.register(
 	"Test" : "測試",
 	"Test rule?" : "測試規則？",
 	"Text formatting" : "文字格式",
-	"That is a file, not a folder." : "這是一個檔案，不是資料夾。",
 	"The account e-mail differs from the portal e-mail. Link anyway?" : "帳號郵箱與門戶郵箱不同。仍要關聯？",
 	"The client loses folder access via their Nextcloud account. Continue?" : "客戶將通過其 Nextcloud 帳號失去資料夾存取權限。繼續？",
 	"The client mails files to a generated address — they land in Uploads." : "客戶將檔案傳送到生成的地址 — 檔案進入「上傳」。",
@@ -1289,6 +1288,7 @@ OC.L10N.register(
 	"All tasks" : "所有任務",
 	"Allow write" : "允許寫入",
 	"Revoke write" : "撤銷寫入",
-	"client writable" : "客戶端可寫入"
+	"client writable" : "客戶端可寫入",
+	"You cannot see this folder from your account. Choose it again, or make sure it is shared with you." : "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
 	}
 );

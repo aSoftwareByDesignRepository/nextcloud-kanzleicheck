@@ -90,6 +90,10 @@ assert(
 );
 assert(css.includes('#kzc-transfer-export-card.kzc-card'), 'the synced export card is unboxed in app CSS');
 assert(css.includes('#kzc-transfer-export-card > .kzc-section__header .kzc-section__sub{display:none;}'), 'the export subtitle is not shown twice');
+assert(src.includes('id="s-root-warn"'), 'root picker surface carries an unreachability warning surface');
+assert(!src.includes('That is a file, not a folder'), 'the old “file, not a folder” error string is no longer rendered');
+assert(src.includes('You cannot see this folder from your account'), 'reachability message ships as human copy');
+assert(fs.readFileSync(path.join(root, 'lib', 'Service', 'DocumentService.php'), 'utf8').includes('public function rootIdIsFolder'), 'saveSettings validates docs_root_id via the DocumentService rootIdIsFolder oracle');
 
 if (failures) {
 	process.stderr.write(failures + ' failed\n');

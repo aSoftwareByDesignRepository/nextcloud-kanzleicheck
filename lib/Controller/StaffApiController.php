@@ -728,6 +728,13 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 				'sessDays' => $this->settings->getInt('sess_days', 30),
 				'auditKeepDays' => $this->settings->getInt('audit_keep_days', 1095),
 				'docsRootId' => $this->settings->get('docs_root_id'),
+				// Reachability oracle: the stored id only "works" when the
+				// current session user can resolve it (mount scoping — the
+				// root may live in another user's storage).
+				'docsRootReachable' => (static function () {
+					$root = \OCP\Server::get(\OCA\KanzleiCheck\Service\DocumentService::class)->rootFolder();
+					return $root !== null;
+				})(),
 				'docsRootPath' => (static function () {
 					$root = \OCP\Server::get(\OCA\KanzleiCheck\Service\DocumentService::class)->rootFolder();
 					return $root !== null ? (string)preg_replace('#^/[^/]+/files/?#', '', $root->getPath()) : null;
@@ -789,14 +796,22 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 				$this->settings->set($key, (string)(int)$p[$in]);
 			}
 		}
-		if (isset($p['docsRootId'])) {
-			$this->settings->set('docs_root_id', (string)(int)$p['docsRootId']);
-		}
 		// ── folder contract (folder-tree spec FM-01/06/08/10) ─────────
 		// Validate everything first — a partially stored settings write is a
 		// config footgun (MH-FT07): errors collect per named field, nothing
 		// is stored when any folder key is invalid.
 		$folderErrors = [];
+		// docsRootId is a file id too — validate it here so a stale/foreign
+		// id can never be persisted (same gate as the folder-name keys).
+		if (array_key_exists('docsRootId', $p)) {
+			$rawRoot = is_scalar($p['docsRootId']) ? trim((string)$p['docsRootId']) : '';
+			if ($rawRoot !== '' && !ctype_digit($rawRoot)) {
+				$folderErrors['docsRootId'] = 'invalid';
+			} elseif ($rawRoot !== '' && (int)$rawRoot > 0
+				&& !\OCP\Server::get(\OCA\KanzleiCheck\Service\DocumentService::class)->rootIdIsFolder((int)$rawRoot)) {
+				$folderErrors['docsRootId'] = 'invalid';
+			}
+		}
 		if (array_key_exists('docsPublishedFolder', $p)) {
 			$v = is_string($p['docsPublishedFolder']) ? $p['docsPublishedFolder'] : ' ';
 			if (($err = \OCA\KanzleiCheck\Service\DocsFolderRules::publishedError($v)) !== null) {
@@ -887,6 +902,10 @@ class StaffApiController extends Controller implements \OCA\KanzleiCheck\Contrac
 		if (array_key_exists('docsPublishedFolder', $p)) {
 			$this->settings->set('docs_published_folder', trim((string)$p['docsPublishedFolder']));
 			$changedKeys[] = 'docs_published_folder';
+		}
+		if (array_key_exists('docsRootId', $p)) {
+			$this->settings->set('docs_root_id', (string)(int)$p['docsRootId']);
+			$changedKeys[] = 'docs_root_id';
 		}
 		if (array_key_exists('docsInboxFolder', $p)) {
 			$this->settings->set('docs_inbox_folder', trim((string)$p['docsInboxFolder']));
