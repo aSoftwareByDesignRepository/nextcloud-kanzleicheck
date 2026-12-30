@@ -1,4 +1,5 @@
 {
+	"translations": {
 		"%n rows": "%n rader",
 		"%n settings": "%n inställningar",
 		"%s stays free (AGPL) on your Nextcloud. Bug reports and ideas on GitHub stay welcome — that is free open-source care. If your organisation needs bookable help on an invoice — or official mobile licenses — choose an option below:": "%s förblir gratis (AGPL) på Nextcloud. Felrapporter och idéer på GitHub är välkomna — det är gratis open source-stöd. Om organisationen behöver fakturerbar hjälp — eller officiella mobila licenser — välj ett alternativ nedan:",
@@ -20,8 +21,8 @@
 		"1–30 days": "1–30 dagar",
 		"1–50 files": "1–50 filer",
 		"6-digit code": "6-siffrig kod",
-		"A "change a field" action needs at least one field.": "En åtgärd som ”ändra ett fält” kräver minst ett fält.",
-		"A "create task" action needs a title or a template.": "En åtgärd som ”skapa uppgift” kräver en titel eller en mall.",
+		"A \"change a field\" action needs at least one field.": "En åtgärd som ”ändra ett fält” kräver minst ett fält.",
+		"A \"create task\" action needs a title or a template.": "En åtgärd som ”skapa uppgift” kräver en titel eller en mall.",
 		"A choice field needs at least one option.": "Ett valfält behöver minst ett alternativ.",
 		"A pre-flight check failed — see the report for details.": "En förhandskontroll misslyckades — se rapporten för detaljer.",
 		"A rule already sends the done notification.": "A rule already sends the done notification.",
@@ -153,7 +154,7 @@
 		"Clear": "Rensa",
 		"Clear all": "Rensa alla",
 		"Clear filters": "Clear filters",
-		"Click "Sign in" to continue.": "Klicka på «Logga in» för att fortsätta.",
+		"Click \"Sign in\" to continue.": "Klicka på «Logga in» för att fortsätta.",
 		"Click to choose a transfer file": "Klicka för att välja en överföringsfil",
 		"Client": "Klient",
 		"Client can view and download in this folder": "Klienten kan se och ladda ner i den här mappen",
@@ -172,7 +173,7 @@
 		"Close request": "Stäng förfrågan",
 		"Closed": "Stängd",
 		"Code": "Kod",
-		"Colleagues assigned to this client — shown in "Only my clients" filters.": "Kollegor tilldelade denna klient — visas i filtren \"Endast mina klienter\".",
+		"Colleagues assigned to this client — shown in \"Only my clients\" filters.": "Kollegor tilldelade denna klient — visas i filtren \"Endast mina klienter\".",
 		"Commissioned feature": "Beställd funktion",
 		"Company": "Företag",
 		"Complete": "Slutförd",
@@ -800,7 +801,7 @@
 		"The code is incorrect or has expired.": "Koden är felaktig eller har gått ut.",
 		"The file ID of an existing Nextcloud folder — visible in the Files app URL.": "Fil-ID:t för en befintlig Nextcloud-mapp — synligt i Filer-appens URL.",
 		"The file changed after it was uploaded. Continue anyway?": "Filen ändrades efter uppladdningen. Fortsätt ändå?",
-		"The file is moved to the client's "Dokumente" folder — they can see and download it in their portal.": "Filen flyttas till klientens mapp \"Dokumente\" — de kan se och ladda ner den i sin portal.",
+		"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal.": "Filen flyttas till klientens mapp \"Dokumente\" — de kan se och ladda ner den i sin portal.",
 		"The hash binds the decision to the exact document state at the time of approval.": "Hashen binder beslutet till dokumentets exakta tillstånd vid godkännandetillfället.",
 		"The old address stops working immediately. Continue?": "Den gamla adressen slutar fungera omedelbart. Fortsätt?",
 		"The people who made this app possible.": "Människorna som gjorde den här appen möjlig.",
@@ -874,7 +875,7 @@
 		"Urgent": "Brådskande",
 		"Valid (days)": "Giltig (dagar)",
 		"Validating": "Validerar",
-		"Value "%s" still points at the source server URL.": "Värdet \"%s\" pekar fortfarande på källserverns URL.",
+		"Value \"%s\" still points at the source server URL.": "Värdet \"%s\" pekar fortfarande på källserverns URL.",
 		"Verifying references": "Verifierar referenser",
 		"View": "Visa",
 		"View all": "Visa alla",
@@ -925,18 +926,54 @@
 		"Your message lands directly with the office.": "Ditt meddelande når byrån direkt.",
 		"Your provider": "Din leverantör",
 		"Your sign-in is linked to more than one organisation.": "Din inloggning är kopplad till fler än en organisation.",
-		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": ["(1 instansbundet värde tömt)","(%n instansbundna värden tömda)"],
-		"_(1 filtered)_::_(%n filtered)_": ["(1 filtrerad)","(%n filtrerade)"],
-		"_(1 secret redacted)_::_(%n secrets redacted)_": ["(1 hemlighet maskerad)","(%n hemligheter maskerade)"],
-		"_(1 unresolved ref)_::_(%n unresolved refs)_": ["(1 olöst referens)","(%n olösta referenser)"],
-		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": ["1 referens är olöst — se grupperna nedan.","%n referenser är olösta — se grupperna nedan."],
-		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": ["1 rad behöver ett värde på den här instansen","%n rader behöver ett värde på den här instansen"],
-		"_1 row skipped._::_%n rows skipped._": ["1 rad hoppades över.","%n rader hoppades över."],
-		"_1 row_::_%n rows_": ["1 rad","%n rader"],
-		"_1 setting_::_%n settings_": ["1 inställning","%n inställningar"],
-		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": ["Inaktiverad — men 1 synkroniserad delning kunde inte återkallas. Öppna Skrivbordssynkronisering nedan och återkalla den igen.","Inaktiverad — men %n synkroniserade delningar kunde inte återkallas. Öppna Skrivbordssynkronisering nedan och återkalla dem igen."],
-		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": ["Varning: 1 rad raderas permanent, sedan läses filens data in.","Varning: %n rader raderas permanent, sedan läses filens data in."],
-		"_and 1 more_::_and %n more_": ["och 1 till","och %n till"],
+		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": [
+			"(1 instansbundet värde tömt)",
+			"(%n instansbundna värden tömda)"
+		],
+		"_(1 filtered)_::_(%n filtered)_": [
+			"(1 filtrerad)",
+			"(%n filtrerade)"
+		],
+		"_(1 secret redacted)_::_(%n secrets redacted)_": [
+			"(1 hemlighet maskerad)",
+			"(%n hemligheter maskerade)"
+		],
+		"_(1 unresolved ref)_::_(%n unresolved refs)_": [
+			"(1 olöst referens)",
+			"(%n olösta referenser)"
+		],
+		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": [
+			"1 referens är olöst — se grupperna nedan.",
+			"%n referenser är olösta — se grupperna nedan."
+		],
+		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": [
+			"1 rad behöver ett värde på den här instansen",
+			"%n rader behöver ett värde på den här instansen"
+		],
+		"_1 row skipped._::_%n rows skipped._": [
+			"1 rad hoppades över.",
+			"%n rader hoppades över."
+		],
+		"_1 row_::_%n rows_": [
+			"1 rad",
+			"%n rader"
+		],
+		"_1 setting_::_%n settings_": [
+			"1 inställning",
+			"%n inställningar"
+		],
+		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": [
+			"Inaktiverad — men 1 synkroniserad delning kunde inte återkallas. Öppna Skrivbordssynkronisering nedan och återkalla den igen.",
+			"Inaktiverad — men %n synkroniserade delningar kunde inte återkallas. Öppna Skrivbordssynkronisering nedan och återkalla dem igen."
+		],
+		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": [
+			"Varning: 1 rad raderas permanent, sedan läses filens data in.",
+			"Varning: %n rader raderas permanent, sedan läses filens data in."
+		],
+		"_and 1 more_::_and %n more_": [
+			"och 1 till",
+			"och %n till"
+		],
 		"a licensed mobile seat is required": "en licensierad mobilplats krävs",
 		"accepted": "accepterad",
 		"account e-mail does not match the identity e-mail": "kontots e-post matchar inte identitetens e-post",
@@ -1288,4 +1325,5 @@
 		"Revoke write": "Återkalla skrivning",
 		"client writable": "skrivbar för klient",
 		"You cannot see this folder from your account. Choose it again, or make sure it is shared with you.": "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
+	}
 }

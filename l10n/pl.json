@@ -1,4 +1,5 @@
 {
+	"translations": {
 		"%n rows": "%n wiersze",
 		"%n settings": "%n ustawienia",
 		"%s stays free (AGPL) on your Nextcloud. Bug reports and ideas on GitHub stay welcome — that is free open-source care. If your organisation needs bookable help on an invoice — or official mobile licenses — choose an option below:": "%s pozostaje bezpłatny (AGPL) na Nextcloud. Zgłoszenia błędów i pomysły na GitHubie są nadal mile widziane — to bezpłatna opieka nad open source. Jeśli organizacja potrzebuje pomocy do rezerwacji na fakturę — lub oficjalnych licencji mobilnych — wybierz opcję poniżej:",
@@ -20,8 +21,8 @@
 		"1–30 days": "1–30 dni",
 		"1–50 files": "1–50 plików",
 		"6-digit code": "Kod 6-cyfrowy",
-		"A "change a field" action needs at least one field.": "Akcja „zmień pole” wymaga co najmniej jednego pola.",
-		"A "create task" action needs a title or a template.": "Akcja „utwórz zadanie” wymaga tytułu lub szablonu.",
+		"A \"change a field\" action needs at least one field.": "Akcja „zmień pole” wymaga co najmniej jednego pola.",
+		"A \"create task\" action needs a title or a template.": "Akcja „utwórz zadanie” wymaga tytułu lub szablonu.",
 		"A choice field needs at least one option.": "Pole wyboru wymaga co najmniej jednej opcji.",
 		"A pre-flight check failed — see the report for details.": "Wstępna kontrola nie powiodła się — szczegóły w raporcie.",
 		"A rule already sends the done notification.": "A rule already sends the done notification.",
@@ -153,7 +154,7 @@
 		"Clear": "Wyczyść",
 		"Clear all": "Wyczyść wszystko",
 		"Clear filters": "Clear filters",
-		"Click "Sign in" to continue.": "Kliknij «Zaloguj się», aby kontynuować.",
+		"Click \"Sign in\" to continue.": "Kliknij «Zaloguj się», aby kontynuować.",
 		"Click to choose a transfer file": "Kliknij, aby wybrać plik transferu",
 		"Client": "Klient",
 		"Client can view and download in this folder": "Klient może przeglądać i pobierać z tego folderu",
@@ -172,7 +173,7 @@
 		"Close request": "Zamknij zgłoszenie",
 		"Closed": "Zamknięte",
 		"Code": "Kod",
-		"Colleagues assigned to this client — shown in "Only my clients" filters.": "Współpracownicy przypisani do tego klienta — widoczni w filtrach „Tylko moi klienci”.",
+		"Colleagues assigned to this client — shown in \"Only my clients\" filters.": "Współpracownicy przypisani do tego klienta — widoczni w filtrach „Tylko moi klienci”.",
 		"Commissioned feature": "Funkcjonalność na zlecenie",
 		"Company": "Firma",
 		"Complete": "Wykonane",
@@ -800,7 +801,7 @@
 		"The code is incorrect or has expired.": "Kod jest nieprawidłowy lub wygasł.",
 		"The file ID of an existing Nextcloud folder — visible in the Files app URL.": "ID pliku istniejącego folderu Nextcloud — widoczne w adresie URL aplikacji Pliki.",
 		"The file changed after it was uploaded. Continue anyway?": "Plik został zmieniony po przesłaniu. Kontynuować mimo to?",
-		"The file is moved to the client's "Dokumente" folder — they can see and download it in their portal.": "Plik zostanie przeniesiony do folderu „Dokumente“ klienta — mogą go zobaczyć i pobrać w swoim portalu.",
+		"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal.": "Plik zostanie przeniesiony do folderu „Dokumente“ klienta — mogą go zobaczyć i pobrać w swoim portalu.",
 		"The hash binds the decision to the exact document state at the time of approval.": "Hash wiąże decyzję z dokładnym stanem dokumentu w chwili zatwierdzenia.",
 		"The old address stops working immediately. Continue?": "Stary adres przestanie działać natychmiast. Kontynuować?",
 		"The people who made this app possible.": "Ludzie, którzy umożliwili powstanie tej aplikacji.",
@@ -874,7 +875,7 @@
 		"Urgent": "Pilne",
 		"Valid (days)": "Ważność (dni)",
 		"Validating": "Sprawdzanie",
-		"Value "%s" still points at the source server URL.": "Wartość „%s” nadal wskazuje na URL serwera źródłowego.",
+		"Value \"%s\" still points at the source server URL.": "Wartość „%s” nadal wskazuje na URL serwera źródłowego.",
 		"Verifying references": "Weryfikowanie odwołań",
 		"View": "Zobacz",
 		"View all": "Pokaż wszystko",
@@ -925,18 +926,66 @@
 		"Your message lands directly with the office.": "Twoja wiadomość trafia bezpośrednio do kancelarii.",
 		"Your provider": "Dostawca",
 		"Your sign-in is linked to more than one organisation.": "Login jest powiązany z więcej niż jedną organizacją.",
-		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": ["(1 opróżniona wartość związana z instancją)","(%n opróżnione wartości związane z instancją)","(%n opróżnionych wartości związanych z instancją)"],
-		"_(1 filtered)_::_(%n filtered)_": ["(1 odfiltrowany)","(%n odfiltrowane)","(%n odfiltrowanych)"],
-		"_(1 secret redacted)_::_(%n secrets redacted)_": ["(1 ukryty sekret)","(%n ukryte sekrety)","(%n ukrytych sekretów)"],
-		"_(1 unresolved ref)_::_(%n unresolved refs)_": ["(1 nierozwiązane odwołanie)","(%n nierozwiązane odwołania)","(%n nierozwiązanych odwołań)"],
-		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": ["Nierozwiązano 1 odwołanie — zobacz grupy poniżej.","Nierozwiązano %n odwołania — zobacz grupy poniżej.","Nierozwiązano %n odwołań — zobacz grupy poniżej."],
-		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": ["1 wiersz wymaga wartości na tej instancji","%n wiersze wymagają wartości na tej instancji","%n wierszy wymaga wartości na tej instancji"],
-		"_1 row skipped._::_%n rows skipped._": ["Pominięto 1 wiersz.","Pominięto %n wiersze.","Pominięto %n wierszy."],
-		"_1 row_::_%n rows_": ["1 wiersz","%n wiersze","%n wierszy"],
-		"_1 setting_::_%n settings_": ["1 ustawienie","%n ustawienia","%n ustawień"],
-		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": ["Dezaktywowano — ale 1 zsynchronizowanego udostępnienia nie można było unieważnić. Otwórz poniżej Synchronizację z komputerem i unieważnij je ponownie.","Dezaktywowano — ale %n zsynchronizowanych udostępnień nie można było unieważnić. Otwórz poniżej Synchronizację z komputerem i unieważnij je ponownie.","Dezaktywowano — ale %n zsynchronizowanych udostępnień nie można było unieważnić. Otwórz poniżej Synchronizację z komputerem i unieważnij je ponownie."],
-		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": ["Ostrzeżenie: 1 wiersz zostanie trwale usunięty, a następnie dane z pliku zostaną wczytane.","Ostrzeżenie: %n wiersze zostaną trwale usunięte, a następnie dane z pliku zostaną wczytane.","Ostrzeżenie: %n wierszy zostanie trwale usuniętych, a następnie dane z pliku zostaną wczytane."],
-		"_and 1 more_::_and %n more_": ["i jeszcze 1","i jeszcze %n","i jeszcze %n"],
+		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": [
+			"(1 opróżniona wartość związana z instancją)",
+			"(%n opróżnione wartości związane z instancją)",
+			"(%n opróżnionych wartości związanych z instancją)"
+		],
+		"_(1 filtered)_::_(%n filtered)_": [
+			"(1 odfiltrowany)",
+			"(%n odfiltrowane)",
+			"(%n odfiltrowanych)"
+		],
+		"_(1 secret redacted)_::_(%n secrets redacted)_": [
+			"(1 ukryty sekret)",
+			"(%n ukryte sekrety)",
+			"(%n ukrytych sekretów)"
+		],
+		"_(1 unresolved ref)_::_(%n unresolved refs)_": [
+			"(1 nierozwiązane odwołanie)",
+			"(%n nierozwiązane odwołania)",
+			"(%n nierozwiązanych odwołań)"
+		],
+		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": [
+			"Nierozwiązano 1 odwołanie — zobacz grupy poniżej.",
+			"Nierozwiązano %n odwołania — zobacz grupy poniżej.",
+			"Nierozwiązano %n odwołań — zobacz grupy poniżej."
+		],
+		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": [
+			"1 wiersz wymaga wartości na tej instancji",
+			"%n wiersze wymagają wartości na tej instancji",
+			"%n wierszy wymaga wartości na tej instancji"
+		],
+		"_1 row skipped._::_%n rows skipped._": [
+			"Pominięto 1 wiersz.",
+			"Pominięto %n wiersze.",
+			"Pominięto %n wierszy."
+		],
+		"_1 row_::_%n rows_": [
+			"1 wiersz",
+			"%n wiersze",
+			"%n wierszy"
+		],
+		"_1 setting_::_%n settings_": [
+			"1 ustawienie",
+			"%n ustawienia",
+			"%n ustawień"
+		],
+		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": [
+			"Dezaktywowano — ale 1 zsynchronizowanego udostępnienia nie można było unieważnić. Otwórz poniżej Synchronizację z komputerem i unieważnij je ponownie.",
+			"Dezaktywowano — ale %n zsynchronizowanych udostępnień nie można było unieważnić. Otwórz poniżej Synchronizację z komputerem i unieważnij je ponownie.",
+			"Dezaktywowano — ale %n zsynchronizowanych udostępnień nie można było unieważnić. Otwórz poniżej Synchronizację z komputerem i unieważnij je ponownie."
+		],
+		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": [
+			"Ostrzeżenie: 1 wiersz zostanie trwale usunięty, a następnie dane z pliku zostaną wczytane.",
+			"Ostrzeżenie: %n wiersze zostaną trwale usunięte, a następnie dane z pliku zostaną wczytane.",
+			"Ostrzeżenie: %n wierszy zostanie trwale usuniętych, a następnie dane z pliku zostaną wczytane."
+		],
+		"_and 1 more_::_and %n more_": [
+			"i jeszcze 1",
+			"i jeszcze %n",
+			"i jeszcze %n"
+		],
 		"a licensed mobile seat is required": "wymagane jest licencjonowane stanowisko mobilne",
 		"accepted": "zaakceptowano",
 		"account e-mail does not match the identity e-mail": "e-mail konta nie zgadza się z e-mailem tożsamości",
@@ -1288,4 +1337,5 @@
 		"Revoke write": "Cofnij zapis",
 		"client writable": "zapisywalny dla klienta",
 		"You cannot see this folder from your account. Choose it again, or make sure it is shared with you.": "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
+	}
 }

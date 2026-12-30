@@ -1,4 +1,5 @@
 {
+	"translations": {
 		"%n rows": "%n 行",
 		"%n settings": "%n 项设置",
 		"%s stays free (AGPL) on your Nextcloud. Bug reports and ideas on GitHub stay welcome — that is free open-source care. If your organisation needs bookable help on an invoice — or official mobile licenses — choose an option below:": "%s 在您的 Nextcloud 上保持免费（AGPL）。欢迎在 GitHub 提交缺陷报告和建议——这是自由开源的关怀。如果您的组织需要可开票的帮助或官方移动端许可证，请选择下方选项：",
@@ -20,8 +21,8 @@
 		"1–30 days": "1–30 天",
 		"1–50 files": "1–50 个文件",
 		"6-digit code": "6 位验证码",
-		"A "change a field" action needs at least one field.": "“更改字段”操作至少需要一个字段。",
-		"A "create task" action needs a title or a template.": "“创建任务”操作需要一个标题或模板。",
+		"A \"change a field\" action needs at least one field.": "“更改字段”操作至少需要一个字段。",
+		"A \"create task\" action needs a title or a template.": "“创建任务”操作需要一个标题或模板。",
 		"A choice field needs at least one option.": "选择字段至少需要一个选项。",
 		"A pre-flight check failed — see the report for details.": "预检失败——详见报告。",
 		"A rule already sends the done notification.": "A rule already sends the done notification.",
@@ -170,7 +171,7 @@
 		"Clear": "清除",
 		"Clear all": "全部清除",
 		"Clear filters": "Clear filters",
-		"Click "Sign in" to continue.": "点击“登录”继续。",
+		"Click \"Sign in\" to continue.": "点击“登录”继续。",
 		"Click to choose a transfer file": "点击选择传输文件",
 		"Client": "客户",
 		"Client can view and download in this folder": "客户可以查看并下载此文件夹",
@@ -191,7 +192,7 @@
 		"Close request": "关闭请求",
 		"Closed": "已关闭",
 		"Code": "代码",
-		"Colleagues assigned to this client — shown in "Only my clients" filters.": "分配给该客户的同事 — 显示在“仅我的客户”筛选器中。",
+		"Colleagues assigned to this client — shown in \"Only my clients\" filters.": "分配给该客户的同事 — 显示在“仅我的客户”筛选器中。",
 		"Commissioned feature": "委托开发功能",
 		"Company": "公司",
 		"Complete": "已完成",
@@ -886,7 +887,7 @@
 		"The code is incorrect or has expired.": "验证码不正确或已过期。",
 		"The file ID of an existing Nextcloud folder — visible in the Files app URL.": "现有 Nextcloud 文件夹的文件 ID — 在文件应用 URL 中可见。",
 		"The file changed after it was uploaded. Continue anyway?": "文件在上传后已被修改。仍要继续吗？",
-		"The file is moved to the client's "Dokumente" folder — they can see and download it in their portal.": "文件将被移动到客户的“Dokumente”文件夹——他们可以在门户中查看和下载。",
+		"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal.": "文件将被移动到客户的“Dokumente”文件夹——他们可以在门户中查看和下载。",
 		"The hash binds the decision to the exact document state at the time of approval.": "哈希值将决定与批准时的确切文档状态绑定。",
 		"The old address stops working immediately. Continue?": "旧地址将立即失效。继续？",
 		"The people who made this app possible.": "让这款应用成为可能的人们。",
@@ -966,7 +967,7 @@
 		"Urgent": "紧急",
 		"Valid (days)": "有效期（天）",
 		"Validating": "正在验证",
-		"Value "%s" still points at the source server URL.": "值“%s”仍指向源服务器 URL。",
+		"Value \"%s\" still points at the source server URL.": "值“%s”仍指向源服务器 URL。",
 		"Verifying references": "正在校验引用",
 		"View": "查看",
 		"View all": "查看全部",
@@ -1018,18 +1019,42 @@
 		"Your message lands directly with the office.": "您的消息会直接送达事务所。",
 		"Your provider": "您的提供商",
 		"Your sign-in is linked to more than one organisation.": "您的登录账号关联了多个组织。",
-		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": ["（已清空 %n 个实例绑定值）"],
-		"_(1 filtered)_::_(%n filtered)_": ["（已过滤 %n 项）"],
-		"_(1 secret redacted)_::_(%n secrets redacted)_": ["（已遮蔽 %n 个机密）"],
-		"_(1 unresolved ref)_::_(%n unresolved refs)_": ["（%n 个引用未解析）"],
-		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": ["%n 个引用未能解析——请查看下方分组。"],
-		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": ["%n 行需要在此实例上填写值"],
-		"_1 row skipped._::_%n rows skipped._": ["已跳过 %n 行。"],
-		"_1 row_::_%n rows_": ["%n 行"],
-		"_1 setting_::_%n settings_": ["%n 项设置"],
-		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": ["已办理退出——但 %n 个已同步的共享无法撤销。请在下方打开“桌面同步”并再次撤销。"],
-		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": ["警告：%n 行将被永久删除，然后加载文件数据。"],
-		"_and 1 more_::_and %n more_": ["以及另外 %n 项"],
+		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": [
+			"（已清空 %n 个实例绑定值）"
+		],
+		"_(1 filtered)_::_(%n filtered)_": [
+			"（已过滤 %n 项）"
+		],
+		"_(1 secret redacted)_::_(%n secrets redacted)_": [
+			"（已遮蔽 %n 个机密）"
+		],
+		"_(1 unresolved ref)_::_(%n unresolved refs)_": [
+			"（%n 个引用未解析）"
+		],
+		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": [
+			"%n 个引用未能解析——请查看下方分组。"
+		],
+		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": [
+			"%n 行需要在此实例上填写值"
+		],
+		"_1 row skipped._::_%n rows skipped._": [
+			"已跳过 %n 行。"
+		],
+		"_1 row_::_%n rows_": [
+			"%n 行"
+		],
+		"_1 setting_::_%n settings_": [
+			"%n 项设置"
+		],
+		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": [
+			"已办理退出——但 %n 个已同步的共享无法撤销。请在下方打开“桌面同步”并再次撤销。"
+		],
+		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": [
+			"警告：%n 行将被永久删除，然后加载文件数据。"
+		],
+		"_and 1 more_::_and %n more_": [
+			"以及另外 %n 项"
+		],
 		"a licensed mobile seat is required": "需要已许可的移动端席位",
 		"accepted": "已接受",
 		"account e-mail does not match the identity e-mail": "账户邮箱与身份邮箱不一致",
@@ -1288,4 +1313,5 @@
 		"Revoke write": "撤销写入",
 		"client writable": "客户端可写",
 		"You cannot see this folder from your account. Choose it again, or make sure it is shared with you.": "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
+	}
 }

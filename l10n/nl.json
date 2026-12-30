@@ -1,4 +1,5 @@
 {
+	"translations": {
 		"%n rows": "%n rijen",
 		"%n settings": "%n instellingen",
 		"%s stays free (AGPL) on your Nextcloud. Bug reports and ideas on GitHub stay welcome — that is free open-source care. If your organisation needs bookable help on an invoice — or official mobile licenses — choose an option below:": "%s blijft gratis (AGPL) op uw Nextcloud. Foutrapporten en ideeën op GitHub blijven welkom — dat hoort bij het gratis open-source-onderhoud. Als uw organisatie planbare hulp met factuur nodig heeft — of officiële mobiele licenties — kies dan hieronder een optie:",
@@ -20,8 +21,8 @@
 		"1–30 days": "1–30 dagen",
 		"1–50 files": "1–50 bestanden",
 		"6-digit code": "Code van 6 cijfers",
-		"A "change a field" action needs at least one field.": "Een actie 'veld wijzigen' vereist ten minste één veld.",
-		"A "create task" action needs a title or a template.": "Een actie 'taak aanmaken' vereist een titel of een sjabloon.",
+		"A \"change a field\" action needs at least one field.": "Een actie 'veld wijzigen' vereist ten minste één veld.",
+		"A \"create task\" action needs a title or a template.": "Een actie 'taak aanmaken' vereist een titel of een sjabloon.",
 		"A choice field needs at least one option.": "Een keuzeveld heeft minstens één optie nodig.",
 		"A pre-flight check failed — see the report for details.": "Een controle vooraf is mislukt — zie het rapport voor details.",
 		"A rule already sends the done notification.": "A rule already sends the done notification.",
@@ -153,7 +154,7 @@
 		"Clear": "Wissen",
 		"Clear all": "Alles wissen",
 		"Clear filters": "Clear filters",
-		"Click "Sign in" to continue.": "Klik op «Inloggen» om door te gaan.",
+		"Click \"Sign in\" to continue.": "Klik op «Inloggen» om door te gaan.",
 		"Click to choose a transfer file": "Klik om een overdrachtsbestand te kiezen",
 		"Client": "Cliënt",
 		"Client can view and download in this folder": "De cliënt kan deze map bekijken en downloaden",
@@ -172,7 +173,7 @@
 		"Close request": "Verzoek sluiten",
 		"Closed": "Gesloten",
 		"Code": "Code",
-		"Colleagues assigned to this client — shown in "Only my clients" filters.": "Aan deze cliënt toegewezen collega's — zichtbaar in 'Alleen mijn cliënten'-filters.",
+		"Colleagues assigned to this client — shown in \"Only my clients\" filters.": "Aan deze cliënt toegewezen collega's — zichtbaar in 'Alleen mijn cliënten'-filters.",
 		"Commissioned feature": "Functie in opdracht",
 		"Company": "Bedrijf",
 		"Complete": "Afgerond",
@@ -800,7 +801,7 @@
 		"The code is incorrect or has expired.": "De code is onjuist of verlopen.",
 		"The file ID of an existing Nextcloud folder — visible in the Files app URL.": "De bestands-ID van een bestaande Nextcloud-map — zichtbaar in de URL van de Bestanden-app.",
 		"The file changed after it was uploaded. Continue anyway?": "Het bestand is gewijzigd na het uploaden. Toch doorgaan?",
-		"The file is moved to the client's "Dokumente" folder — they can see and download it in their portal.": "Het bestand wordt verplaatst naar de map \"Dokumente\" van de cliënt — zij kunnen het in hun portaal zien en downloaden.",
+		"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal.": "Het bestand wordt verplaatst naar de map \"Dokumente\" van de cliënt — zij kunnen het in hun portaal zien en downloaden.",
 		"The hash binds the decision to the exact document state at the time of approval.": "De hash koppelt de beslissing aan de exacte documentstatus op het moment van goedkeuring.",
 		"The old address stops working immediately. Continue?": "Het oude adres werkt onmiddellijk niet meer. Doorgaan?",
 		"The people who made this app possible.": "De mensen die deze app mogelijk maakten.",
@@ -874,7 +875,7 @@
 		"Urgent": "Urgent",
 		"Valid (days)": "Geldig (dagen)",
 		"Validating": "Valideren",
-		"Value "%s" still points at the source server URL.": "Waarde \"%s\" verwijst nog naar de bronserver-URL.",
+		"Value \"%s\" still points at the source server URL.": "Waarde \"%s\" verwijst nog naar de bronserver-URL.",
 		"Verifying references": "Verwijzingen controleren",
 		"View": "Bekijken",
 		"View all": "Alles bekijken",
@@ -925,18 +926,54 @@
 		"Your message lands directly with the office.": "Uw bericht komt rechtstreeks bij het kantoor aan.",
 		"Your provider": "Uw aanbieder",
 		"Your sign-in is linked to more than one organisation.": "Je aanmelding is gekoppeld aan meer dan één organisatie.",
-		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": ["(1 installatiegebonden waarde geleegd)","(%n installatiegebonden waarden geleegd)"],
-		"_(1 filtered)_::_(%n filtered)_": ["(1 gefilterd)","(%n gefilterd)"],
-		"_(1 secret redacted)_::_(%n secrets redacted)_": ["(1 geheim gemaskeerd)","(%n geheimen gemaskeerd)"],
-		"_(1 unresolved ref)_::_(%n unresolved refs)_": ["(1 onopgeloste verwijzing)","(%n onopgeloste verwijzingen)"],
-		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": ["1 verwijzing onopgelost — zie de groepen hieronder.","%n verwijzingen onopgelost — zie de groepen hieronder."],
-		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": ["1 rij heeft een waarde nodig op deze installatie","%n rijen hebben een waarde nodig op deze installatie"],
-		"_1 row skipped._::_%n rows skipped._": ["1 rij overgeslagen.","%n rijen overgeslagen."],
-		"_1 row_::_%n rows_": ["1 rij","%n rijen"],
-		"_1 setting_::_%n settings_": ["1 instelling","%n instellingen"],
-		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": ["Gedeactiveerd — maar 1 gesynchroniseerde share kon niet worden ingetrokken. Ga hieronder naar Desktopsynchronisatie en trek hem opnieuw in.","Gedeactiveerd — maar %n gesynchroniseerde shares konden niet worden ingetrokken. Ga hieronder naar Desktopsynchronisatie en trek ze opnieuw in."],
-		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": ["Waarschuwing: 1 rij wordt definitief verwijderd, daarna worden de bestandsgegevens geladen.","Waarschuwing: %n rijen worden definitief verwijderd, daarna worden de bestandsgegevens geladen."],
-		"_and 1 more_::_and %n more_": ["en nog 1","en nog %n"],
+		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": [
+			"(1 installatiegebonden waarde geleegd)",
+			"(%n installatiegebonden waarden geleegd)"
+		],
+		"_(1 filtered)_::_(%n filtered)_": [
+			"(1 gefilterd)",
+			"(%n gefilterd)"
+		],
+		"_(1 secret redacted)_::_(%n secrets redacted)_": [
+			"(1 geheim gemaskeerd)",
+			"(%n geheimen gemaskeerd)"
+		],
+		"_(1 unresolved ref)_::_(%n unresolved refs)_": [
+			"(1 onopgeloste verwijzing)",
+			"(%n onopgeloste verwijzingen)"
+		],
+		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": [
+			"1 verwijzing onopgelost — zie de groepen hieronder.",
+			"%n verwijzingen onopgelost — zie de groepen hieronder."
+		],
+		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": [
+			"1 rij heeft een waarde nodig op deze installatie",
+			"%n rijen hebben een waarde nodig op deze installatie"
+		],
+		"_1 row skipped._::_%n rows skipped._": [
+			"1 rij overgeslagen.",
+			"%n rijen overgeslagen."
+		],
+		"_1 row_::_%n rows_": [
+			"1 rij",
+			"%n rijen"
+		],
+		"_1 setting_::_%n settings_": [
+			"1 instelling",
+			"%n instellingen"
+		],
+		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": [
+			"Gedeactiveerd — maar 1 gesynchroniseerde share kon niet worden ingetrokken. Ga hieronder naar Desktopsynchronisatie en trek hem opnieuw in.",
+			"Gedeactiveerd — maar %n gesynchroniseerde shares konden niet worden ingetrokken. Ga hieronder naar Desktopsynchronisatie en trek ze opnieuw in."
+		],
+		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": [
+			"Waarschuwing: 1 rij wordt definitief verwijderd, daarna worden de bestandsgegevens geladen.",
+			"Waarschuwing: %n rijen worden definitief verwijderd, daarna worden de bestandsgegevens geladen."
+		],
+		"_and 1 more_::_and %n more_": [
+			"en nog 1",
+			"en nog %n"
+		],
 		"a licensed mobile seat is required": "een gelicentieerde mobiele seat is vereist",
 		"accepted": "geaccepteerd",
 		"account e-mail does not match the identity e-mail": "e-mailadres van account komt niet overeen met dat van de identiteit",
@@ -1288,4 +1325,5 @@
 		"Revoke write": "Schrijven intrekken",
 		"client writable": "schrijfbaar voor cliënt",
 		"You cannot see this folder from your account. Choose it again, or make sure it is shared with you.": "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
+	}
 }

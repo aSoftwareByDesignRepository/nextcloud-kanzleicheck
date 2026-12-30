@@ -1,4 +1,5 @@
 {
+	"translations": {
 		"%n rows": "%n Zeilen",
 		"%n settings": "%n Einstellungen",
 		"%s stays free (AGPL) on your Nextcloud. Bug reports and ideas on GitHub stay welcome — that is free open-source care. If your organisation needs bookable help on an invoice — or official mobile licenses — choose an option below:": "%s ist auf Ihrer Nextcloud kostenlos (AGPL). Fehler und Ideen über GitHub bleiben willkommen — das gehört zur kostenlosen Open-Source-Pflege. Wenn Ihre Organisation planbare Hilfe mit Rechnung braucht — oder offizielle Mobile-Lizenzen — wählen Sie unten eine Option:",
@@ -20,20 +21,56 @@
 		"1–30 days": "1–30 Tage",
 		"1–50 files": "1–50 Dateien",
 		"6-digit code": "6-stelliger Code",
-		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": ["(1 instanzgebundener Wert geleert)","(%n instanzgebundene Werte geleert)"],
-		"_(1 filtered)_::_(%n filtered)_": ["(1 gefiltert)","(%n gefiltert)"],
-		"_(1 secret redacted)_::_(%n secrets redacted)_": ["(1 Geheimnis geschwärzt)","(%n Geheimnisse geschwärzt)"],
-		"_(1 unresolved ref)_::_(%n unresolved refs)_": ["(1 unaufgelöster Verweis)","(%n unaufgelöste Verweise)"],
-		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": ["1 Verweis unaufgelöst — siehe die Gruppen unten.","%n Verweise unaufgelöst — siehe die Gruppen unten."],
-		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": ["1 Zeile benötigt einen Wert auf dieser Instanz","%n Zeilen benötigen einen Wert auf dieser Instanz"],
-		"_1 row skipped._::_%n rows skipped._": ["1 Zeile übersprungen.","%n Zeilen übersprungen."],
-		"_1 row_::_%n rows_": ["1 Zeile","%n Zeilen"],
-		"_1 setting_::_%n settings_": ["1 Einstellung","%n Einstellungen"],
-		"_and 1 more_::_and %n more_": ["und 1 weitere","und %n weitere"],
-		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": ["Offboarded — aber 1 synchronisierte Freigabe konnte nicht widerrufen werden. Öffnen Sie unten „Desktop-Sync“ und widerrufen Sie sie erneut.","Offboarded — aber %n synchronisierte Freigaben konnten nicht widerrufen werden. Öffnen Sie unten „Desktop-Sync“ und widerrufen Sie sie erneut."],
-		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": ["Warnung: 1 Zeile wird endgültig gelöscht, danach werden die Dateidaten geladen.","Warnung: %n Zeilen werden endgültig gelöscht, danach werden die Dateidaten geladen."],
-		"A "change a field" action needs at least one field.": "Eine Aktion „Feld ändern“ braucht mindestens ein Feld.",
-		"A "create task" action needs a title or a template.": "Eine Aktion „Aufgabe anlegen“ braucht einen Titel oder eine Vorlage.",
+		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": [
+			"(1 instanzgebundener Wert geleert)",
+			"(%n instanzgebundene Werte geleert)"
+		],
+		"_(1 filtered)_::_(%n filtered)_": [
+			"(1 gefiltert)",
+			"(%n gefiltert)"
+		],
+		"_(1 secret redacted)_::_(%n secrets redacted)_": [
+			"(1 Geheimnis geschwärzt)",
+			"(%n Geheimnisse geschwärzt)"
+		],
+		"_(1 unresolved ref)_::_(%n unresolved refs)_": [
+			"(1 unaufgelöster Verweis)",
+			"(%n unaufgelöste Verweise)"
+		],
+		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": [
+			"1 Verweis unaufgelöst — siehe die Gruppen unten.",
+			"%n Verweise unaufgelöst — siehe die Gruppen unten."
+		],
+		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": [
+			"1 Zeile benötigt einen Wert auf dieser Instanz",
+			"%n Zeilen benötigen einen Wert auf dieser Instanz"
+		],
+		"_1 row skipped._::_%n rows skipped._": [
+			"1 Zeile übersprungen.",
+			"%n Zeilen übersprungen."
+		],
+		"_1 row_::_%n rows_": [
+			"1 Zeile",
+			"%n Zeilen"
+		],
+		"_1 setting_::_%n settings_": [
+			"1 Einstellung",
+			"%n Einstellungen"
+		],
+		"_and 1 more_::_and %n more_": [
+			"und 1 weitere",
+			"und %n weitere"
+		],
+		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": [
+			"Offboarded — aber 1 synchronisierte Freigabe konnte nicht widerrufen werden. Öffnen Sie unten „Desktop-Sync“ und widerrufen Sie sie erneut.",
+			"Offboarded — aber %n synchronisierte Freigaben konnten nicht widerrufen werden. Öffnen Sie unten „Desktop-Sync“ und widerrufen Sie sie erneut."
+		],
+		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": [
+			"Warnung: 1 Zeile wird endgültig gelöscht, danach werden die Dateidaten geladen.",
+			"Warnung: %n Zeilen werden endgültig gelöscht, danach werden die Dateidaten geladen."
+		],
+		"A \"change a field\" action needs at least one field.": "Eine Aktion „Feld ändern“ braucht mindestens ein Feld.",
+		"A \"create task\" action needs a title or a template.": "Eine Aktion „Aufgabe anlegen“ braucht einen Titel oder eine Vorlage.",
 		"A choice field needs at least one option.": "Ein Auswahlfeld braucht mindestens eine Option.",
 		"A document from the client folder": "Ein Dokument aus dem Mandantenordner",
 		"A file from this computer": "Eine Datei von diesem Computer",
@@ -234,7 +271,7 @@
 		"Clear": "Zurücksetzen",
 		"Clear all": "Alle zurücksetzen",
 		"Clear filters": "Filter zurücksetzen",
-		"Click "Sign in" to continue.": "\"Anmelden\" klicken, um fortzufahren.",
+		"Click \"Sign in\" to continue.": "\"Anmelden\" klicken, um fortzufahren.",
 		"Click to choose a transfer file": "Wählen Sie eine Transferdatei aus",
 		"Client": "Mandat",
 		"Client can view and download in this folder": "Der Mandant kann diesen Ordner ansehen und herunterladen",
@@ -259,7 +296,7 @@
 		"closed": "geschlossen",
 		"Closed": "Geschlossen",
 		"Code": "Code",
-		"Colleagues assigned to this client — shown in "Only my clients" filters.": "Diesem Mandanten zugeordnete Kolleg:innen — in „Nur meine Mandanten“-Filtern sichtbar.",
+		"Colleagues assigned to this client — shown in \"Only my clients\" filters.": "Diesem Mandanten zugeordnete Kolleg:innen — in „Nur meine Mandanten“-Filtern sichtbar.",
 		"Commissioned feature": "Beauftragte Funktion",
 		"companion app": "Companion-App",
 		"Company": "Firma",
@@ -1113,7 +1150,7 @@
 		"The code is incorrect or has expired.": "Der Code stimmt nicht oder ist abgelaufen.",
 		"The file changed after it was uploaded. Continue anyway?": "Die Datei wurde nach dem Hochladen geändert. Trotzdem fortfahren?",
 		"The file ID of an existing Nextcloud folder — visible in the Files app URL.": "Die Datei-ID eines bestehenden Nextcloud-Ordners — sichtbar in der URL der Dateien-App.",
-		"The file is moved to the client's "Dokumente" folder — they can see and download it in their portal.": "Die Datei wird in den Ordner „Dokumente“ des Mandanten verschoben — dort kann er sie im Portal sehen und herunterladen.",
+		"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal.": "Die Datei wird in den Ordner „Dokumente“ des Mandanten verschoben — dort kann er sie im Portal sehen und herunterladen.",
 		"The hash binds the decision to the exact document state at the time of approval.": "Der Hash bindet die Entscheidung an den exakten Dokumentenstand zum Freigabezeitpunkt.",
 		"The old address stops working immediately. Continue?": "Die alte Adresse funktioniert sofort nicht mehr. Fortfahren?",
 		"The people who made this app possible.": "Die Menschen, die diese App möglich gemacht haben.",
@@ -1217,7 +1254,7 @@
 		"valid": "gültig",
 		"Valid (days)": "Gültig (Tage)",
 		"Validating": "Validierung",
-		"Value "%s" still points at the source server URL.": "Wert „%s“ verweist noch auf die Quellserver-URL.",
+		"Value \"%s\" still points at the source server URL.": "Wert „%s“ verweist noch auf die Quellserver-URL.",
 		"Verifying references": "Referenzen werden geprüft",
 		"View": "Ansehen",
 		"View all": "Alle anzeigen",
@@ -1288,4 +1325,5 @@
 		"…or use a template": "…oder eine Vorlage nutzen",
 		"↓ Latest": "↓ Neueste",
 		"You cannot see this folder from your account. Choose it again, or make sure it is shared with you.": "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
+	}
 }

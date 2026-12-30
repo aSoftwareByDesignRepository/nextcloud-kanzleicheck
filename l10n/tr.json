@@ -1,4 +1,5 @@
 {
+	"translations": {
 		"%n rows": "%n satır",
 		"%n settings": "%n ayar",
 		"%s stays free (AGPL) on your Nextcloud. Bug reports and ideas on GitHub stay welcome — that is free open-source care. If your organisation needs bookable help on an invoice — or official mobile licenses — choose an option below:": "%s Nextcloud sunucunuzda ücretsiz olmaya devam eder (AGPL). GitHub üzerinden gelen hata bildirimleri ve öneriler her zaman memnuniyetle karşılanır — bunlar ücretsiz açık kaynak bakımına dâhildir. Kuruluşunuzun fatura karşılığında planlanabilir yardıma — ya da resmî mobil lisanslara — ihtiyacı varsa aşağıdaki seçeneklerden birini seçin:",
@@ -20,8 +21,8 @@
 		"1–30 days": "1–30 gün",
 		"1–50 files": "1–50 dosya",
 		"6-digit code": "6 haneli kod",
-		"A "change a field" action needs at least one field.": "\"Bir alanı değiştir\" işlemi için en az bir alan gerekir.",
-		"A "create task" action needs a title or a template.": "\"Görev oluştur\" işlemi için bir başlık veya şablon gerekir.",
+		"A \"change a field\" action needs at least one field.": "\"Bir alanı değiştir\" işlemi için en az bir alan gerekir.",
+		"A \"create task\" action needs a title or a template.": "\"Görev oluştur\" işlemi için bir başlık veya şablon gerekir.",
 		"A choice field needs at least one option.": "Bir seçim alanı en az bir seçenek gerektirir.",
 		"A pre-flight check failed — see the report for details.": "Bir ön kontrol başarısız oldu — ayrıntılar için rapora bakın.",
 		"A rule already sends the done notification.": "A rule already sends the done notification.",
@@ -153,7 +154,7 @@
 		"Clear": "Temizle",
 		"Clear all": "Tümünü temizle",
 		"Clear filters": "Clear filters",
-		"Click "Sign in" to continue.": "Devam etmek için \"Oturum aç\"a tıklayın.",
+		"Click \"Sign in\" to continue.": "Devam etmek için \"Oturum aç\"a tıklayın.",
 		"Click to choose a transfer file": "Aktarım dosyası seçmek için tıklayın",
 		"Client": "Müvekkil",
 		"Client can view and download in this folder": "Müşteri bu klasörü görüntüleyebilir ve indirebilir",
@@ -172,7 +173,7 @@
 		"Close request": "Talebi kapat",
 		"Closed": "Kapatıldı",
 		"Code": "Kod",
-		"Colleagues assigned to this client — shown in "Only my clients" filters.": "Bu müvekkile atanmış meslektaşlar — \"Yalnızca müvekkillerim\" filtrelerinde gösterilir.",
+		"Colleagues assigned to this client — shown in \"Only my clients\" filters.": "Bu müvekkile atanmış meslektaşlar — \"Yalnızca müvekkillerim\" filtrelerinde gösterilir.",
 		"Commissioned feature": "Sipariş üzerine özellik geliştirme",
 		"Company": "Şirket",
 		"Complete": "Tamamlandı",
@@ -800,7 +801,7 @@
 		"The code is incorrect or has expired.": "Kod yanlış veya süresi dolmuş.",
 		"The file ID of an existing Nextcloud folder — visible in the Files app URL.": "Mevcut bir Nextcloud klasörünün dosya ID'si — Dosyalar uygulaması URL'sinde görünür.",
 		"The file changed after it was uploaded. Continue anyway?": "Dosya yüklendikten sonra değiştirildi. Yine de devam edilsin mi?",
-		"The file is moved to the client's "Dokumente" folder — they can see and download it in their portal.": "Dosya, müvekkilin \"Dokumente\" klasörüne taşınır — portalında görebilir ve indirebilir.",
+		"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal.": "Dosya, müvekkilin \"Dokumente\" klasörüne taşınır — portalında görebilir ve indirebilir.",
 		"The hash binds the decision to the exact document state at the time of approval.": "Karma değeri, kararı onay anındaki belge durumuna bağlar.",
 		"The old address stops working immediately. Continue?": "Eski adres hemen çalışmayı bırakır. Devam edilsin mi?",
 		"The people who made this app possible.": "Bu uygulamayı mümkün kılan insanlar.",
@@ -874,7 +875,7 @@
 		"Urgent": "Acil",
 		"Valid (days)": "Geçerlilik (gün)",
 		"Validating": "Doğrulanıyor",
-		"Value "%s" still points at the source server URL.": "\"%s\" değeri hâlâ kaynak sunucunun URL’sini gösteriyor.",
+		"Value \"%s\" still points at the source server URL.": "\"%s\" değeri hâlâ kaynak sunucunun URL’sini gösteriyor.",
 		"Verifying references": "Referanslar doğrulanıyor",
 		"View": "Görüntüle",
 		"View all": "Tümünü gör",
@@ -925,18 +926,42 @@
 		"Your message lands directly with the office.": "Mesajınız doğrudan ofise ulaşır.",
 		"Your provider": "Sağlayıcınız",
 		"Your sign-in is linked to more than one organisation.": "Oturum açma bilgileriniz birden fazla kuruma bağlı.",
-		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": ["(%n örneğe bağlı değer boşaltıldı)"],
-		"_(1 filtered)_::_(%n filtered)_": ["(%n filtrelendi)"],
-		"_(1 secret redacted)_::_(%n secrets redacted)_": ["(%n sır gizlendi)"],
-		"_(1 unresolved ref)_::_(%n unresolved refs)_": ["(%n çözümlenemeyen başvuru)"],
-		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": ["%n başvuru çözümlenemedi — aşağıdaki gruplara bakın."],
-		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": ["%n satırın bu örnekte bir değere ihtiyacı var"],
-		"_1 row skipped._::_%n rows skipped._": ["%n satır atlandı."],
-		"_1 row_::_%n rows_": ["%n satır"],
-		"_1 setting_::_%n settings_": ["%n ayar"],
-		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": ["Çıkarıldı — ancak %n eşitlenen paylaşım geri alınamadı. Aşağıdan Masaüstü eşitleme'yi açın ve yeniden geri alın."],
-		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": ["Uyarı: %n satır kalıcı olarak silinecek, ardından dosya verileri yüklenecek."],
-		"_and 1 more_::_and %n more_": ["ve %n tane daha"],
+		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": [
+			"(%n örneğe bağlı değer boşaltıldı)"
+		],
+		"_(1 filtered)_::_(%n filtered)_": [
+			"(%n filtrelendi)"
+		],
+		"_(1 secret redacted)_::_(%n secrets redacted)_": [
+			"(%n sır gizlendi)"
+		],
+		"_(1 unresolved ref)_::_(%n unresolved refs)_": [
+			"(%n çözümlenemeyen başvuru)"
+		],
+		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": [
+			"%n başvuru çözümlenemedi — aşağıdaki gruplara bakın."
+		],
+		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": [
+			"%n satırın bu örnekte bir değere ihtiyacı var"
+		],
+		"_1 row skipped._::_%n rows skipped._": [
+			"%n satır atlandı."
+		],
+		"_1 row_::_%n rows_": [
+			"%n satır"
+		],
+		"_1 setting_::_%n settings_": [
+			"%n ayar"
+		],
+		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": [
+			"Çıkarıldı — ancak %n eşitlenen paylaşım geri alınamadı. Aşağıdan Masaüstü eşitleme'yi açın ve yeniden geri alın."
+		],
+		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": [
+			"Uyarı: %n satır kalıcı olarak silinecek, ardından dosya verileri yüklenecek."
+		],
+		"_and 1 more_::_and %n more_": [
+			"ve %n tane daha"
+		],
 		"a licensed mobile seat is required": "lisanslı bir mobil koltuk gerekli",
 		"accepted": "kabul edildi",
 		"account e-mail does not match the identity e-mail": "hesap e-postası kimlik e-postasıyla eşleşmiyor",
@@ -1288,4 +1313,5 @@
 		"Revoke write": "Yazma iznini geri al",
 		"client writable": "istemci yazabilir",
 		"You cannot see this folder from your account. Choose it again, or make sure it is shared with you.": "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
+	}
 }

@@ -1,4 +1,5 @@
 {
+	"translations": {
 		"%n rows": "строк: %n",
 		"%n settings": "настроек: %n",
 		"%s stays free (AGPL) on your Nextcloud. Bug reports and ideas on GitHub stay welcome — that is free open-source care. If your organisation needs bookable help on an invoice — or official mobile licenses — choose an option below:": "%s остаётся бесплатным (AGPL) в вашем Nextcloud. Сообщения об ошибках и идеи на GitHub по-прежнему приветствуются — это бесплатная забота открытого кода. Если вашей организации нужна помощь по счёту — или официальные мобильные лицензии — выберите вариант ниже:",
@@ -20,8 +21,8 @@
 		"1–30 days": "1–30 дней",
 		"1–50 files": "1–50 файлов",
 		"6-digit code": "6-значный код",
-		"A "change a field" action needs at least one field.": "Действию «изменить поле» нужно хотя бы одно поле.",
-		"A "create task" action needs a title or a template.": "Действию «создать задачу» нужен заголовок или шаблон.",
+		"A \"change a field\" action needs at least one field.": "Действию «изменить поле» нужно хотя бы одно поле.",
+		"A \"create task\" action needs a title or a template.": "Действию «создать задачу» нужен заголовок или шаблон.",
 		"A choice field needs at least one option.": "Полю выбора нужен хотя бы один вариант.",
 		"A pre-flight check failed — see the report for details.": "Не удалась предварительная проверка — подробности в отчёте.",
 		"A rule already sends the done notification.": "A rule already sends the done notification.",
@@ -153,7 +154,7 @@
 		"Clear": "Сбросить",
 		"Clear all": "Очистить всё",
 		"Clear filters": "Clear filters",
-		"Click "Sign in" to continue.": "Нажмите «Войти», чтобы продолжить.",
+		"Click \"Sign in\" to continue.": "Нажмите «Войти», чтобы продолжить.",
 		"Click to choose a transfer file": "Нажмите, чтобы выбрать файл переноса",
 		"Client": "Клиент",
 		"Client can view and download in this folder": "Клиент может просматривать и скачивать в этой папке",
@@ -172,7 +173,7 @@
 		"Close request": "Закрыть запрос",
 		"Closed": "Закрыто",
 		"Code": "Код",
-		"Colleagues assigned to this client — shown in "Only my clients" filters.": "Коллеги, назначенные этому клиенту — показываются в фильтрах «Только мои клиенты».",
+		"Colleagues assigned to this client — shown in \"Only my clients\" filters.": "Коллеги, назначенные этому клиенту — показываются в фильтрах «Только мои клиенты».",
 		"Commissioned feature": "Заказная функция",
 		"Company": "Компания",
 		"Complete": "Выполнено",
@@ -800,7 +801,7 @@
 		"The code is incorrect or has expired.": "Код неверен или истёк.",
 		"The file ID of an existing Nextcloud folder — visible in the Files app URL.": "ID файла существующей папки Nextcloud — виден в URL приложения «Файлы».",
 		"The file changed after it was uploaded. Continue anyway?": "Файл был изменён после загрузки. Продолжить?",
-		"The file is moved to the client's "Dokumente" folder — they can see and download it in their portal.": "Файл перемещается в папку «Dokumente» клиента — они могут видеть и скачать его в своём портале.",
+		"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal.": "Файл перемещается в папку «Dokumente» клиента — они могут видеть и скачать его в своём портале.",
 		"The hash binds the decision to the exact document state at the time of approval.": "Хеш привязывает решение к точному состоянию документа на момент согласования.",
 		"The old address stops working immediately. Continue?": "Старый адрес перестанет работать сразу. Продолжить?",
 		"The people who made this app possible.": "Люди, сделавшие это приложение возможным.",
@@ -874,7 +875,7 @@
 		"Urgent": "Срочный",
 		"Valid (days)": "Действует (дней)",
 		"Validating": "Проверка",
-		"Value "%s" still points at the source server URL.": "Значение \"%s\" по-прежнему указывает на URL исходного сервера.",
+		"Value \"%s\" still points at the source server URL.": "Значение \"%s\" по-прежнему указывает на URL исходного сервера.",
 		"Verifying references": "Проверка ссылок",
 		"View": "Посмотреть",
 		"View all": "Показать все",
@@ -925,18 +926,66 @@
 		"Your message lands directly with the office.": "Ваше сообщение попадает напрямую в офис.",
 		"Your provider": "Ваш провайдер",
 		"Your sign-in is linked to more than one organisation.": "Ваш вход привязан к нескольким организациям.",
-		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": ["(1 привязанное к инстансу значение очищено)","(%n привязанных к инстансу значения очищены)","(%n привязанных к инстансу значений очищено)"],
-		"_(1 filtered)_::_(%n filtered)_": ["(отфильтрована 1 строка)","(отфильтрованы %n строки)","(отфильтровано %n строк)"],
-		"_(1 secret redacted)_::_(%n secrets redacted)_": ["(скрыт 1 секрет)","(скрыты %n секрета)","(скрыто %n секретов)"],
-		"_(1 unresolved ref)_::_(%n unresolved refs)_": ["(1 неразрешённая ссылка)","(%n неразрешённые ссылки)","(%n неразрешённых ссылок)"],
-		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": ["1 ссылка не разрешена — см. группы ниже.","%n ссылки не разрешены — см. группы ниже.","%n ссылок не разрешены — см. группы ниже."],
-		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": ["Для 1 строки требуется значение на этом инстансе","Для %n строки требуется значение на этом инстансе","Для %n строк требуется значение на этом инстансе"],
-		"_1 row skipped._::_%n rows skipped._": ["Пропущена 1 строка.","Пропущены %n строки.","Пропущено %n строк."],
-		"_1 row_::_%n rows_": ["1 строка","%n строки","%n строк"],
-		"_1 setting_::_%n settings_": ["1 настройка","%n настройки","%n настроек"],
-		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": ["Клиент отключён — но доступ к 1 синхронизированной папке отозвать не удалось. Откройте «Синхронизацию с рабочим столом» ниже и отзовите его снова.","Клиент отключён — но доступ к %n синхронизированным папкам отозвать не удалось. Откройте «Синхронизацию с рабочим столом» ниже и отзовите его снова.","Клиент отключён — но доступ к %n синхронизированным папкам отозвать не удалось. Откройте «Синхронизацию с рабочим столом» ниже и отзовите его снова."],
-		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": ["Внимание: будет безвозвратно удалена 1 строка, затем данные файла будут загружены.","Внимание: будут безвозвратно удалены %n строки, затем данные файла будут загружены.","Внимание: будет безвозвратно удалено %n строк, затем данные файла будут загружены."],
-		"_and 1 more_::_and %n more_": ["и ещё 1","и ещё %n","и ещё %n"],
+		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": [
+			"(1 привязанное к инстансу значение очищено)",
+			"(%n привязанных к инстансу значения очищены)",
+			"(%n привязанных к инстансу значений очищено)"
+		],
+		"_(1 filtered)_::_(%n filtered)_": [
+			"(отфильтрована 1 строка)",
+			"(отфильтрованы %n строки)",
+			"(отфильтровано %n строк)"
+		],
+		"_(1 secret redacted)_::_(%n secrets redacted)_": [
+			"(скрыт 1 секрет)",
+			"(скрыты %n секрета)",
+			"(скрыто %n секретов)"
+		],
+		"_(1 unresolved ref)_::_(%n unresolved refs)_": [
+			"(1 неразрешённая ссылка)",
+			"(%n неразрешённые ссылки)",
+			"(%n неразрешённых ссылок)"
+		],
+		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": [
+			"1 ссылка не разрешена — см. группы ниже.",
+			"%n ссылки не разрешены — см. группы ниже.",
+			"%n ссылок не разрешены — см. группы ниже."
+		],
+		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": [
+			"Для 1 строки требуется значение на этом инстансе",
+			"Для %n строки требуется значение на этом инстансе",
+			"Для %n строк требуется значение на этом инстансе"
+		],
+		"_1 row skipped._::_%n rows skipped._": [
+			"Пропущена 1 строка.",
+			"Пропущены %n строки.",
+			"Пропущено %n строк."
+		],
+		"_1 row_::_%n rows_": [
+			"1 строка",
+			"%n строки",
+			"%n строк"
+		],
+		"_1 setting_::_%n settings_": [
+			"1 настройка",
+			"%n настройки",
+			"%n настроек"
+		],
+		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": [
+			"Клиент отключён — но доступ к 1 синхронизированной папке отозвать не удалось. Откройте «Синхронизацию с рабочим столом» ниже и отзовите его снова.",
+			"Клиент отключён — но доступ к %n синхронизированным папкам отозвать не удалось. Откройте «Синхронизацию с рабочим столом» ниже и отзовите его снова.",
+			"Клиент отключён — но доступ к %n синхронизированным папкам отозвать не удалось. Откройте «Синхронизацию с рабочим столом» ниже и отзовите его снова."
+		],
+		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": [
+			"Внимание: будет безвозвратно удалена 1 строка, затем данные файла будут загружены.",
+			"Внимание: будут безвозвратно удалены %n строки, затем данные файла будут загружены.",
+			"Внимание: будет безвозвратно удалено %n строк, затем данные файла будут загружены."
+		],
+		"_and 1 more_::_and %n more_": [
+			"и ещё 1",
+			"и ещё %n",
+			"и ещё %n"
+		],
 		"a licensed mobile seat is required": "требуется лицензированное мобильное место",
 		"accepted": "принято",
 		"account e-mail does not match the identity e-mail": "e-mail учётной записи не совпадает с e-mail удостоверения",
@@ -1288,4 +1337,5 @@
 		"Revoke write": "Отозвать запись",
 		"client writable": "доступно клиенту для записи",
 		"You cannot see this folder from your account. Choose it again, or make sure it is shared with you.": "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
+	}
 }

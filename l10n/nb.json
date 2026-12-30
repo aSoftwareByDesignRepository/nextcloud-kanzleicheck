@@ -1,4 +1,5 @@
 {
+	"translations": {
 		"%n rows": "%n rader",
 		"%n settings": "%n innstillinger",
 		"%s stays free (AGPL) on your Nextcloud. Bug reports and ideas on GitHub stay welcome — that is free open-source care. If your organisation needs bookable help on an invoice — or official mobile licenses — choose an option below:": "%s forblir gratis (AGPL) på Nextcloud. Feilrapporter og ideer på GitHub er velkomne — det er gratis open source-støtte. Hvis organisasjonen trenger fakturerbar hjelp — eller offisielle mobile lisenser — velg et alternativ nedenfor:",
@@ -20,8 +21,8 @@
 		"1–30 days": "1–30 dager",
 		"1–50 files": "1–50 filer",
 		"6-digit code": "6-sifret kode",
-		"A "change a field" action needs at least one field.": "En handling som «endre et felt» trenger minst ett felt.",
-		"A "create task" action needs a title or a template.": "En handling som «opprett oppgave» trenger en tittel eller en mal.",
+		"A \"change a field\" action needs at least one field.": "En handling som «endre et felt» trenger minst ett felt.",
+		"A \"create task\" action needs a title or a template.": "En handling som «opprett oppgave» trenger en tittel eller en mal.",
 		"A choice field needs at least one option.": "Et valgfelt trenger minst ett alternativ.",
 		"A pre-flight check failed — see the report for details.": "En forhåndssjekk mislyktes — se rapporten for detaljer.",
 		"A rule already sends the done notification.": "A rule already sends the done notification.",
@@ -153,7 +154,7 @@
 		"Clear": "Tøm",
 		"Clear all": "Tøm alle",
 		"Clear filters": "Clear filters",
-		"Click "Sign in" to continue.": "Klikk «Logg inn» for å fortsette.",
+		"Click \"Sign in\" to continue.": "Klikk «Logg inn» for å fortsette.",
 		"Click to choose a transfer file": "Klikk for å velge en overføringsfil",
 		"Client": "Klient",
 		"Client can view and download in this folder": "Klienten kan se og laste ned i denne mappen",
@@ -172,7 +173,7 @@
 		"Close request": "Lukk forespørsel",
 		"Closed": "Lukket",
 		"Code": "Kode",
-		"Colleagues assigned to this client — shown in "Only my clients" filters.": "Kolleger tilordnet denne klienten — vises i «Bare mine klienter»-filtre.",
+		"Colleagues assigned to this client — shown in \"Only my clients\" filters.": "Kolleger tilordnet denne klienten — vises i «Bare mine klienter»-filtre.",
 		"Commissioned feature": "Bestilt funksjon",
 		"Company": "Selskap",
 		"Complete": "Fullført",
@@ -800,7 +801,7 @@
 		"The code is incorrect or has expired.": "Koden er feil eller utløpt.",
 		"The file ID of an existing Nextcloud folder — visible in the Files app URL.": "Fil-ID-en til en eksisterende Nextcloud-mappe — synlig i Filer-appens URL.",
 		"The file changed after it was uploaded. Continue anyway?": "Filen ble endret etter opplasting. Fortsette likevel?",
-		"The file is moved to the client's "Dokumente" folder — they can see and download it in their portal.": "Filen flyttes til klientens mappe \"Dokumente\" — de kan se og laste den ned i portalen sin.",
+		"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal.": "Filen flyttes til klientens mappe \"Dokumente\" — de kan se og laste den ned i portalen sin.",
 		"The hash binds the decision to the exact document state at the time of approval.": "Hashen knytter avgjørelsen til dokumentets nøyaktige tilstand på godkjennelsestidspunktet.",
 		"The old address stops working immediately. Continue?": "Den gamle adressen slutter å virke umiddelbart. Fortsette?",
 		"The people who made this app possible.": "Menneskene som gjorde denne appen mulig.",
@@ -874,7 +875,7 @@
 		"Urgent": "Haster",
 		"Valid (days)": "Gyldig (dager)",
 		"Validating": "Validerer",
-		"Value "%s" still points at the source server URL.": "Verdien \"%s\" peker fortsatt på kildeserverens URL.",
+		"Value \"%s\" still points at the source server URL.": "Verdien \"%s\" peker fortsatt på kildeserverens URL.",
 		"Verifying references": "Verifiserer referanser",
 		"View": "Vis",
 		"View all": "Vis alle",
@@ -925,18 +926,54 @@
 		"Your message lands directly with the office.": "Meldingen din havner direkte hos kontoret.",
 		"Your provider": "Din leverandør",
 		"Your sign-in is linked to more than one organisation.": "Påloggingen din er knyttet til mer enn én organisasjon.",
-		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": ["(1 instansbunden verdi tømt)","(%n instansbundne verdier tømt)"],
-		"_(1 filtered)_::_(%n filtered)_": ["(1 filtrert)","(%n filtrert)"],
-		"_(1 secret redacted)_::_(%n secrets redacted)_": ["(1 hemmelighet sladdet)","(%n hemmeligheter sladdet)"],
-		"_(1 unresolved ref)_::_(%n unresolved refs)_": ["(1 uløst referanse)","(%n uløste referanser)"],
-		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": ["1 referanse uløst — se gruppene nedenfor.","%n referanser uløst — se gruppene nedenfor."],
-		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": ["1 rad trenger en verdi på denne instansen","%n rader trenger en verdi på denne instansen"],
-		"_1 row skipped._::_%n rows skipped._": ["1 rad hoppet over.","%n rader hoppet over."],
-		"_1 row_::_%n rows_": ["1 rad","%n rader"],
-		"_1 setting_::_%n settings_": ["1 innstilling","%n innstillinger"],
-		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": ["Deaktivert — men 1 synkronisert deling kunne ikke tilbakekalles. Åpne Skrivebordssynkronisering nedenfor og tilbakekall den igjen.","Deaktivert — men %n synkroniserte delinger kunne ikke tilbakekalles. Åpne Skrivebordssynkronisering nedenfor og tilbakekall dem igjen."],
-		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": ["Advarsel: 1 rad slettes permanent, deretter lastes fildataene inn.","Advarsel: %n rader slettes permanent, deretter lastes fildataene inn."],
-		"_and 1 more_::_and %n more_": ["og 1 til","og %n til"],
+		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": [
+			"(1 instansbunden verdi tømt)",
+			"(%n instansbundne verdier tømt)"
+		],
+		"_(1 filtered)_::_(%n filtered)_": [
+			"(1 filtrert)",
+			"(%n filtrert)"
+		],
+		"_(1 secret redacted)_::_(%n secrets redacted)_": [
+			"(1 hemmelighet sladdet)",
+			"(%n hemmeligheter sladdet)"
+		],
+		"_(1 unresolved ref)_::_(%n unresolved refs)_": [
+			"(1 uløst referanse)",
+			"(%n uløste referanser)"
+		],
+		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": [
+			"1 referanse uløst — se gruppene nedenfor.",
+			"%n referanser uløst — se gruppene nedenfor."
+		],
+		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": [
+			"1 rad trenger en verdi på denne instansen",
+			"%n rader trenger en verdi på denne instansen"
+		],
+		"_1 row skipped._::_%n rows skipped._": [
+			"1 rad hoppet over.",
+			"%n rader hoppet over."
+		],
+		"_1 row_::_%n rows_": [
+			"1 rad",
+			"%n rader"
+		],
+		"_1 setting_::_%n settings_": [
+			"1 innstilling",
+			"%n innstillinger"
+		],
+		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": [
+			"Deaktivert — men 1 synkronisert deling kunne ikke tilbakekalles. Åpne Skrivebordssynkronisering nedenfor og tilbakekall den igjen.",
+			"Deaktivert — men %n synkroniserte delinger kunne ikke tilbakekalles. Åpne Skrivebordssynkronisering nedenfor og tilbakekall dem igjen."
+		],
+		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": [
+			"Advarsel: 1 rad slettes permanent, deretter lastes fildataene inn.",
+			"Advarsel: %n rader slettes permanent, deretter lastes fildataene inn."
+		],
+		"_and 1 more_::_and %n more_": [
+			"og 1 til",
+			"og %n til"
+		],
 		"a licensed mobile seat is required": "et lisensiert mobilsete er påkrevd",
 		"accepted": "akseptert",
 		"account e-mail does not match the identity e-mail": "kontoens e-post stemmer ikke med identitetens e-post",
@@ -1288,4 +1325,5 @@
 		"Revoke write": "Trekk tilbake skriving",
 		"client writable": "skrivbar for klient",
 		"You cannot see this folder from your account. Choose it again, or make sure it is shared with you.": "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
+	}
 }

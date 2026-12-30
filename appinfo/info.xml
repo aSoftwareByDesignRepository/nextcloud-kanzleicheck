@@ -385,7 +385,7 @@ Chat, documentos, pedidos de documentos com prazos e lembretes, aprovações con
 - PHP 8.2–8.5
 - MySQL/MariaDB, PostgreSQL ou SQLite
 - Configuração de e-mail de saída funcionando no Nextcloud (códigos de entrada dos clientes)</description>
-	<version>0.5.2</version>
+	<version>0.5.3</version>
 	<licence>agpl</licence>
 	<author>Alexander Mäule</author>
 	<namespace>KanzleiCheck</namespace>

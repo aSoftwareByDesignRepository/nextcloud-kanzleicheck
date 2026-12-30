@@ -34,7 +34,7 @@ final class DocumentServiceRootIdOracleTest extends TestCase
 		return [[0], [-1], [-42]];
 	}
 
-	/** @dataProvider invalidIdsProvider */
+	#[\PHPUnit\Framework\Attributes\DataProvider('invalidIdsProvider')]
 	public function testRootIdIsFolderRejectsNonPositiveIds(int $id): void
 	{
 		$this->rootFolder->expects(self::never())->method('getById');

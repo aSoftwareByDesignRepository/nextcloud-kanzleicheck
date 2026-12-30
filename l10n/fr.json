@@ -1,4 +1,5 @@
 {
+	"translations": {
 		"%n rows": "%n lignes",
 		"%n settings": "%n paramètres",
 		"%s stays free (AGPL) on your Nextcloud. Bug reports and ideas on GitHub stay welcome — that is free open-source care. If your organisation needs bookable help on an invoice — or official mobile licenses — choose an option below:": "%s reste gratuit (AGPL) sur votre Nextcloud. Les signalements de bugs et les idées sur GitHub restent les bienvenus — c'est l'entretien open source gratuit. Si votre organisation a besoin d'une aide réservable, facturée — ou de licences mobiles officielles — choisissez une option ci-dessous :",
@@ -20,8 +21,8 @@
 		"1–30 days": "1–30 jours",
 		"1–50 files": "1–50 fichiers",
 		"6-digit code": "Code à 6 chiffres",
-		"A "change a field" action needs at least one field.": "Une action « modifier un champ » nécessite au moins un champ.",
-		"A "create task" action needs a title or a template.": "Une action « créer une tâche » nécessite un titre ou un modèle.",
+		"A \"change a field\" action needs at least one field.": "Une action « modifier un champ » nécessite au moins un champ.",
+		"A \"create task\" action needs a title or a template.": "Une action « créer une tâche » nécessite un titre ou un modèle.",
 		"A choice field needs at least one option.": "Un champ de choix nécessite au moins une option.",
 		"A pre-flight check failed — see the report for details.": "Une vérification préalable a échoué — consultez le rapport pour plus de détails.",
 		"A rule already sends the done notification.": "A rule already sends the done notification.",
@@ -153,7 +154,7 @@
 		"Clear": "Effacer",
 		"Clear all": "Tout effacer",
 		"Clear filters": "Clear filters",
-		"Click "Sign in" to continue.": "Cliquez sur « Se connecter » pour continuer.",
+		"Click \"Sign in\" to continue.": "Cliquez sur « Se connecter » pour continuer.",
 		"Click to choose a transfer file": "Cliquez pour choisir un fichier de transfert",
 		"Client": "Client",
 		"Client can view and download in this folder": "Le client peut voir et télécharger dans ce dossier",
@@ -172,7 +173,7 @@
 		"Close request": "Clôturer la demande",
 		"Closed": "Clôturé",
 		"Code": "Code",
-		"Colleagues assigned to this client — shown in "Only my clients" filters.": "Collègues affectés à ce client — visibles dans les filtres « Mes clients uniquement ».",
+		"Colleagues assigned to this client — shown in \"Only my clients\" filters.": "Collègues affectés à ce client — visibles dans les filtres « Mes clients uniquement ».",
 		"Commissioned feature": "Fonction sur commande",
 		"Company": "Entreprise",
 		"Complete": "Terminé",
@@ -800,7 +801,7 @@
 		"The code is incorrect or has expired.": "Le code est incorrect ou a expiré.",
 		"The file ID of an existing Nextcloud folder — visible in the Files app URL.": "L'ID de fichier d'un dossier Nextcloud existant — visible dans l'URL de l'app Fichiers.",
 		"The file changed after it was uploaded. Continue anyway?": "Le fichier a été modifié après son envoi. Continuer quand même ?",
-		"The file is moved to the client's "Dokumente" folder — they can see and download it in their portal.": "Le fichier est déplacé dans le dossier « Dokumente » du client — il peut le voir et le télécharger dans son portail.",
+		"The file is moved to the client's \"Dokumente\" folder — they can see and download it in their portal.": "Le fichier est déplacé dans le dossier « Dokumente » du client — il peut le voir et le télécharger dans son portail.",
 		"The hash binds the decision to the exact document state at the time of approval.": "Le hachage lie la décision à l'état exact du document au moment de la validation.",
 		"The old address stops working immediately. Continue?": "L'ancienne adresse cessera de fonctionner immédiatement. Continuer ?",
 		"The people who made this app possible.": "Les personnes qui ont rendu cette application possible.",
@@ -874,7 +875,7 @@
 		"Urgent": "Urgent",
 		"Valid (days)": "Validité (jours)",
 		"Validating": "Validation",
-		"Value "%s" still points at the source server URL.": "La valeur « %s » pointe encore vers l’URL du serveur source.",
+		"Value \"%s\" still points at the source server URL.": "La valeur « %s » pointe encore vers l’URL du serveur source.",
 		"Verifying references": "Vérification des références",
 		"View": "Voir",
 		"View all": "Tout voir",
@@ -925,18 +926,54 @@
 		"Your message lands directly with the office.": "Votre message arrive directement au cabinet.",
 		"Your provider": "Votre prestataire",
 		"Your sign-in is linked to more than one organisation.": "Votre connexion est liée à plusieurs organisations.",
-		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": ["(1 valeur liée à l’instance vidée)","(%n valeurs liées à l’instance vidées)"],
-		"_(1 filtered)_::_(%n filtered)_": ["(1 filtrée)","(%n filtrées)"],
-		"_(1 secret redacted)_::_(%n secrets redacted)_": ["(1 secret masqué)","(%n secrets masqués)"],
-		"_(1 unresolved ref)_::_(%n unresolved refs)_": ["(1 référence non résolue)","(%n références non résolues)"],
-		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": ["1 référence non résolue — voir les groupes ci-dessous.","%n références non résolues — voir les groupes ci-dessous."],
-		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": ["1 ligne nécessite une valeur sur cette instance","%n lignes nécessitent une valeur sur cette instance"],
-		"_1 row skipped._::_%n rows skipped._": ["1 ligne ignorée.","%n lignes ignorées."],
-		"_1 row_::_%n rows_": ["1 ligne","%n lignes"],
-		"_1 setting_::_%n settings_": ["1 paramètre","%n paramètres"],
-		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": ["Désactivé — mais 1 partage synchronisé n'a pas pu être révoqué. Ouvrez « Synchronisation bureau » ci-dessous et révoquez-le à nouveau.","Désactivé — mais %n partages synchronisés n'ont pas pu être révoqués. Ouvrez « Synchronisation bureau » ci-dessous et révoquez-les à nouveau."],
-		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": ["Avertissement : 1 ligne sera définitivement supprimée, puis les données du fichier seront chargées.","Avertissement : %n lignes seront définitivement supprimées, puis les données du fichier seront chargées."],
-		"_and 1 more_::_and %n more_": ["et 1 de plus","et %n de plus"],
+		"_(1 env-bound value emptied)_::_(%n env-bound values emptied)_": [
+			"(1 valeur liée à l’instance vidée)",
+			"(%n valeurs liées à l’instance vidées)"
+		],
+		"_(1 filtered)_::_(%n filtered)_": [
+			"(1 filtrée)",
+			"(%n filtrées)"
+		],
+		"_(1 secret redacted)_::_(%n secrets redacted)_": [
+			"(1 secret masqué)",
+			"(%n secrets masqués)"
+		],
+		"_(1 unresolved ref)_::_(%n unresolved refs)_": [
+			"(1 référence non résolue)",
+			"(%n références non résolues)"
+		],
+		"_1 reference unresolved — see the groups below._::_%n references unresolved — see the groups below._": [
+			"1 référence non résolue — voir les groupes ci-dessous.",
+			"%n références non résolues — voir les groupes ci-dessous."
+		],
+		"_1 row needs a value on this instance_::_%n rows need a value on this instance_": [
+			"1 ligne nécessite une valeur sur cette instance",
+			"%n lignes nécessitent une valeur sur cette instance"
+		],
+		"_1 row skipped._::_%n rows skipped._": [
+			"1 ligne ignorée.",
+			"%n lignes ignorées."
+		],
+		"_1 row_::_%n rows_": [
+			"1 ligne",
+			"%n lignes"
+		],
+		"_1 setting_::_%n settings_": [
+			"1 paramètre",
+			"%n paramètres"
+		],
+		"_Offboarded — but 1 synced share could not be revoked. Open Desktop sync below and revoke it again._::_Offboarded — but %n synced shares could not be revoked. Open Desktop sync below and revoke them again._": [
+			"Désactivé — mais 1 partage synchronisé n'a pas pu être révoqué. Ouvrez « Synchronisation bureau » ci-dessous et révoquez-le à nouveau.",
+			"Désactivé — mais %n partages synchronisés n'ont pas pu être révoqués. Ouvrez « Synchronisation bureau » ci-dessous et révoquez-les à nouveau."
+		],
+		"_Warning: 1 row will be permanently deleted, then the file data is loaded._::_Warning: %n rows will be permanently deleted, then the file data is loaded._": [
+			"Avertissement : 1 ligne sera définitivement supprimée, puis les données du fichier seront chargées.",
+			"Avertissement : %n lignes seront définitivement supprimées, puis les données du fichier seront chargées."
+		],
+		"_and 1 more_::_and %n more_": [
+			"et 1 de plus",
+			"et %n de plus"
+		],
 		"a licensed mobile seat is required": "un siège mobile sous licence est requis",
 		"accepted": "accepté",
 		"account e-mail does not match the identity e-mail": "l'e-mail du compte ne correspond pas à celui de l'identité",
@@ -1288,4 +1325,5 @@
 		"Revoke write": "Révoquer l'écriture",
 		"client writable": "écriture client",
 		"You cannot see this folder from your account. Choose it again, or make sure it is shared with you.": "You cannot see this folder from your account. Choose it again, or make sure it is shared with you."
+	}
 }

@@ -19,19 +19,18 @@ test('picker journey: settings general renders the root picker without the old e
 	expect(body).not.toContain('That is a file, not a folder.');
 });
 
-test('picker journey: saveSettings rejects non-numeric docsRootId', async ({ request }) => {
+test('picker journey: saveSettings rejects non-numeric docsRootId', async ({ page }) => {
 	test.skip(!hasCreds(), 'no creds');
-	// In practice an authenticated session is needed; with a stale token the
-	// endpoint rejects because it requires admin auth.
-	const original = await (await request.get(`${APP}/api/portal/settings`)).json()
+	await login(page, creds());
+	const original = await (await page.request.get(`${APP}/api/portal/settings`)).json()
 		.then(r => r.data.settings.docsRootId);
 
 	for (const bad of ['not-a-number', '99999999999', '-1']) {
-		const res = await request.put(`${APP}/api/portal/settings`, {
+		const res = await page.request.put(`${APP}/api/portal/settings`, {
 			data: { docsRootId: bad },
 		});
 		if (res.ok()) {
-			const after = await (await request.get(`${APP}/api/portal/settings`)).json()
+			const after = await (await page.request.get(`${APP}/api/portal/settings`)).json()
 				.then(r => r.data.settings.docsRootId);
 			expect(String(after)).toBe(String(original));
 		}
@@ -44,7 +43,7 @@ test('picker journey: manual root ID entry accepted by saveSettings', async ({ p
 	await page.goto(`${APP}/settings/general`, { waitUntil: 'domcontentloaded' });
 	await page.waitForSelector('#s-root-pick', { timeout: 20000 });
 
-	const before = await (await request.get(`${APP}/api/portal/settings`)).json();
+	const before = await (await page.request.get(`${APP}/api/portal/settings`)).json();
 	const original = before.data.settings.docsRootId;
 
 	try {
@@ -75,9 +74,9 @@ test('picker journey: manual root ID entry accepted by saveSettings', async ({ p
 		await page.locator('#kzc-settings-documents .kzc-actions .kzc-btn--primary').click();
 		const resp = await saved;
 		expect(resp.ok()).toBeTruthy();
-		const after = await (await request.get(`${APP}/api/portal/settings`)).json();
+		const after = await (await page.request.get(`${APP}/api/portal/settings`)).json();
 		expect(String(after.data.settings.docsRootId)).toBe(String(folderId));
 	} finally {
-		await request.put(`${APP}/api/portal/settings`, { data: { docsRootId: original || '' } });
+		await page.request.put(`${APP}/api/portal/settings`, { data: { docsRootId: original || '' } });
 	}
 });
