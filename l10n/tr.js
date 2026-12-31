@@ -119,7 +119,7 @@ OC.L10N.register(
 	"Audit retention (days)" : "Denetim saklama süresi (gün)",
 	"Automatic apply covers" : "Otomatik uygulama şunları kapsar",
 	"Back" : "Geri",
-	"Back to Nextcloud" : "Nextcloud'a dön",
+	"Back to %s" : "%s'a dön",
 	"Background polling interval." : "Arka plan sorgulama aralığı.",
 	"Bold" : "Kalın",
 	"Book an appointment" : "Randevu alın",

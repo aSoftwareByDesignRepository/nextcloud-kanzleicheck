@@ -25,6 +25,7 @@ use OCA\KanzleiCheck\Notification\Notifier;
 use OCA\KanzleiCheck\Repair\UninstallDropTables;
 use OCA\KanzleiCheck\Repair\UninstallRevokeSyncShares;
 use OCA\KanzleiCheck\Service\AccessDoorService;
+use OCA\KanzleiCheck\Service\InstanceBrandService;
 use OCA\KanzleiCheck\Support\NavGate;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
@@ -80,6 +81,18 @@ class Application extends App implements IBootstrap
 			return new SeedBuiltinTemplates($c->get(\OCP\IDBConnection::class));
 		});
 
+		$context->registerService(InstanceBrandService::class, function ($c): InstanceBrandService {
+			return new InstanceBrandService($c->get(\OCP\IConfig::class));
+		});
+		$context->registerService(ApiExceptionMiddleware::class, function ($c): ApiExceptionMiddleware {
+			return new ApiExceptionMiddleware(
+				$c->get(\Psr\Log\LoggerInterface::class),
+				$c->get(\OCP\IRequest::class),
+				$c->get(\OCP\L10N\IFactory::class),
+				$c->get(\OCP\IURLGenerator::class),
+				$c->get(InstanceBrandService::class),
+			);
+		});
 		// afterException iterates in reverse — generic envelope registers FIRST.
 		$context->registerMiddleware(ApiExceptionMiddleware::class);
 		$context->registerMiddleware(StaffAccessMiddleware::class);

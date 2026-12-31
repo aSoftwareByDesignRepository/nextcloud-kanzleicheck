@@ -119,7 +119,7 @@ OC.L10N.register(
 	"Audit retention (days)" : "Audit-bewaartermijn (dagen)",
 	"Automatic apply covers" : "Automatisch toepassen omvat",
 	"Back" : "Terug",
-	"Back to Nextcloud" : "Terug naar Nextcloud",
+	"Back to %s" : "Terug naar %s",
 	"Background polling interval." : "Interval voor achtergrondpolling.",
 	"Bold" : "Vet",
 	"Book an appointment" : "Afspraak boeken",

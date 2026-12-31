@@ -11,6 +11,8 @@ $title = (string)($_['title'] ?? $l->t('Access denied'));
 $message = (string)($_['message'] ?? $l->t('You do not have access to KanzleiCheck.'));
 $hint = (string)($_['hint'] ?? '');
 $homeUrl = (string)($_['homeUrl'] ?? '/');
+$instanceName = trim((string)($_['instanceName'] ?? '')) !== '' ? (string)$_['instanceName'] : 'Nextcloud';
+$homeLabel = (string)($_['homeLabel'] ?? $l->t('Back to %s', [$instanceName]));
 style($appId, 'common/tokens');
 style($appId, 'app');
 style($appId, 'portal');
@@ -22,6 +24,6 @@ style($appId, 'portal');
 		<?php if ($hint !== ''): ?>
 			<p class="kzc-muted"><?php p($hint); ?></p>
 		<?php endif; ?>
-		<p><a class="kzc-btn kzc-btn--primary" href="<?php p($homeUrl); ?>"><?php p($l->t('Back to Nextcloud')); ?></a></p>
+		<p><a class="kzc-btn kzc-btn--primary" href="<?php p($homeUrl); ?>"><?php p($homeLabel); ?></a></p>
 	</main>
 </div>
