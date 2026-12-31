@@ -119,7 +119,7 @@ OC.L10N.register(
 	"Audit retention (days)" : "Audit-opbevaring (dage)",
 	"Automatic apply covers" : "Automatisk anvendelse omfatter",
 	"Back" : "Tilbage",
-	"Back to Nextcloud" : "Tilbage til Nextcloud",
+	"Back to %s" : "Tilbage til %s",
 	"Background polling interval." : "Interval for baggrundsforespørgsler.",
 	"Bold" : "Fed",
 	"Book an appointment" : "Book en tid",

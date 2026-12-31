@@ -119,7 +119,7 @@ OC.L10N.register(
 	"Audit retention (days)" : "Conservation d'audit (jours)",
 	"Automatic apply covers" : "L'application automatique couvre",
 	"Back" : "Retour",
-	"Back to Nextcloud" : "Retour à Nextcloud",
+	"Back to %s" : "Retour à %s",
 	"Background polling interval." : "Intervalle d'interrogation en arrière-plan.",
 	"Bold" : "Gras",
 	"Book an appointment" : "Prendre rendez-vous",

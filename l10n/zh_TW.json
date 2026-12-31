@@ -128,7 +128,7 @@
         "Audit retention (days)": "稽核保留期（天）",
         "Automatic apply covers": "自動套用包括",
         "Back": "返回",
-        "Back to Nextcloud": "返回 Nextcloud",
+        "Back to %s": "返回 %s",
         "Background polling interval.": "後臺輪詢間隔。",
         "Blank task": "空白任務",
         "Bold": "粗體",

@@ -129,7 +129,7 @@ OC.L10N.register(
 	"Audit retention (days)" : "审计保留期（天）",
 	"Automatic apply covers" : "自动应用包括",
 	"Back" : "返回",
-	"Back to Nextcloud" : "返回 Nextcloud",
+	"Back to %s" : "返回 %s",
 	"Background polling interval." : "后台轮询间隔。",
 	"Blank task" : "空白任务",
 	"Bold" : "加粗",

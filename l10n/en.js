@@ -174,7 +174,7 @@ OC.L10N.register(
 	"auto-applied" : "auto-applied",
 	"Automatic apply covers" : "Automatic apply covers",
 	"Back" : "Back",
-	"Back to Nextcloud" : "Back to Nextcloud",
+	"Back to %s" : "Back to %s",
 	"Background polling interval." : "Background polling interval.",
 	"Blank task" : "Blank task",
 	"Bold" : "Bold",

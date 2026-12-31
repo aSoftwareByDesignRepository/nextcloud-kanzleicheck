@@ -13,6 +13,7 @@ use OCA\KanzleiCheck\Exception\NotFoundException;
 use OCA\KanzleiCheck\Exception\RateLimitException;
 use OCA\KanzleiCheck\Exception\UnauthorizedException;
 use OCA\KanzleiCheck\Exception\ValidationException;
+use OCA\KanzleiCheck\Service\InstanceBrandService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
@@ -41,7 +42,13 @@ class ApiExceptionMiddleware extends Middleware
 		private readonly IRequest $request,
 		private readonly IFactory $l10nFactory,
 		private readonly IURLGenerator $urlGenerator,
+		private readonly ?InstanceBrandService $instanceBrand = null,
 	) {
+	}
+
+	private function brandName(): string
+	{
+		return $this->instanceBrand?->name() ?? InstanceBrandService::FALLBACK_NAME;
 	}
 
 	public function afterException(Controller $controller, string $methodName, \Exception $exception): Response
@@ -137,6 +144,8 @@ class ApiExceptionMiddleware extends Middleware
 				'message' => $l->t('You do not have access to KanzleiCheck.'),
 				'hint' => $l->t('Next step: ask a Nextcloud administrator to add your account under Settings → Access (door), or to grant you the App Admin role.'),
 				'homeUrl' => $this->urlGenerator->linkToDefaultPageUrl(),
+				'homeLabel' => $l->t('Back to %s', [$this->brandName()]),
+				'instanceName' => $this->brandName(),
 			], 'guest'))->setStatus(Http::STATUS_FORBIDDEN);
 		}
 		if ($exception instanceof UnauthorizedException) {
@@ -145,6 +154,8 @@ class ApiExceptionMiddleware extends Middleware
 				'message' => $l->t('Please sign in to continue.'),
 				'hint' => '',
 				'homeUrl' => $this->urlGenerator->linkToDefaultPageUrl(),
+				'homeLabel' => $l->t('Back to %s', [$this->brandName()]),
+				'instanceName' => $this->brandName(),
 			], 'guest'))->setStatus(Http::STATUS_UNAUTHORIZED);
 		}
 		if ($exception instanceof NotFoundException || $exception instanceof \OCP\AppFramework\Db\DoesNotExistException) {
@@ -153,6 +164,8 @@ class ApiExceptionMiddleware extends Middleware
 				'message' => $l->t('Not found.'),
 				'hint' => '',
 				'homeUrl' => $this->urlGenerator->linkToDefaultPageUrl(),
+				'homeLabel' => $l->t('Back to %s', [$this->brandName()]),
+				'instanceName' => $this->brandName(),
 			], 'guest'))->setStatus(Http::STATUS_NOT_FOUND);
 		}
 		if ($exception instanceof RateLimitException) {
@@ -161,6 +174,8 @@ class ApiExceptionMiddleware extends Middleware
 				'message' => $l->t('Too many attempts — wait a minute and try again.'),
 				'hint' => '',
 				'homeUrl' => $this->urlGenerator->linkToDefaultPageUrl(),
+				'homeLabel' => $l->t('Back to %s', [$this->brandName()]),
+				'instanceName' => $this->brandName(),
 			], 'guest'))->setStatus(Http::STATUS_TOO_MANY_REQUESTS)
 				->addHeader('Retry-After', (string)$exception->getRetryAfter());
 		}
